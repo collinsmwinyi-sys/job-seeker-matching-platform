@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatchWork — Get Matched to Jobs You Didn't Know Existed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#141828;--muted:#667085;--line:#e6e8f0;--brand:#4f46e5;--brand2:#7c3aed;--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#175cd3;--infobg:#eff8ff;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand)}button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em}.logo span{color:var(--brand)}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap}.navlinks a{text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}.navlinks a:hover{background:#eef2ff}
+.hero{background:linear-gradient(135deg,#312e81,#4f46e5 55%,#7c3aed);color:#fff;padding:56px 20px 46px}
+.hero-in{max-width:1120px;margin:auto;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:0 0 14px;letter-spacing:-.03em}.hero p{font-size:17px;line-height:1.6;color:#e0e7ff;margin:0 0 20px}
+.hero-card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:20px}.hero-card h3{margin:0 0 10px}.hero-card li{margin:8px 0;color:#eef2ff}
+main{max-width:1120px;margin:auto;padding:26px 20px 60px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 2px 10px rgba(16,24,40,.04);margin-bottom:20px}
+.card h2{margin:0 0 6px;font-size:21px}.card h3{margin:16px 0 8px}.sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cfd4e3;border-radius:10px;font:inherit;background:#fff}textarea{min-height:84px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:11px 18px;font-weight:700;background:var(--brand);color:#fff;text-decoration:none}.btn:hover{background:#4338ca}.btn.secondary{background:#eef2ff;color:var(--brand)}.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:not-allowed}.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.badge{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-info{background:var(--infobg);color:var(--info)}.b-gray{background:#f2f4f7;color:#475467}.b-brand{background:#eef2ff;color:var(--brand)}
+.steps{display:grid;gap:10px}.step{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px}.step b{display:block}.step small{color:var(--muted);line-height:1.45;display:block}.dot{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#eef2ff;color:var(--brand);display:grid;place-items:center;font-weight:800}.done .dot{background:var(--ok);color:#fff}
+.progress{height:10px;background:#eaecf0;border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:0;transition:width .4s}
+video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:cover}
+.frame{position:relative}.guide{position:absolute;inset:12% 22%;border:3px dashed rgba(255,255,255,.9);border-radius:50%;pointer-events:none}.guide.doc{inset:14% 8%;border-radius:14px}
+.capture{width:100%;border-radius:12px;border:1px solid var(--line);display:none}
+.chat{background:#f9fafb;border:1px solid var(--line);border-radius:14px;padding:14px;max-height:420px;overflow:auto}.msg{max-width:88%;padding:10px 13px;border-radius:14px;margin:8px 0;line-height:1.5;font-size:14px;white-space:pre-wrap}.msg.ai{background:#eef2ff;border-bottom-left-radius:4px}.msg.me{background:var(--brand);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.match{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.matchtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.score{font-size:28px;font-weight:800;color:var(--brand)}
+.timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:#f2f4f7;color:#98a2b3}.timeline span.on{background:var(--brand);color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
+.note{background:var(--warnbg);border:1px solid #fedf89;color:#7a2e0e;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid #a6f4c5;color:#05603a;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
+pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px}
+.hidden{display:none!important}footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6}
+@media(max-width:820px){.hero-in,.grid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<div class="logo">Match<span>Work</span></div>
+<nav class="navlinks"><a href="#register">Register</a><a href="#verify">Verification</a><a href="#intro">Intro Interview</a><a href="#matches">My Matches</a><a href="#outcomes">My Outcomes</a></nav>
+</div></header>
+
+<section class="hero"><div class="hero-in">
+<div>
+<h1>Get matched to jobs you didn't even know existed.</h1>
+<p>MatchWork is for any job seeker, anywhere. You don't browse a job board and you won't see employers on this site. You register, build your profile, verify yourself live, and take a short introduction interview — then our system matches you, behind the scenes, to opportunities that fit your profile and CV.</p>
+<a class="btn" href="#register" style="background:#fff;color:#4f46e5">Start — register as a job seeker</a>
+</div>
+<div class="hero-card"><h3>How it works</h3><ol style="margin:0;padding-left:20px;line-height:1.5">
+<li>Register and complete your profile + CV</li>
+<li>Verify live: face first, then your ID</li>
+<li>Take the one-time Introduction Interview</li>
+<li>See only the jobs you've been matched with</li>
+<li>Apply and take a job-specific interview</li></ol>
+<p style="color:#e0e7ff;font-size:13px">You might see a job posted elsewhere, like LinkedIn, and apply there. This site's job is different: matching you to opportunities matched to <em>you</em>.</p></div>
+</div></section>
+
+<main>
+<div class="card">
+<h2>Your progress</h2><p class="sub" id="progressText">Complete each step below. Your information is saved in this browser, so you can leave and come back.</p>
+<div class="progress"><i id="progressBar"></i></div>
+<div class="steps" id="stepsList" style="margin-top:14px"></div>
+<div class="btnrow"><button class="btn ghost" id="resetBtn" type="button">Reset my data in this browser</button></div>
+</div>
+
+<div class="grid">
+<section class="card" id="register">
+<h2>1. Register &amp; complete your profile</h2>
+<p class="sub">For any job seeker seeking employment — any field, any country, any experience level.</p>
+<form id="profileForm">
+<label for="fName">Full name</label><input id="fName" required autocomplete="name" placeholder="e.g. Jane Doe">
+<label for="fEmail">Email</label><input id="fEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="fLocation">Location (city, country)</label><input id="fLocation" required placeholder="e.g. Austin, United States">
+<label for="fField">Field / industry</label>
+<select id="fField" required><option value="">Choose your field…</option><option>Technology</option><option>Healthcare</option><option>Retail &amp; Sales</option><option>Hospitality</option><option>Finance</option><option>Marketing</option><option>Operations &amp; Logistics</option><option>Education</option><option>Construction</option><option>Customer Service</option><option>Design</option><option>Other</option></select>
+<label for="fSkills">Skills (separate with commas)</label><input id="fSkills" required placeholder="e.g. customer service, sales, Excel, team leadership">
+<label for="fExp">Experience</label><textarea id="fExp" required placeholder="Briefly describe your work experience, most recent role, and years of experience."></textarea>
+<label for="fRoles">Desired roles (separate with commas)</label><input id="fRoles" required placeholder="e.g. Store Manager, Sales Associate, Operations Manager">
+<div class="btnrow"><button class="btn" type="submit">Save my profile</button><span id="profileSaved" class="badge b-ok hidden">Profile saved ✓</span></div>
+</form>
+
+<h3>Upload your CV</h3>
+<p class="sub">Choose a file from your device. It stays in this browser — if it's a text file, a preview appears below.</p>
+<input type="file" id="cvFile" accept=".txt,.pdf,.doc,.docx,.md,.rtf">
+<p id="cvInfo" class="sub" style="margin-top:10px">No CV added yet.</p>
+<pre id="cvPreview" class="hidden"></pre>
+</section>
+
+<section class="card" id="verify">
+<h2>2. Verify your account — live</h2>
+<p class="sub">No file uploads for verification. Step 1 is your face, live on camera. Step 2 is holding your National ID or Passport up to the camera. If your camera is unavailable or denied, you can use the fallback and continue — your status will show as fallback-submitted.</p>
+
+<h3>Step 1 — Face capture</h3>
+<div class="frame"><video id="faceVideo" autoplay playsinline muted></video><div class="guide"></div></div>
+<img id="faceImg" class="capture" alt="Your captured face photo">
+<div class="btnrow">
+<button class="btn secondary" id="faceStart" type="button">Start camera</button>
+<button class="btn" id="faceCapture" type="button" disabled>Capture face</button>
+<button class="btn ghost" id="faceRetake" type="button" disabled>Retake</button>
+<button class="btn ghost" id="faceFallback" type="button">Camera won't work — continue with fallback</button>
+</div><p id="faceStatus" class="sub" style="margin-top:8px">Face: not captured yet.</p>
+
+<h3>Step 2 — ID capture</h3>
+<label for="idType">Document type</label><select id="idType"><option>National ID</option><option>Passport</option></select>
+<div class="frame" style="margin-top:10px"><video id="idVideo" autoplay playsinline muted></video><div class="guide doc"></div></div>
+<img id="idImg" class="capture" alt="Your captured ID photo">
+<div class="btnrow">
+<button class="btn secondary" id="idStart" type="button">Start camera for ID</button>
+<button class="btn" id="idCapture" type="button" disabled>Capture ID</button>
+<button class="btn ghost" id="idRetake" type="button" disabled>Retake</button>
+<button class="btn ghost" id="idFallback" type="button">Camera won't work — continue with fallback</button>
+</div><p id="idStatus" class="sub" style="margin-top:8px">ID: not captured yet.</p>
+<p id="verifyBadge"></p>
+</section>
+</div>
+
+<section class="card" id="intro">
+<h2>3. Introduction AI Interview</h2>
+<p class="sub">A one-time, general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs.</p>
+<div class="chat" id="introChat"></div>
+<label for="introInput">Your answer</label>
+<textarea id="introInput" placeholder="Type your answer here…"></textarea>
+<div class="btnrow">
+<button class="btn" id="introStart" type="button">Start introduction interview</button>
+<button class="btn" id="introSend" type="button" disabled>Send answer</button>
+<button class="btn ghost" id="introRestart" type="button">Restart interview</button>
+</div>
+<div id="introResult" style="margin-top:14px"></div>
+</section>
+
+<section class="card" id="matches">
+<h2>4. My Matches</h2>
+<p class="sub">There is no job board here, so you can't browse jobs. After your profile and Introduction Interview are complete, the system runs matching in the background. Only jobs that match you (score 50 or above) appear here — jobs that don't match you are never shown.</p>
+<div class="btnrow"><button class="btn" id="runMatch" type="button">Run my matching</button></div>
+<div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Complete your profile and Introduction Interview, then run matching.</p></div>
+</section>
+
+<section class="card" id="jobInterviewCard">
+<h2>Job-specific AI Interview</h2>
+<p class="sub" id="jobInterviewIntro">When you apply to a matched job, a separate interview for that specific job opens here — different from your Introduction Interview.</p>
+<div class="chat" id="jobChat"></div>
+<label for="jobInput">Your answer</label>
+<textarea id="jobInput" placeholder="Your interview will start after you press Apply on a matched job."></textarea>
+<div class="btnrow"><button class="btn" id="jobSend" type="button" disabled>Send answer</button></div>
+<div id="jobResult" style="margin-top:14px"></div>
+</section>
+
+<section class="card" id="outcomes">
+<h2>5. My matches &amp; outcomes</h2>
+<p class="sub">Track every job you've applied to. You'll always be able to see clearly whether you were selected, waitlisted, or not selected — never left guessing.</p>
+<div class="note"><strong>Demo note:</strong> In this standalone demo, after you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. In the full platform, the employer updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
+<div style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">
+<span class="badge b-gray">Applied</span><span class="badge b-info">In Review</span><span class="badge b-brand">AI Interview</span><span class="badge b-warn">Shortlisted</span><span class="badge b-ok">Selected / Passed</span><span class="badge b-warn">Waitlisted</span><span class="badge b-bad">Not Selected</span><span class="badge b-gray">Closed</span>
+</div>
+<div id="applicationsList"><p class="sub">You haven't applied to any matched jobs yet.</p></div>
+</section>
+</main>
+<footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.</footer>
+
+<script>
+"use strict";
+const LS_KEY="matchwork_state_v1";
+const $=id=>document.getElementById(id);
+const INTRO_QS=[
+"Let's start with an introduction: who are you, and what kind of work are you looking for?",
+"What is your strongest experience so far? Tell us about a role or project you're proud of.",
+"Which of your skills do you use best at work, and how have you used them?",
+"What kind of team, manager, and working environment do you do your best work in?",
+"Finally, what are your goals for your next job, and what should a matching employer know about you?"
+];
+/* Hidden backend sample jobs — never rendered as a list; only individual matches >=50 are revealed. */
+const BACKEND_JOBS=[
+{id:"j1",title:"Retail Store Manager",company:"Home Living Retail Group",location:"Chicago, United States",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
+{id:"j2",title:"Software Engineer (Frontend)",company:"Northwind Labs",location:"Remote — Worldwide",field:"Technology",skills:["javascript","react","html","css","typescript","git"],roles:["software engineer","frontend developer","web developer"],keywords:["software","code","javascript","web","developer"]},
+{id:"j3",title:"Registered Nurse — Medical Ward",company:"CityCare Hospital",location:"Toronto, Canada",field:"Healthcare",skills:["patient care","nursing","clinical","medication","empathy","triage"],roles:["nurse","registered nurse","healthcare assistant"],keywords:["nurse","patient","hospital","care","clinical"]},
+{id:"j4",title:"Hotel Front Office Supervisor",company:"Azure Stay Hotels",location:"Dubai, United Arab Emirates",field:"Hospitality",skills:["guest relations","front desk","hospitality","communication","bookings","customer service"],roles:["front office supervisor","receptionist","hotel manager"],keywords:["hotel","guest","hospitality","front desk"]},
+{id:"j5",title:"Digital Marketing Specialist",company:"BrightReach Agency",location:"London, United Kingdom",field:"Marketing",skills:["seo","social media","content","analytics","advertising","copywriting"],roles:["marketing specialist","digital marketer","content marketer"],keywords:["marketing","social media","seo","content","campaign"]},
+{id:"j6",title:"Warehouse Operations Lead",company:"SwiftLogistics",location:"Rotterdam, Netherlands",field:"Operations & Logistics",skills:["logistics","warehouse","inventory","forklift","team leadership","safety"],roles:["operations lead","warehouse supervisor","logistics coordinator"],keywords:["warehouse","logistics","operations","inventory"]},
+{id:"j7",title:"Financial Analyst",company:"Meridian Finance",location:"Singapore",field:"Finance",skills:["excel","financial modelling","accounting","analysis","budgeting","reporting"],roles:["financial analyst","accountant","finance officer"],keywords:["finance","analysis","excel","budget","accounting"]},
+{id:"j8",title:"Customer Support Specialist",company:"HelpDesk Global",location:"Remote — Worldwide",field:"Customer Service",skills:["customer service","communication","problem solving","crm","patience","support"],roles:["customer support","support specialist","customer service representative"],keywords:["support","customer","help","service"]},
+{id:"j9",title:"Primary School Teacher",company:"Sunrise International School",location:"Sydney, Australia",field:"Education",skills:["teaching","lesson planning","classroom management","communication","patience","curriculum"],roles:["teacher","primary teacher","tutor"],keywords:["teach","school","students","classroom","education"]},
+{id:"j10",title:"Sous Chef",company:"The Olive Table Restaurants",location:"Cape Town, South Africa",field:"Hospitality",skills:["cooking","kitchen management","food safety","menu planning","team leadership","hygiene"],roles:["chef","sous chef","cook"],keywords:["chef","kitchen","cooking","food","restaurant"]}
+];
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
+function norm(s){return (s||"").toLowerCase()}
+function splitList(s){return norm(s).split(",").map(x=>x.trim()).filter(Boolean)}
+function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addMsg(el,text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;el.appendChild(d);el.scrollTop=el.scrollHeight}
+
+/* ---------- Profile & CV ---------- */
+function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim()};save();$("profileSaved").classList.remove("hidden");renderProgress();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress()});
+
+/* ---------- Camera verification ---------- */
+let streams={};
+async function startCam(videoId,btnId){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});streams[videoId]=s;$(videoId).srcObject=s;$(btnId).disabled=false;return true}catch(err){alert("Camera is unavailable or permission was denied. You can use the fallback button to continue — your verification will be marked as fallback-submitted.");return false}}
+function stopCam(videoId){if(streams[videoId]){streams[videoId].getTracks().forEach(t=>t.stop());delete streams[videoId]}}
+function capture(videoId,imgId){const v=$(videoId);if(!v.videoWidth){alert("Camera is not ready yet. Press Start camera first.");return null}const c=document.createElement("canvas");const scale=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*scale;c.height=v.videoHeight*scale;c.getContext("2d").drawImage(v,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",0.72);$(imgId).src=url;$(imgId).style.display="block";stopCam(videoId);return url}
+$("faceStart").onclick=()=>startCam("faceVideo","faceCapture");
+$("faceCapture").onclick=()=>{const u=capture("faceVideo","faceImg");if(u){state.verify=state.verify||{};state.verify.face=u;state.verify.faceFallback=false;save();$("faceRetake").disabled=false;$("faceCapture").disabled=true;$("faceStatus").textContent="Face: captured live ✓";renderVerify();renderProgress()}};
+$("faceRetake").onclick=()=>{$("faceImg").style.display="none";state.verify.face=null;save();$("faceStatus").textContent="Face: not captured yet.";$("faceRetake").disabled=true;startCam("faceVideo","faceCapture");renderVerify()};
+$("faceFallback").onclick=()=>{state.verify=state.verify||{};state.verify.face="fallback";state.verify.faceFallback=true;save();$("faceStatus").textContent="Face: fallback submitted (no camera). A reviewer would check this in the full platform.";renderVerify();renderProgress()};
+$("idStart").onclick=()=>startCam("idVideo","idCapture");
+$("idCapture").onclick=()=>{const u=capture("idVideo","idImg");if(u){state.verify=state.verify||{};state.verify.id=u;state.verify.idType=$("idType").value;state.verify.idFallback=false;save();$("idRetake").disabled=false;$("idCapture").disabled=true;$("idStatus").textContent=$("idType").value+": captured live ✓";renderVerify();renderProgress()}};
+$("idRetake").onclick=()=>{$("idImg").style.display="none";state.verify.id=null;save();$("idStatus").textContent="ID: not captured yet.";$("idRetake").disabled=true;startCam("idVideo","idCapture");renderVerify()};
+$("idFallback").onclick=()=>{state.verify=state.verify||{};state.verify.id="fallback";state.verify.idType=$("idType").value;state.verify.idFallback=true;save();$("idStatus").textContent=$("idType").value+": fallback submitted (no camera).";renderVerify();renderProgress()};
+function verifyDone(){const v=state.verify||{};return !!(v.face&&v.id)}
+function renderVerify(){const v=state.verify||{};if(v.face){$("faceStatus").textContent=v.faceFallback?"Face: fallback submitted.":"Face: captured live ✓";if(!v.faceFallback&&v.face.startsWith("data:")){$("faceImg").src=v.face;$("faceImg").style.display="block";$("faceRetake").disabled=false}}if(v.id){$("idStatus").textContent=(v.idType||"ID")+": "+(v.idFallback?"fallback submitted.":"captured live ✓");if(!v.idFallback&&v.id.startsWith("data:")){$("idImg").src=v.id;$("idImg").style.display="block";$("idRetake").disabled=false;$("idType").value=v.idType||"National ID"}}
+$("verifyBadge").innerHTML=verifyDone()?'<span class="badge b-ok">Verification submitted — Pending Review</span> <span class="sub">In the full platform a reviewer approves this and your profile gets a Verified badge.</span>':'<span class="badge b-warn">Not verified yet</span>'}
+
+/* ---------- Introduction interview ---------- */
+let introIdx=-1,introAnswers=[];
+function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
+function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,"Thank you — your Introduction Interview is complete. Scroll down to run your matching.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and I'll ask you 5 short questions, one at a time.","ai")}}
+function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs.</div>';$("introSend").disabled=true}
+$("introStart").onclick=()=>{if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Restart it?"))return;state.intro=null;save()}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+$("introRestart").onclick=()=>{state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderProgress()};
+$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress()}};
+
+/* ---------- Matching ---------- */
+function computeMatches(){const p=state.profile||{};if(!p.name||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return BACKEND_JOBS.map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing}}).filter(m=>m.score>=50).sort((a,b)=>b.score-a.score)}
+function runMatching(){const out=$("matchResults");if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please complete and save your profile first.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="note">No jobs matched you at 50 or above yet. Try adding more skills and desired roles to your profile, or give fuller answers in your Introduction Interview, then run matching again. Jobs that don\'t match you are not shown.</div>';return}
+out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+'</p></div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")))}
+$("runMatch").onclick=runMatching;
+
+/* ---------- Job-specific interview & applications ---------- */
+let currentJob=null,jobIdx=-1,jobAnswers=[];
+function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
+function startJobInterview(jobId){currentJob=BACKEND_JOBS.find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();document.getElementById("jobInterviewCard").scrollIntoView({behavior:"smooth"})}
+$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching()}};
+function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
+function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d)})}
+
+/* ---------- Progress & reset ---------- */
+function renderProgress(){const steps=[];const p=!!(state.profile&&state.profile.name);steps.push({done:p,label:"Profile completed",hint:p?"Saved in this browser.":"Register and save your profile above."});steps.push({done:!!state.cv,label:"CV added",hint:state.cv?state.cv.name:"Add your CV file (stored in-browser only)."});steps.push({done:verifyDone(),label:"Live verification submitted",hint:"Face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:!!(state.intro&&state.intro.done),label:"Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching."):"One-time general interview, used for matching."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Only matched jobs (50+) are ever shown to you."});const n=steps.filter(s=>s.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((s,i)=>'<div class="step '+(s.done?"done":"")+'"><div class="dot">'+(s.done?"✓":(i+1))+'</div><div><b>'+esc(s.label)+'</b><small>'+esc(s.hint)+'</small></div></div>').join("")}
+$("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser?")){localStorage.removeItem(LS_KEY);location.reload()}};
+
+/* Init */
+fillProfile();renderVerify();renderIntro();renderApplications();renderProgress();
+if(state.lastMatches&&state.intro&&state.intro.done){runMatching()}
+</script>
+</body>
+</html>
