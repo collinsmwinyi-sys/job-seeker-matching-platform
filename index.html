@@ -39,7 +39,7 @@ video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:
 .timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--pillbg);color:var(--muted)}.timeline span.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
 .note{background:var(--warnbg);border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
 pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px;color:var(--ink)}
-.hidden{display:none!important}.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.authgrid form{border:1px solid var(--line);border-radius:12px;padding:16px}.authgrid h3{margin-top:0}.userarea{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}body:not(.logged-in) .ws-link{display:none}.formmsg{font-size:13px;line-height:1.5;margin-top:10px;min-height:18px}.formmsg.err{color:var(--bad)}.formmsg.ok{color:var(--ok)}footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
+.hidden{display:none!important}.admintable{width:100%;border-collapse:collapse;font-size:13px;min-width:780px}.admintable th,.admintable td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}.admintable th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.btn.small{padding:6px 10px;font-size:12px;border-radius:8px}.adminactions{white-space:nowrap}.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.authgrid form{border:1px solid var(--line);border-radius:12px;padding:16px}.authgrid h3{margin-top:0}.userarea{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}body:not(.logged-in) .ws-link{display:none}.formmsg{font-size:13px;line-height:1.5;margin-top:10px;min-height:18px}.formmsg.err{color:var(--bad)}.formmsg.ok{color:var(--ok)}footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
 @media(max-width:820px){.hero-in,.grid,.authgrid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
 </style>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("matchwork_theme")||"indigo")}catch(e){document.documentElement.setAttribute("data-theme","indigo")}})();</script>
@@ -223,8 +223,76 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <div id="applicationsList"><p class="sub">You haven't applied to any matched jobs yet.</p></div>
 </section>
 </div>
+<!-- Owner admin backend — PRIVATE. Reached only via the discreet Admin link in the footer. Nothing in this section is ever shown to job seekers: the full backend jobs list renders only here, after admin log-in. -->
+<section id="adminArea" class="hidden">
+<div class="card" id="adminAuthCard">
+<h2 style="margin-top:0">Owner Admin</h2>
+<p class="sub">This is the private owner area of MatchWork. It is not part of the job-seeker site, and seekers are never shown anything in it.</p>
+<form id="adminSetupForm" class="hidden">
+<h3 style="margin-top:0">Set up admin access</h3>
+<p class="sub">First time here: create your owner admin password. Only a secure hash of it is stored in this browser — never the password itself.</p>
+<label for="adminSetupPw">Admin password (at least 8 characters)</label>
+<input type="password" id="adminSetupPw" autocomplete="new-password">
+<label for="adminSetupPw2">Type the admin password again</label>
+<input type="password" id="adminSetupPw2" autocomplete="new-password">
+<div class="btnrow"><button class="btn" type="submit">Create admin access</button></div>
+<p class="formmsg" id="adminSetupMsg"></p>
+</form>
+<form id="adminLoginForm" class="hidden">
+<h3 style="margin-top:0">Admin log in</h3>
+<p class="sub">Enter your owner admin password to open the admin panel. This log-in is separate from the job-seeker log-in.</p>
+<label for="adminLoginPw">Admin password</label>
+<input type="password" id="adminLoginPw" autocomplete="current-password">
+<div class="btnrow"><button class="btn" type="submit">Log in as admin</button></div>
+<p class="formmsg" id="adminLoginMsg"></p>
+</form>
+</div>
+<div class="card hidden" id="adminPanel">
+<div class="matchtop"><h2 style="margin:0">Owner Admin Panel</h2><button class="btn ghost" id="adminLogout" type="button">Admin log out</button></div>
+<div class="note" style="margin:12px 0"><strong>Demo admin:</strong> this standalone version is browser-local, so this panel shows and manages data stored in <em>this browser</em> only. In the full platform, the owner admin would show every employer, job, seeker and application across the whole system.</div>
+<h3>Backend Jobs &amp; Employers</h3>
+<p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
+<div id="adminJobsList" style="overflow-x:auto"></div>
+<h4 id="adminJobFormTitle">Add a backend job</h4>
+<form id="adminJobForm">
+<input type="hidden" id="ajEditId">
+<label for="ajTitle">Job title</label>
+<input type="text" id="ajTitle" required>
+<label for="ajCompany">Employer / company</label>
+<input type="text" id="ajCompany" required>
+<label for="ajLocation">Location</label>
+<input type="text" id="ajLocation" required>
+<label for="ajField">Field / industry</label>
+<select id="ajField" required><option>Technology</option><option>Healthcare</option><option>Retail &amp; Sales</option><option>Hospitality</option><option>Finance</option><option>Marketing</option><option>Operations &amp; Logistics</option><option>Education</option><option>Community Impact &amp; Care — Social Work, Volunteering &amp; Internships</option><option>Construction</option><option>Customer Service</option><option>Design</option><option>Other</option></select>
+<label for="ajPathway">Community Impact &amp; Care pathway (if relevant)</label>
+<select id="ajPathway"><option value="">None</option><option value="social">Social Work — Professional Care</option><option value="volunteer">Volunteering — Give Your Time</option><option value="intern">Internships — Learn &amp; Launch</option></select>
+<label for="ajPayKind">Internship pay (if this is an internship)</label>
+<select id="ajPayKind"><option value="">Not an internship / no pay label</option><option value="paid">Paid internship</option><option value="unpaid">Unpaid internship</option></select>
+<label for="ajPayDetail">Pay detail (stipend or training detail)</label>
+<input type="text" id="ajPayDetail" placeholder="e.g. $1,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
+<label for="ajStatus">Status</label>
+<select id="ajStatus"><option value="open">Open</option><option value="closed">Closed</option></select>
+<label for="ajSkills">Skills (comma-separated)</label>
+<input type="text" id="ajSkills" placeholder="e.g. communication, empathy, case support">
+<label for="ajRoles">Desired roles it matches (comma-separated)</label>
+<input type="text" id="ajRoles" placeholder="e.g. social worker, support worker">
+<label for="ajKeywords">Keywords (comma-separated)</label>
+<input type="text" id="ajKeywords" placeholder="e.g. community, support, families">
+<div class="btnrow"><button class="btn" type="submit">Save job</button><button class="btn ghost hidden" type="button" id="adminJobCancel">Cancel edit</button></div>
+<p class="formmsg" id="adminJobMsg"></p>
+</form>
+<div class="btnrow"><button class="btn ghost" type="button" id="adminResetJobs">Reset backend jobs to defaults</button></div>
+<h3 style="margin-top:26px">Seekers</h3>
+<p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to. <em>This demo admin shows data stored in this browser.</em></p>
+<div id="adminSeekers"></div>
+<h3 style="margin-top:26px">Applications &amp; Outcomes</h3>
+<p class="sub">Set the outcome for each application. It is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
+<div id="adminApps"></div>
+<p class="formmsg" id="adminAppMsg"></p>
+</div>
+</section>
 </main>
-<footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.</footer>
+<footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.<br><a id="adminLink" href="#" style="color:inherit;font-size:12px;text-decoration:underline;opacity:.7">Admin</a></footer>
 
 <script>
 "use strict";
@@ -325,7 +393,7 @@ $("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||intr
 function isInternship(j){return !!(j.pay||j.pathway==="intern")}
 function payText(j){return j.pay?(j.pay.label+" — "+j.pay.detail):""}
 function payBadge(j){if(!j.pay)return"";return '<span class="badge '+(j.pay.kind==="paid"?"b-ok":"b-warn")+'">'+esc(payText(j))+'</span>'}
-function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return BACKEND_JOBS.map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing}}).filter(m=>{if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
+function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing}}).filter(m=>{if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
 function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, verified your identity, and logged in, in that order.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 2) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 5) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="note">No jobs matched you at 50 or above yet. Try adding more skills and desired roles to your profile, or give fuller answers in your Introduction Interview, then run matching again. Jobs that don\'t match you are not shown.</div>';return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")))}
 $("runMatch").onclick=runMatching;
@@ -333,8 +401,8 @@ $("runMatch").onclick=runMatching;
 /* ---------- Job-specific interview & applications ---------- */
 let currentJob=null,jobIdx=-1,jobAnswers=[];
 function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=BACKEND_JOBS.find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();document.getElementById("jobInterviewCard").scrollIntoView({behavior:"smooth"})}
-$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching()}};
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();document.getElementById("jobInterviewCard").scrollIntoView({behavior:"smooth"})}
+$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d)})}
 
@@ -342,11 +410,140 @@ function renderApplications(){const el=$("applicationsList");const apps=state.ap
 function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isVerified(),label:"2. Identity verified",hint:"Live verification, done before log-in: face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:isLoggedIn(),label:"3. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Only verified accounts can log in — log in at Step 3 to open your workspace."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv,label:"4. CV uploaded & profile questions answered",hint:!p?"Answer and save the profile questions in Step 4.":(!state.cv?("Profile saved — now upload your CV in Step 4. Current CV: none yet."):("Profile saved. CV: "+state.cv.name))});steps.push({done:!!(state.intro&&state.intro.done),label:"5. Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching."):"One-time general interview in Step 5, used for matching."});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"6. Matching started",hint:"Matching starts only when steps 1–5 are all done. Only matched jobs (50+) are ever shown to you."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Then a job-specific interview, and your outcome in Step 7."});const n=steps.filter(x=>x.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps, in order: register, verify, log in, CV + profile, Introduction Interview, then matching. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"✓":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("")}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
+
+/* ---------- Owner admin backend (private; footer link only) ---------- */
+const ADMIN_KEY="matchwork_admin_v1";
+const JOBS_KEY="matchwork_jobs_override_v1";
+const ADMIN_SES_KEY="matchwork_admin_session";
+let adminAuthed=false;
+try{adminAuthed=sessionStorage.getItem(ADMIN_SES_KEY)==="1"}catch(e){}
+async function sha256(text){
+  try{
+    if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+      const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+  }catch(e){}
+  /* Demo fallback for contexts without WebCrypto — still never stores the plain password. */
+  let h1=0xdeadbeef,h2=0x41c6ce57;const s="mw-admin:"+text;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length;
+}
+function adminRecord(){try{return JSON.parse(localStorage.getItem(ADMIN_KEY))||null}catch(e){return null}}
+function setAdminSession(v){adminAuthed=v;try{if(v)sessionStorage.setItem(ADMIN_SES_KEY,"1");else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+/* Backend jobs: BACKEND_JOBS are the built-in defaults. Owner changes persist as a full override list in localStorage; matching uses the effective list, and Closed jobs never match. */
+function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.status||"open"}))}
+function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));return Array.isArray(o)?o:null}catch(e){return null}}
+let EFFECTIVE_JOBS=loadJobsOverride()||defaultJobs();
+function effectiveJobs(){return EFFECTIVE_JOBS}
+function matchingJobs(){return EFFECTIVE_JOBS.filter(j=>j.status!=="closed")}
+function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIVE_JOBS))}catch(e){}}
+function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
+function refreshSeekerMatches(){if(canAccessWorkspace()&&state.intro&&state.intro.done)runMatching()}
+function openAdmin(){const a=$("adminArea");if(a)a.classList.remove("hidden");renderAdmin();if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function renderAdmin(){
+  const rec=adminRecord();
+  const auth=$("adminAuthCard"),panel=$("adminPanel");if(!auth||!panel)return;
+  auth.classList.toggle("hidden",adminAuthed);
+  panel.classList.toggle("hidden",!adminAuthed);
+  $("adminSetupForm").classList.toggle("hidden",!!rec);
+  $("adminLoginForm").classList.toggle("hidden",!rec);
+  if(adminAuthed){renderAdminJobs();renderAdminSeekers();renderAdminApps()}
+}
+function renderAdminJobs(){
+  const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
+  if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
+  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+  jobs.forEach(j=>{
+    h+='<tr><td><strong>'+esc(j.title)+'</strong></td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
+  });
+  h+='</tbody></table>';
+  el.innerHTML=h;
+  el.querySelectorAll("[data-aedit]").forEach(b=>b.onclick=()=>editAdminJob(b.getAttribute("data-aedit")));
+  el.querySelectorAll("[data-aclose]").forEach(b=>b.onclick=()=>toggleAdminJob(b.getAttribute("data-aclose")));
+  el.querySelectorAll("[data-adel]").forEach(b=>b.onclick=()=>deleteAdminJob(b.getAttribute("data-adel")));
+}
+function toggleAdminJob(id){const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;j.status=j.status==="closed"?"open":"closed";persistJobs();renderAdminJobs();refreshSeekerMatches()}
+function deleteAdminJob(id){if(!confirm("Delete this backend job permanently? Seekers will no longer be matched to it."))return;EFFECTIVE_JOBS=EFFECTIVE_JOBS.filter(x=>x.id!==id);persistJobs();renderAdminJobs();refreshSeekerMatches()}
+function resetAdminJobForm(){$("adminJobForm").reset();$("ajEditId").value="";$("adminJobFormTitle").textContent="Add a backend job";$("adminJobCancel").classList.add("hidden")}
+function editAdminJob(id){
+  const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;
+  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");
+  $("adminJobFormTitle").textContent="Edit backend job";$("adminJobCancel").classList.remove("hidden");
+  const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
+}
+function renderAdminSeekers(){
+  const el=$("adminSeekers");if(!el)return;const a=state.account;
+  if(!a){el.innerHTML='<p class="sub">No job seeker has registered in this browser yet.</p>';return}
+  const matched=(state.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
+  const apps=(state.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
+  el.innerHTML='<div class="match"><p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+'<br>Verified: <strong>'+(isVerified()?"Yes":"No")+'</strong> · Profile done: <strong>'+((state.profile&&state.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(state.cv?("Yes ("+esc(state.cv.name)+")"):"No")+'</strong> · Introduction interview done: <strong>'+((state.intro&&state.intro.done)?("Yes (score "+state.intro.score+"/100)"):"No")+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p></div>';
+}
+const ADMIN_OUTCOMES=["In Review","Shortlisted","Selected / Passed","Waitlisted","Not Selected","Closed"];
+function renderAdminApps(){
+  const el=$("adminApps");if(!el)return;const apps=state.applications||[];
+  if(!apps.length){el.innerHTML='<p class="sub">No applications in this browser yet. When a seeker applies to a matched job, it appears here and you can set its outcome.</p>';return}
+  el.innerHTML="";
+  apps.forEach((a,i)=>{
+    const d=document.createElement("div");d.className="match";
+    const opts=['<option value="AI Interview Completed / In Review"'+(a.status==="AI Interview Completed / In Review"?" selected":"")+'>AI Interview Completed / In Review</option>'].concat(ADMIN_OUTCOMES.map(o=>'<option value="'+o+'"'+(a.status===o?" selected":"")+'>'+o+'</option>')).join("");
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(a.title)+'</h4><p class="sub" style="margin:4px 0">'+esc(a.company)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><label>Set outcome <select data-appstatus="'+i+'">'+opts+'</select></label>';
+    el.appendChild(d);
+  });
+  el.querySelectorAll("[data-appstatus]").forEach(s=>s.addEventListener("change",()=>{
+    const i=+s.getAttribute("data-appstatus");if(!state.applications||!state.applications[i])return;
+    state.applications[i].status=s.value;save();renderApplications();renderAdminApps();renderAdminSeekers();
+    const n=$("adminAppMsg");if(n){n.className="formmsg ok";n.textContent='Outcome saved — the seeker now sees "'+s.value+'" in My matches & outcomes.'}
+  }));
+}
+function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps()}}
+function initAdmin(){
+  const link=$("adminLink");if(link)link.addEventListener("click",e=>{e.preventDefault();openAdmin()});
+  const setup=$("adminSetupForm");if(!setup)return;
+  setup.addEventListener("submit",async e=>{
+    e.preventDefault();const pw=$("adminSetupPw").value,pw2=$("adminSetupPw2").value;const msg=$("adminSetupMsg");msg.className="formmsg err";
+    if(pw.length<8){msg.textContent="Please choose an admin password of at least 8 characters.";return}
+    if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}
+    const hash=await sha256(pw);
+    try{localStorage.setItem(ADMIN_KEY,JSON.stringify({hash:hash,created:new Date().toISOString()}))}catch(err){}
+    setAdminSession(true);msg.textContent="";renderAdmin();
+  });
+  $("adminLoginForm").addEventListener("submit",async e=>{
+    e.preventDefault();const msg=$("adminLoginMsg");msg.className="formmsg err";const rec=adminRecord();
+    if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
+    const hash=await sha256($("adminLoginPw").value);
+    if(hash!==rec.hash){msg.textContent="That admin password is not correct. Please check it and try again.";return}
+    setAdminSession(true);msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();
+  });
+  $("adminLogout").addEventListener("click",()=>{setAdminSession(false);renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
+  $("adminJobForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const payKind=$("ajPayKind").value;let pay=null;
+    if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("ajPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
+    const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
+    const pw=$("ajPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
+    const idx=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
+    if(idx>=0)EFFECTIVE_JOBS[idx]=job;else EFFECTIVE_JOBS.push(job);
+    persistJobs();resetAdminJobForm();renderAdminJobs();refreshSeekerMatches();
+    const m=$("adminJobMsg");m.className="formmsg ok";m.textContent="Saved — matching now uses the updated backend job list.";
+  });
+  $("adminJobCancel").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent=""});
+  $("adminResetJobs").addEventListener("click",()=>{
+    if(!confirm("Reset the backend jobs to the built-in defaults? Your added, edited and closed jobs will be replaced by the original list."))return;
+    try{localStorage.removeItem(JOBS_KEY)}catch(e){}
+    EFFECTIVE_JOBS=defaultJobs();resetAdminJobForm();renderAdminJobs();refreshSeekerMatches();
+    const m=$("adminJobMsg");m.className="formmsg ok";m.textContent="Backend jobs reset to the built-in defaults.";
+  });
+  renderAdmin();
+}
+
 /* Init */
 (function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
 if(state.account&&verifyDone()&&!state.account.verified){state.account.verified=true;save()}
 if(state.session&&!isVerified()){state.session=null;save()}
-prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();
+prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();
 if(canAccessWorkspace()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
 </script>
 </body>

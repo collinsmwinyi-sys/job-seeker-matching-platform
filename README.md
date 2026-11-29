@@ -65,10 +65,28 @@ Use the **Theme picker in the header** (top right) to switch the look of the sit
 
 Themes are built on CSS variables, so every part of the site (hero, buttons, cards, badges, chats, forms) recolours together with a smooth transition, gradient buttons and hero, and a subtle lift when you hover over cards. Your chosen theme is saved in your browser (`localStorage`) and is applied automatically on your next visit — it even survives resetting your MatchWork profile data.
 
+## Owner admin backend
+
+The site has a **private owner admin backend** — the place where the backend jobs and employers that seekers never see are managed.
+
+**How to reach it:** scroll to the very bottom of the page and click the discreet **Admin** link in the footer. There is deliberately no Admin item in the navigation and nothing that points seekers to it, and the admin log-in is completely separate from the job-seeker log-in.
+
+**First-time setup:** the first time you open it, you are asked to **set up admin access** — create your own admin password (typed twice, minimum 8 characters). Only a SHA-256 hash of the password is stored in the browser (`localStorage`), never the password itself. On every later visit, the Admin link asks for that password; a wrong password is rejected. Use **Admin log out** in the panel to end the admin session (it is separate from any seeker session, and logging in as admin does not log you in as a seeker, or vice versa).
+
+**What the admin panel manages:**
+
+- **Backend Jobs & Employers** — a full table of *every* backend job (title, employer/company, location, field, Community Impact & Care pathway, internship pay label — Paid/Unpaid plus the stipend/training detail — and Open/Closed status). The owner can **add** a new job (including its field, pathway, skills, roles, keywords, and internship pay kind + detail), **edit** a job, **close/reopen** a job, and **delete** a job. The built-in jobs are the defaults; owner changes are saved as an override list in `localStorage`, and matching always uses the effective list — **Closed and deleted jobs never match**, and seekers still only ever see a job if it matches them at 50 or above. A **Reset backend jobs to defaults** button discards the override and restores the built-in list.
+- **Seekers** — the seeker account and profile stored in this browser: name, email, verified status, whether the profile, CV and Introduction Interview are done, their matched jobs, and their applications with statuses.
+- **Applications & Outcomes** — for each application, the owner can set the outcome: **In Review, Shortlisted, Selected / Passed, Waitlisted, Not Selected,** or **Closed**. The choice is saved to the same record the seeker reads, so the seeker's "My matches & outcomes" shows the new outcome on reload.
+
+**Privacy rule:** the full backend jobs list renders *only* inside the admin panel after admin log-in. Nothing from the admin backend appears anywhere in the seeker experience.
+
+**Browser-local demo limitation:** because this standalone version keeps everything in the browser, the admin panel shows and manages only the data stored in *this* browser (one seeker's demo data, plus the backend job list) — it is labelled as such in the panel. In the full platform, the same owner admin would show every employer, job, seeker and application across the whole system. Note that the seeker-side "Reset my data" button does not erase the admin password or the backend-jobs override; those live under their own storage keys (`matchwork_admin_v1`, `matchwork_jobs_override_v1`).
+
 ## Important notes
 
 - **Standalone demo:** This single-file version (`index.html`, no build step, no server) stores **all data in your own browser using `localStorage`** — your account (name, email, password) and login session, profile, CV details, verification captures, interviews, matches, and applications persist on reload on that device/browser, and nothing is sent to any server. Because the password is stored in the browser for this demo, don't reuse a password you use anywhere else; the full platform uses secure server-side accounts. Clearing browser data or using the "Reset my data" button removes everything, including the account.
-- The sample backend jobs used for matching live only in the code and are never displayed as a list — that mirrors the real platform, where employers and their jobs are held in a private backend with no employer portal and no public job board on the seeker site.
+- The sample backend jobs used for matching start as defaults in the code and are never displayed as a list to seekers — the only place the full list appears is the private owner admin backend (see above), where the owner can add, edit, close and delete jobs. That mirrors the real platform, where employers and their jobs are held in a private backend with no employer portal and no public job board on the seeker site.
 - The full platform vision adds server-side accounts, real CV parsing, reviewer-approved identity verification, real employer-fed job inventory in the backend, and notifications — this file is an interactive demonstration of that experience.
 
 ## Files
