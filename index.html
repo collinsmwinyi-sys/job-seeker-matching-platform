@@ -7,59 +7,101 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#141828;--muted:#667085;--line:#e6e8f0;--brand:#4f46e5;--brand2:#7c3aed;--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#175cd3;--infobg:#eff8ff;--radius:16px}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+:root,:root[data-theme="indigo"]{--bg:#f6f7fb;--card:#fff;--ink:#141828;--muted:#667085;--line:#e6e8f0;--brand:#4f46e5;--brand2:#7c3aed;--branddark:#4338ca;--hero1:#312e81;--herosoft:#e0e7ff;--soft:#eef2ff;--header:rgba(255,255,255,.92);--inputbg:#fff;--inputline:#cfd4e3;--chatbg:#f9fafb;--pillbg:#f2f4f7;--pillink:#475467;--footerbg:#fff;--cardshadow:0 2px 10px rgba(16,24,40,.04);--cardshadowhover:0 14px 30px rgba(79,70,229,.16);--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#175cd3;--infobg:#eff8ff;--radius:16px}
+:root[data-theme="emerald"]{--bg:#f2faf6;--card:#fff;--ink:#10201a;--muted:#5f7268;--line:#d9ebe1;--brand:#059669;--brand2:#0d9488;--branddark:#047857;--hero1:#064e3b;--herosoft:#d1fae5;--soft:#ecfdf5;--header:rgba(255,255,255,.92);--inputbg:#fff;--inputline:#c2ddd0;--chatbg:#f6fbf8;--pillbg:#edf5f1;--pillink:#40614f;--footerbg:#fff;--cardshadow:0 2px 10px rgba(6,40,26,.05);--cardshadowhover:0 14px 30px rgba(5,150,105,.18);--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#027a48;--infobg:#ecfdf3}
+:root[data-theme="purple"]{--bg:#f8f6fd;--card:#fff;--ink:#1d1430;--muted:#6f6486;--line:#e7def5;--brand:#7c3aed;--brand2:#c026d3;--branddark:#6d28d9;--hero1:#4c1d95;--herosoft:#ede9fe;--soft:#f5f3ff;--header:rgba(255,255,255,.92);--inputbg:#fff;--inputline:#d8c8f0;--chatbg:#fbfaff;--pillbg:#f3effc;--pillink:#574b78;--footerbg:#fff;--cardshadow:0 2px 10px rgba(46,16,101,.05);--cardshadowhover:0 14px 30px rgba(124,58,237,.20);--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#6941c6;--infobg:#f4f3ff}
+:root[data-theme="sunset"]{--bg:#fdf7f1;--card:#fff;--ink:#26160e;--muted:#7d6656;--line:#f3e3d3;--brand:#ea580c;--brand2:#e11d48;--branddark:#c2410c;--hero1:#7c2d12;--herosoft:#ffedd5;--soft:#fff7ed;--header:rgba(255,255,255,.92);--inputbg:#fff;--inputline:#eccdb2;--chatbg:#fffaf5;--pillbg:#fdf0e4;--pillink:#7a5138;--footerbg:#fff;--cardshadow:0 2px 10px rgba(80,40,10,.05);--cardshadowhover:0 14px 30px rgba(234,88,12,.20);--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#b42318;--badbg:#fef3f2;--info:#dc6803;--infobg:#fffaeb}
+:root[data-theme="midnight"]{--bg:#0b1020;--card:#151a2e;--ink:#e6e9f5;--muted:#9aa3bf;--line:#262d47;--brand:#818cf8;--brand2:#a78bfa;--branddark:#6366f1;--hero1:#111736;--herosoft:#c7cdf5;--soft:#232848;--header:rgba(15,19,36,.94);--inputbg:#1a2038;--inputline:#39406b;--chatbg:#11172b;--pillbg:#232848;--pillink:#c3c9e0;--footerbg:#0f1324;--cardshadow:0 2px 10px rgba(0,0,0,.35);--cardshadowhover:0 14px 30px rgba(129,140,248,.25);--ok:#4ade80;--okbg:#0e2e1e;--warn:#fbbf24;--warnbg:#33270b;--bad:#f87171;--badbg:#3a1616;--info:#60a5fa;--infobg:#12283f}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);transition:background-color .35s ease,color .35s ease}
 a{color:var(--brand)}button{font:inherit;cursor:pointer}
-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px}
+header{position:sticky;top:0;z-index:20;background:var(--header);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transition:background-color .35s ease,border-color .35s ease}
+.nav{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px;flex-wrap:wrap}
 .logo{font-weight:800;font-size:22px;letter-spacing:-.02em}.logo span{color:var(--brand)}
-.navlinks{display:flex;gap:8px;flex-wrap:wrap}.navlinks a{text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}.navlinks a:hover{background:#eef2ff}
-.hero{background:linear-gradient(135deg,#312e81,#4f46e5 55%,#7c3aed);color:#fff;padding:56px 20px 46px}
+.navlinks{display:flex;gap:8px;flex-wrap:wrap}.navlinks a{text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;transition:background-color .25s ease,color .25s ease}.navlinks a:hover{background:var(--soft)}
+.theme-picker{display:flex;align-items:center;gap:8px}.theme-picker label{margin:0;font-size:13px;font-weight:700;color:var(--muted)}.theme-picker select{width:auto;padding:8px 10px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--brand) 55%,var(--brand2));color:#fff;padding:56px 20px 46px;transition:background .35s ease}
 .hero-in{max-width:1120px;margin:auto;display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center}
-.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:0 0 14px;letter-spacing:-.03em}.hero p{font-size:17px;line-height:1.6;color:#e0e7ff;margin:0 0 20px}
-.hero-card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:20px}.hero-card h3{margin:0 0 10px}.hero-card li{margin:8px 0;color:#eef2ff}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:0 0 14px;letter-spacing:-.03em}.hero p{font-size:17px;line-height:1.6;color:var(--herosoft);margin:0 0 20px}
+.hero-card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:20px}.hero-card h3{margin:0 0 10px}.hero-card li{margin:8px 0;color:var(--herosoft)}
 main{max-width:1120px;margin:auto;padding:26px 20px 60px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 2px 10px rgba(16,24,40,.04);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--cardshadow);margin-bottom:20px;transition:transform .25s ease,box-shadow .25s ease,background-color .35s ease,border-color .35s ease}.card:hover{transform:translateY(-3px);box-shadow:var(--cardshadowhover)}
 .card h2{margin:0 0 6px;font-size:21px}.card h3{margin:16px 0 8px}.sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 14px}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cfd4e3;border-radius:10px;font:inherit;background:#fff}textarea{min-height:84px;resize:vertical}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:11px 18px;font-weight:700;background:var(--brand);color:#fff;text-decoration:none}.btn:hover{background:#4338ca}.btn.secondary{background:#eef2ff;color:var(--brand)}.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:not-allowed}.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.badge{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-info{background:var(--infobg);color:var(--info)}.b-gray{background:#f2f4f7;color:#475467}.b-brand{background:#eef2ff;color:var(--brand)}
-.steps{display:grid;gap:10px}.step{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px}.step b{display:block}.step small{color:var(--muted);line-height:1.45;display:block}.dot{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#eef2ff;color:var(--brand);display:grid;place-items:center;font-weight:800}.done .dot{background:var(--ok);color:#fff}
-.progress{height:10px;background:#eaecf0;border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:0;transition:width .4s}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--inputline);border-radius:10px;font:inherit;background:var(--inputbg);color:var(--ink);transition:background-color .35s ease,border-color .35s ease,color .35s ease}textarea{min-height:84px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:11px 18px;font-weight:700;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,background-color .35s ease}.btn:hover{background:linear-gradient(135deg,var(--branddark),var(--brand));transform:translateY(-2px);box-shadow:0 8px 18px rgba(16,24,40,.18)}.btn.secondary{background:var(--soft);color:var(--brand)}.btn.secondary:hover{background:var(--soft)}.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}.btn.ghost:hover{background:var(--soft)}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.badge{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-info{background:var(--infobg);color:var(--info)}.b-gray{background:var(--pillbg);color:var(--pillink)}.b-brand{background:var(--soft);color:var(--brand)}
+.steps{display:grid;gap:10px}.step{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;transition:background-color .35s ease,border-color .35s ease}.step b{display:block}.step small{color:var(--muted);line-height:1.45;display:block}.dot{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:800}.done .dot{background:var(--ok);color:#fff}
+.progress{height:10px;background:var(--pillbg);border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:0;transition:width .4s}
 video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:cover}
 .frame{position:relative}.guide{position:absolute;inset:12% 22%;border:3px dashed rgba(255,255,255,.9);border-radius:50%;pointer-events:none}.guide.doc{inset:14% 8%;border-radius:14px}
 .capture{width:100%;border-radius:12px;border:1px solid var(--line);display:none}
-.chat{background:#f9fafb;border:1px solid var(--line);border-radius:14px;padding:14px;max-height:420px;overflow:auto}.msg{max-width:88%;padding:10px 13px;border-radius:14px;margin:8px 0;line-height:1.5;font-size:14px;white-space:pre-wrap}.msg.ai{background:#eef2ff;border-bottom-left-radius:4px}.msg.me{background:var(--brand);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
-.match{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.matchtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.score{font-size:28px;font-weight:800;color:var(--brand)}
-.timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:#f2f4f7;color:#98a2b3}.timeline span.on{background:var(--brand);color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
-.note{background:var(--warnbg);border:1px solid #fedf89;color:#7a2e0e;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid #a6f4c5;color:#05603a;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
-pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px}
-.hidden{display:none!important}footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6}
-@media(max-width:820px){.hero-in,.grid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
+.chat{background:var(--chatbg);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:420px;overflow:auto;transition:background-color .35s ease,border-color .35s ease}.msg{max-width:88%;padding:10px 13px;border-radius:14px;margin:8px 0;line-height:1.5;font-size:14px;white-space:pre-wrap}.msg.ai{background:var(--soft);border-bottom-left-radius:4px}.msg.me{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.match{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;transition:transform .25s ease,box-shadow .25s ease,background-color .35s ease,border-color .35s ease}.match:hover{transform:translateY(-2px);box-shadow:var(--cardshadowhover)}.matchtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.score{font-size:28px;font-weight:800;color:var(--brand)}
+.timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--pillbg);color:var(--muted)}.timeline span.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
+.note{background:var(--warnbg);border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
+pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px;color:var(--ink)}
+.hidden{display:none!important}.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.authgrid form{border:1px solid var(--line);border-radius:12px;padding:16px}.authgrid h3{margin-top:0}.userarea{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}body:not(.logged-in) .ws-link{display:none}.formmsg{font-size:13px;line-height:1.5;margin-top:10px;min-height:18px}.formmsg.err{color:var(--bad)}.formmsg.ok{color:var(--ok)}footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
+@media(max-width:820px){.hero-in,.grid,.authgrid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
 </style>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("matchwork_theme")||"indigo")}catch(e){document.documentElement.setAttribute("data-theme","indigo")}})();</script>
 </head>
 <body>
 <header><div class="nav">
 <div class="logo">Match<span>Work</span></div>
-<nav class="navlinks"><a href="#register">Register</a><a href="#verify">Verification</a><a href="#intro">Intro Interview</a><a href="#matches">My Matches</a><a href="#outcomes">My Outcomes</a></nav>
+<nav class="navlinks"><a href="#auth">Register</a><a href="#auth">Log in</a><a class="ws-link" href="#profile">My Profile</a><a class="ws-link" href="#verify">Verification</a><a class="ws-link" href="#intro">Intro Interview</a><a class="ws-link" href="#matches">My Matches</a><a class="ws-link" href="#outcomes">My Outcomes</a></nav>
+<div class="userarea hidden" id="userArea"><span id="userGreeting"></span><button class="btn ghost" id="logoutBtn" type="button" style="padding:7px 12px">Log out</button></div>
+<div class="theme-picker"><label for="themeSelect">Theme</label><select id="themeSelect" aria-label="Choose a theme"><option value="indigo">Indigo — Modern</option><option value="emerald">Emerald</option><option value="purple">Royal Purple</option><option value="sunset">Sunset</option><option value="midnight">Midnight — Dark</option></select></div>
 </div></header>
 
 <section class="hero"><div class="hero-in">
 <div>
 <h1>Get matched to jobs you didn't even know existed.</h1>
-<p>MatchWork is for any job seeker, anywhere. You don't browse a job board and you won't see employers on this site. You register, build your profile, verify yourself live, and take a short introduction interview — then our system matches you, behind the scenes, to opportunities that fit your profile and CV.</p>
-<a class="btn" href="#register" style="background:#fff;color:#4f46e5">Start — register as a job seeker</a>
+<p>MatchWork is for any job seeker, anywhere. You don't browse a job board and you won't see employers on this site. You register an account and log in — then, in your private workspace, you build your profile, verify yourself live, and take a short introduction interview. Only then does our system match you, behind the scenes, to opportunities that fit your profile and CV.</p>
+<a class="btn" href="#auth" style="background:var(--card);color:var(--brand)">Start — register, then log in</a>
 </div>
 <div class="hero-card"><h3>How it works</h3><ol style="margin:0;padding-left:20px;line-height:1.5">
-<li>Register and complete your profile + CV</li>
+<li>Register your account, then log in</li>
+<li>In your private workspace: complete your profile + CV</li>
 <li>Verify live: face first, then your ID</li>
 <li>Take the one-time Introduction Interview</li>
 <li>See only the jobs you've been matched with</li>
 <li>Apply and take a job-specific interview</li></ol>
-<p style="color:#e0e7ff;font-size:13px">You might see a job posted elsewhere, like LinkedIn, and apply there. This site's job is different: matching you to opportunities matched to <em>you</em>.</p></div>
+<p style="color:var(--herosoft);font-size:13px">You might see a job posted elsewhere, like LinkedIn, and apply there. This site's job is different: matching you to opportunities matched to <em>you</em>.</p></div>
 </div></section>
 
 <main>
+<section class="card" id="auth">
+<h2>1. Register your account — then log in</h2>
+<p class="sub">Matches only happen after you register and log in. Create your account below, then log in with the same email and password to open your private workspace, where you complete your profile, verify yourself, and do your Introduction Interview — that's what gets you matched to jobs. Everything else on this page stays locked until you log in.</p>
+<div id="authLoggedIn" class="hidden"><div class="oknote">You're logged in as <strong id="loggedInName"></strong>. Your private workspace is open below — pick up right where you left off.</div><div class="btnrow"><button class="btn ghost" id="logoutBtn2" type="button">Log out</button></div></div>
+<div class="authgrid" id="authForms">
+<form id="registerForm">
+<h3>Create your account</h3>
+<label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
+<label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
+<label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="6" autocomplete="new-password" placeholder="Type your password again">
+<div class="btnrow"><button class="btn" type="submit">Register</button></div>
+<p class="formmsg" id="regMsg"></p>
+</form>
+<form id="loginForm">
+<h3>Log in</h3>
+<label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password">
+<div class="btnrow"><button class="btn" type="submit">Log in</button></div>
+<p class="formmsg" id="loginMsg"></p>
+<p class="sub">Use the email and password you registered with in this browser. Logging back in returns you to all your saved progress.</p>
+</form>
+</div>
+<div class="note" style="margin-top:14px"><strong>Demo note:</strong> In this standalone version, your account is stored only in your own browser (localStorage), so don't use a password you use anywhere else. The full platform uses secure, server-side accounts with properly protected passwords.</div>
+</section>
+
+<div class="card hidden" id="lockedCard">
+<h2>Log in to continue</h2>
+<p class="sub">Your profile, CV, live verification, Introduction Interview, matches and outcomes live in your private workspace — and it's locked while you're logged out. Register above if you're new, or log in to open it.</p>
+<div class="btnrow"><a class="btn" href="#auth">Register or log in</a></div>
+</div>
+
+<div id="workspace" class="hidden">
 <div class="card">
 <h2>Your progress</h2><p class="sub" id="progressText">Complete each step below. Your information is saved in this browser, so you can leave and come back.</p>
 <div class="progress"><i id="progressBar"></i></div>
@@ -68,8 +110,8 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </div>
 
 <div class="grid">
-<section class="card" id="register">
-<h2>1. Register &amp; complete your profile</h2>
+<section class="card" id="profile">
+<h2>2. Complete your profile</h2>
 <p class="sub">For any job seeker seeking employment — any field, any country, any experience level.</p>
 <form id="profileForm">
 <label for="fName">Full name</label><input id="fName" required autocomplete="name" placeholder="e.g. Jane Doe">
@@ -91,7 +133,7 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </section>
 
 <section class="card" id="verify">
-<h2>2. Verify your account — live</h2>
+<h2>3. Verify your account — live</h2>
 <p class="sub">No file uploads for verification. Step 1 is your face, live on camera. Step 2 is holding your National ID or Passport up to the camera. If your camera is unavailable or denied, you can use the fallback and continue — your status will show as fallback-submitted.</p>
 
 <h3>Step 1 — Face capture</h3>
@@ -119,7 +161,7 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </div>
 
 <section class="card" id="intro">
-<h2>3. Introduction AI Interview</h2>
+<h2>4. Introduction AI Interview</h2>
 <p class="sub">A one-time, general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs.</p>
 <div class="chat" id="introChat"></div>
 <label for="introInput">Your answer</label>
@@ -133,8 +175,8 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </section>
 
 <section class="card" id="matches">
-<h2>4. My Matches</h2>
-<p class="sub">There is no job board here, so you can't browse jobs. After your profile and Introduction Interview are complete, the system runs matching in the background. Only jobs that match you (score 50 or above) appear here — jobs that don't match you are never shown.</p>
+<h2>5. My Matches</h2>
+<p class="sub">There is no job board here, so you can't browse jobs. Matching only runs after you've logged in and completed your Introduction Interview — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown.</p>
 <div class="btnrow"><button class="btn" id="runMatch" type="button">Run my matching</button></div>
 <div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Complete your profile and Introduction Interview, then run matching.</p></div>
 </section>
@@ -150,7 +192,7 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </section>
 
 <section class="card" id="outcomes">
-<h2>5. My matches &amp; outcomes</h2>
+<h2>6. My matches &amp; outcomes</h2>
 <p class="sub">Track every job you've applied to. You'll always be able to see clearly whether you were selected, waitlisted, or not selected — never left guessing.</p>
 <div class="note"><strong>Demo note:</strong> In this standalone demo, after you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. In the full platform, the employer updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
 <div style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">
@@ -158,13 +200,16 @@ pre{white-space:pre-wrap;background:#f9fafb;border:1px solid var(--line);padding
 </div>
 <div id="applicationsList"><p class="sub">You haven't applied to any matched jobs yet.</p></div>
 </section>
+</div>
 </main>
 <footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.</footer>
 
 <script>
 "use strict";
 const LS_KEY="matchwork_state_v1";
+const THEME_KEY="matchwork_theme";
 const $=id=>document.getElementById(id);
+function applyTheme(t){if(!t)t="indigo";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem(THEME_KEY,t)}catch(e){}const sel=$("themeSelect");if(sel)sel.value=t}
 const INTRO_QS=[
 "Let's start with an introduction: who are you, and what kind of work are you looking for?",
 "What is your strongest experience so far? Tell us about a role or project you're proud of.",
@@ -193,6 +238,17 @@ function splitList(s){return norm(s).split(",").map(x=>x.trim()).filter(Boolean)
 function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function addMsg(el,text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;el.appendChild(d);el.scrollTop=el.scrollHeight}
 
+/* ---------- Accounts: register, log in, session ---------- */
+function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session.email)===norm(state.account.email))}
+function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("workspace").classList.toggle("hidden",!li);$("lockedCard").classList.toggle("hidden",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",li);$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")"}}
+function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
+function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
+function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}const w=$("workspace");if(w&&w.scrollIntoView)try{w.scrollIntoView({behavior:"smooth"})}catch(e){}}
+$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or use “Reset my data” in the workspace after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}state.account={name:name,email:email,password:pw};state.session={email:email,name:name};msg.className="formmsg ok";msg.textContent="Account created — you're now logged in. Your private workspace is open below.";afterLogin()});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first, on the left.";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent="Welcome back — you're logged in and your saved progress is below.";afterLogin()});
+function doLogout(){state.session=null;save();applyAuthUI();renderProgress();window.scrollTo({top:0,behavior:"smooth"})}
+$("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
+
 /* ---------- Profile & CV ---------- */
 function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
 $("profileForm").addEventListener("submit",e=>{e.preventDefault();state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim()};save();$("profileSaved").classList.remove("hidden");renderProgress();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
@@ -220,13 +276,13 @@ let introIdx=-1,introAnswers=[];
 function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
 function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,"Thank you — your Introduction Interview is complete. Scroll down to run your matching.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and I'll ask you 5 short questions, one at a time.","ai")}}
 function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs.</div>';$("introSend").disabled=true}
-$("introStart").onclick=()=>{if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Restart it?"))return;state.intro=null;save()}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register and log in.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Restart it?"))return;state.intro=null;save()}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
 $("introRestart").onclick=()=>{state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderProgress()};
 $("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress()}};
 
 /* ---------- Matching ---------- */
 function computeMatches(){const p=state.profile||{};if(!p.name||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return BACKEND_JOBS.map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing}}).filter(m=>m.score>=50).sort((a,b)=>b.score-a.score)}
-function runMatching(){const out=$("matchResults");if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please complete and save your profile first.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="note">No jobs matched you at 50 or above yet. Try adding more skills and desired roles to your profile, or give fuller answers in your Introduction Interview, then run matching again. Jobs that don\'t match you are not shown.</div>';return}
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching is only available inside your private workspace, after your Introduction Interview.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please complete and save your profile first.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="note">No jobs matched you at 50 or above yet. Try adding more skills and desired roles to your profile, or give fuller answers in your Introduction Interview, then run matching again. Jobs that don\'t match you are not shown.</div>';return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+'</p></div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")))}
 $("runMatch").onclick=runMatching;
 
@@ -239,12 +295,13 @@ function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];const p=!!(state.profile&&state.profile.name);steps.push({done:p,label:"Profile completed",hint:p?"Saved in this browser.":"Register and save your profile above."});steps.push({done:!!state.cv,label:"CV added",hint:state.cv?state.cv.name:"Add your CV file (stored in-browser only)."});steps.push({done:verifyDone(),label:"Live verification submitted",hint:"Face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:!!(state.intro&&state.intro.done),label:"Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching."):"One-time general interview, used for matching."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Only matched jobs (50+) are ever shown to you."});const n=steps.filter(s=>s.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((s,i)=>'<div class="step '+(s.done?"done":"")+'"><div class="dot">'+(s.done?"✓":(i+1))+'</div><div><b>'+esc(s.label)+'</b><small>'+esc(s.hint)+'</small></div></div>').join("")}
-$("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser?")){localStorage.removeItem(LS_KEY);location.reload()}};
+function renderProgress(){const steps=[];steps.push({done:isLoggedIn(),label:"Registered & logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Register an account, then log in to open your workspace."});const p=!!(state.profile&&state.profile.name);steps.push({done:p,label:"Profile completed",hint:p?"Saved in this browser.":"Complete and save your profile below."});steps.push({done:!!state.cv,label:"CV added",hint:state.cv?state.cv.name:"Add your CV file (stored in-browser only)."});steps.push({done:verifyDone(),label:"Live verification submitted",hint:"Face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:!!(state.intro&&state.intro.done),label:"Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching."):"One-time general interview, used for matching."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Only matched jobs (50+) are ever shown to you."});const n=steps.filter(s=>s.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((s,i)=>'<div class="step '+(s.done?"done":"")+'"><div class="dot">'+(s.done?"✓":(i+1))+'</div><div><b>'+esc(s.label)+'</b><small>'+esc(s.hint)+'</small></div></div>').join("")}
+$("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 /* Init */
-fillProfile();renderVerify();renderIntro();renderApplications();renderProgress();
-if(state.lastMatches&&state.intro&&state.intro.done){runMatching()}
+(function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
+prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();
+if(isLoggedIn()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
 </script>
 </body>
 </html>

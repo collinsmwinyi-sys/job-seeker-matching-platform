@@ -1,6 +1,6 @@
 # MatchWork — Job-Seeker Matching Platform
 
-MatchWork matches **any job seeker, anywhere** to jobs they may not even know exist — based on their profile, CV, and a short introduction interview. There is no job board to browse and no employer area on the site: seekers register, get verified, and are matched behind the scenes.
+MatchWork matches **any job seeker, anywhere** to jobs they may not even know exist — based on their profile, CV, and a short introduction interview. There is no job board to browse and no employer area on the site: seekers register an account, log in, get verified, and are matched behind the scenes. **Nothing is matched — and no matches are shown — until after the seeker has registered, logged in, and completed the Introduction Interview.**
 
 ## How to open it
 
@@ -15,19 +15,35 @@ MatchWork matches **any job seeker, anywhere** to jobs they may not even know ex
 
 Download `index.html` and open it in a browser. Everything works except that some browsers restrict camera access for local files, so GitHub Pages is preferred for the live verification steps.
 
-## The seeker flow
+## The seeker flow — Register → Log in → Interview → Matched
 
-1. **Register & complete your profile** — name, email, location (anywhere in the world), field, skills, experience, and desired roles.
-2. **Upload a CV** — chosen from your device; the file name is shown, and a preview appears if it's a text file.
-3. **Live verification (no uploads)** — Step 1: capture your face live on camera, inside a face guide, with capture/retake. Step 2: choose National ID or Passport and capture it live on camera, holding it up inside a document guide. If the camera is denied or unavailable, a clearly marked fallback lets you continue.
-4. **Introduction AI Interview** — a one-time, general, chat-style interview (5 questions, one by one). A local score and summary are generated from your answers, profile, and skills. This interview is **used for matching**, alongside your profile and CV.
-5. **Matching** — a matching function scores you against jobs held in the backend (skill overlap + field/role match + keywords from your introduction interview). **Only jobs scoring 50 or above are revealed**, in your private "My Matches" area, each with its score, matched and missing skills, and an Apply button. Jobs below the threshold are never shown, and there is no list of all jobs anywhere on the site.
-6. **Apply + job-specific AI interview** — applying to a matched job opens a *separate*, job-tailored AI interview (different from the introduction interview). When you finish it, the application appears under **"My matches & outcomes"** with a colour-coded status.
-7. **Outcomes** — application statuses are: Applied → In Review → AI Interview → Shortlisted → final outcome: **Selected / Passed**, **Waitlisted**, or **Not Selected**, then **Closed** — so a seeker always knows where they stand. In this standalone demo, a completed job interview sets the status to "AI Interview Completed / In Review" (labelled as a demo note in the app); in the full platform, employers update the later stages behind the scenes.
+The order is enforced: each step unlocks the next.
+
+1. **Register your account** — full name, email, and a password (typed twice to confirm). In this standalone version the account is stored only in your own browser (`localStorage`); the full platform uses secure, server-side accounts. Registering logs you in straight away the first time.
+2. **Log in** — while you're logged out, only the landing page, the register form, and the login form are accessible. Your profile/CV, live verification, the Introduction Interview, My Matches, and your outcomes are all hidden behind a locked workspace with a clear **"Log in to continue"** prompt. Log in with your registered email and password to open it. Your session is remembered in the browser, so a refresh keeps you logged in, logging back in returns you to all your saved progress, and **Log out** (in the header, next to your name) locks the workspace again.
+3. **Complete your profile** (inside your workspace, once logged in) — name, email, location (anywhere in the world), field, skills, experience, and desired roles.
+4. **Upload a CV** — chosen from your device; the file name is shown, and a preview appears if it's a text file.
+5. **Live verification (no uploads)** — Step 1: capture your face live on camera, inside a face guide, with capture/retake. Step 2: choose National ID or Passport and capture it live on camera, holding it up inside a document guide. If the camera is denied or unavailable, a clearly marked fallback lets you continue.
+6. **Introduction AI Interview** — a one-time, general, chat-style interview (5 questions, one by one), available only after logging in. A local score and summary are generated from your answers, profile, and skills. This interview is **used for matching**, alongside your profile and CV.
+7. **Matching** — only after the Introduction Interview is completed does matching run. A matching function scores you against jobs held in the backend (skill overlap + field/role match + keywords from your introduction interview). **Only jobs scoring 50 or above are revealed**, in your private "My Matches" area, each with its score, matched and missing skills, and an Apply button. Jobs below the threshold are never shown, and there is no list of all jobs anywhere on the site.
+8. **Apply + job-specific AI interview** — applying to a matched job opens a *separate*, job-tailored AI interview (different from the introduction interview). When you finish it, the application appears under **"My matches & outcomes"** with a colour-coded status.
+9. **Outcomes** — application statuses are: Applied → In Review → AI Interview → Shortlisted → final outcome: **Selected / Passed**, **Waitlisted**, or **Not Selected**, then **Closed** — so a seeker always knows where they stand. In this standalone demo, a completed job interview sets the status to "AI Interview Completed / In Review" (labelled as a demo note in the app); in the full platform, employers update the later stages behind the scenes.
+
+## Themes
+
+Use the **Theme picker in the header** (top right) to switch the look of the site instantly — no reload needed:
+
+- **Indigo — Modern** (default): polished indigo/violet gradients.
+- **Emerald**: fresh green.
+- **Royal Purple**: deep violet with a magenta accent.
+- **Sunset**: warm orange-to-rose gradients.
+- **Midnight — Dark**: a full dark theme for low-light use.
+
+Themes are built on CSS variables, so every part of the site (hero, buttons, cards, badges, chats, forms) recolours together with a smooth transition, gradient buttons and hero, and a subtle lift when you hover over cards. Your chosen theme is saved in your browser (`localStorage`) and is applied automatically on your next visit — it even survives resetting your MatchWork profile data.
 
 ## Important notes
 
-- **Standalone demo:** This single-file version (`index.html`, no build step, no server) stores **all data in your own browser using `localStorage`** — profile, CV details, verification captures, interviews, matches, and applications persist on reload on that device/browser, and nothing is sent to any server. Clearing browser data or using the "Reset my data" button removes it.
+- **Standalone demo:** This single-file version (`index.html`, no build step, no server) stores **all data in your own browser using `localStorage`** — your account (name, email, password) and login session, profile, CV details, verification captures, interviews, matches, and applications persist on reload on that device/browser, and nothing is sent to any server. Because the password is stored in the browser for this demo, don't reuse a password you use anywhere else; the full platform uses secure server-side accounts. Clearing browser data or using the "Reset my data" button removes everything, including the account.
 - The sample backend jobs used for matching live only in the code and are never displayed as a list — that mirrors the real platform, where employers and their jobs are held in a private backend with no employer portal and no public job board on the seeker site.
 - The full platform vision adds server-side accounts, real CV parsing, reviewer-approved identity verification, real employer-fed job inventory in the backend, and notifications — this file is an interactive demonstration of that experience.
 
