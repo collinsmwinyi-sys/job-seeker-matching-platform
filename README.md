@@ -35,13 +35,24 @@ Social work, volunteering, and internships live together in **one umbrella categ
 
 1. **Social Work — Professional Care** — paid roles: social worker, case worker, community support, counsellor. Match cards label these **Paid role**.
 2. **Volunteering — Give Your Time** — unpaid roles: outreach volunteer, youth mentor, charity/event volunteer. Match cards label these **Volunteer role**.
-3. **Internships — Learn & Launch** — trainee roles: NGO intern, social services intern, programme intern. Match cards label these **Internship**.
+3. **Internships — Learn & Launch** — trainee roles: NGO intern, social services intern, programme intern. Match cards label these **Internship**, plus a pay label — **Paid internship** (with stipend) or **Unpaid internship** (no salary) — because internships in this pathway, like everywhere on MatchWork, come in both forms (see "Internships: paid and unpaid" below).
 
 When a seeker chooses this category in their profile, **pathway checkboxes** appear so they can tick which pathways they're open to — any or all of them (all three are ticked by default), saved with their profile.
 
 Seekers can be matched into the category by choosing it as their field, by listing related skills (e.g. social work, community support, case support, volunteering, community outreach, mentoring, youth work), or by naming related desired roles — terms like **social worker**, **volunteer**, **intern**, and **internship** all match. The pathways are cross-matched, not siloed: **shared impact skills — empathy, community, mentoring, case support, communication — count across all three pathways** under the same ≥50 matching logic, so a seeker with mentoring skills can match a social work role, and a social work seeker can match an internship.
 
 The backend holds opportunities across all three pathways under this one category — for example a community social work assistant role (Social Work pathway), community outreach and youth mentoring volunteer roles (Volunteering pathway), and a social services / NGO programme internship (Internships pathway) — in varied locations worldwide. Each opportunity is tagged with its pathway, and when one is revealed in "My Matches" its card shows a **pathway badge with its type label (Paid role / Volunteer role / Internship)**. As with every category, these opportunities are never shown as a list: a seeker only ever sees an individual opportunity if the matching system scores it 50 or above for them.
+
+## Internships: paid and unpaid — always labelled
+
+Internships come in **paid and unpaid** forms, and MatchWork treats that difference as essential information — never a surprise after applying. Every internship in the hidden backend dataset carries a `pay` field — `{kind: "paid", label: "Paid internship", detail: "$1,200/month stipend"}` or `{kind: "unpaid", label: "Unpaid internship", detail: "Training, mentoring & certificate — no salary"}` — and both kinds exist across fields:
+
+- **Paid:** Software Development Intern (Technology, $1,200/month stipend), Marketing Intern (Marketing, $900/month stipend), and Community Programmes Intern inside Community Impact & Care ($800/month stipend).
+- **Unpaid:** Social Services Intern — NGO Programme inside Community Impact & Care (Berlin; training, mentoring & certificate — no salary), and Design Intern (Toronto; training, mentoring & portfolio reviews — no salary).
+
+**Labels on match cards:** when an internship is revealed as a match, its card shows the pay label prominently before the seeker applies — **"Paid internship — $… stipend"** in green, or **"Unpaid internship — training & experience, no salary"** for unpaid roles. For Community Impact & Care internships, the pay label appears next to the pathway badge and its "Internship" type label.
+
+**Seeker preference:** the profile includes an **internship pay preference** — "Paid internships only" or "Paid or unpaid internships" (the default). It is saved with the profile (`internPayPref`) and respected by matching: a seeker who chooses **Paid internships only** is never shown an unpaid internship, however well it would otherwise score; a seeker open to both can be matched to paid and unpaid internships alike, each clearly labelled. All internships match under the same ≥50 logic, via intern/internship/trainee desired roles, field, skills, and introduction-interview keywords.
 
 ## Themes
 
