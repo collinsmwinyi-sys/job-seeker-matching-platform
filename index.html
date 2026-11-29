@@ -39,7 +39,9 @@ video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:
 .timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--pillbg);color:var(--muted)}.timeline span.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
 .note{background:var(--warnbg);border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
 pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px;color:var(--ink)}
-.hidden{display:none!important}.admintable{width:100%;border-collapse:collapse;font-size:13px;min-width:780px}.admintable th,.admintable td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}.admintable th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.btn.small{padding:6px 10px;font-size:12px;border-radius:8px}.adminactions{white-space:nowrap}.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.authgrid form{border:1px solid var(--line);border-radius:12px;padding:16px}.authgrid h3{margin-top:0}.userarea{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}body:not(.logged-in) .ws-link{display:none}.formmsg{font-size:13px;line-height:1.5;margin-top:10px;min-height:18px}.formmsg.err{color:var(--bad)}.formmsg.ok{color:var(--ok)}footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
+.hidden{display:none!important}.admintable{width:100%;border-collapse:collapse;font-size:13px;min-width:780px}.admintable th,.admintable td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}.admintable th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.btn.small{padding:6px 10px;font-size:12px;border-radius:8px}.adminactions{white-space:nowrap}.authgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.authgrid form{border:1px solid var(--line);border-radius:12px;padding:16px}.authgrid h3{margin-top:0}.userarea{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}body:not(.logged-in) .ws-link{display:none}.formmsg{font-size:13px;line-height:1.5;margin-top:10px;min-height:18px}.formmsg.err{color:var(--bad)}.formmsg.ok{color:var(--ok)}#employerView{max-width:820px;margin:0 auto;padding:26px 20px 60px}
+.flagbox{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0}
+footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
 @media(max-width:820px){.hero-in,.grid,.authgrid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
 </style>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("matchwork_theme")||"indigo")}catch(e){document.documentElement.setAttribute("data-theme","indigo")}})();</script>
@@ -63,13 +65,36 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <li>Verify first — live: face first, then your ID</li>
 <li>Log in (only verified accounts can log in)</li>
 <li>In your private workspace: upload your CV + answer the profile questions</li>
-<li>Take the one-time Introduction Interview</li>
+<li>Take the Introduction Interview (retake it any time — your latest one is used for matching)</li>
 <li>Matching starts — see only the jobs you've been matched with</li>
 <li>Apply and take a job-specific interview</li></ol>
 <p style="color:var(--herosoft);font-size:13px">You might see a job posted elsewhere, like LinkedIn, and apply there. This site's job is different: matching you to opportunities matched to <em>you</em> — including the umbrella <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships): pick it as your field and tick the pathways you're open to, or name social work, volunteering, or an internship among your skills and desired roles, and matching can place you into any of its three pathways.</p></div>
 </div></section>
 
 <main>
+<section class="card" id="exampleMatches">
+<h2>See how matching works — example matches</h2>
+<p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, verify, log in and complete your interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
+
+<div class="match example-match">
+<div class="matchtop"><div><h3 style="margin:0">Amina — customer service &amp; retail skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Retail Customer Advisor</strong> · a retail employer · Nairobi, Kenya <span class="badge b-gray">🏢 On-site</span></p></div><div class="score">92<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<p class="sub"><strong>Matched skills:</strong> customer service, cash handling, stock control, communication<br><strong>Why this matched:</strong> strong skill overlap, the role she asked for, and keywords from her Introduction Interview.</p>
+</div>
+
+<div class="match example-match">
+<div class="matchtop"><div><h3 style="margin:0">Brian — community support &amp; mentoring skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Youth Mentor (Volunteer)</strong> · a youth charity · Kisumu, Kenya <span class="badge b-brand">🔀 Hybrid</span></p><p style="margin:4px 0"><span class="badge b-info">Volunteering — Give Your Time · Volunteer role</span> <span class="badge b-brand">Community Impact &amp; Care</span></p></div><div class="score">88<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<p class="sub"><strong>Matched skills:</strong> mentoring, youth work, communication, community support<br><strong>Why this matched:</strong> shared Community Impact &amp; Care skills — empathy, mentoring and community support count across all three pathways in the category.</p>
+</div>
+
+<div class="match example-match">
+<div class="matchtop"><div><h3 style="margin:0">Sofia — marketing &amp; social media skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Social Media Intern</strong> · a media company · Remote (Kenya) <span class="badge b-info">🌐 Remote</span></p><p style="margin:4px 0"><span class="badge b-warn">Internships — Learn &amp; Launch · Internship</span> <span class="badge b-ok">Paid internship — KES 20,000/month stipend</span></p></div><div class="score">85<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<p class="sub"><strong>Matched skills:</strong> social media, content creation, copywriting, analytics<br><strong>Why this matched:</strong> skill overlap and the internship she asked for — and every internship is labelled <strong>Paid</strong> (with its stipend) or <strong>Unpaid</strong> before anyone applies.</p>
+</div>
+
+<div class="note" style="margin-top:14px"><strong>Remote, hybrid or on-site?</strong> Opportunities on MatchWork can be <strong>🌐 Remote</strong> (work from anywhere), <strong>🔀 Hybrid</strong> (part at the workplace, part from home) or <strong>🏢 On-site</strong> (at the workplace) — every match card shows the mode next to the location. In your profile you choose the work modes you're open to, and you're only matched to opportunities in those modes.</div>
+<p class="sub" style="margin-bottom:0">These are examples only — no real seeker's data and no real employer's job is ever shown publicly. <a href="#auth">Register to start your own matching →</a></p>
+</section>
+
 <section class="card" id="auth">
 <h2>1. Register your account</h2>
 <p class="sub">This is Step 1 of a fixed order: <strong>Register → Verify → Log in → CV &amp; profile questions → Introduction Interview → Matching</strong>. Create your account below. Registering does <em>not</em> log you in — as soon as your account is created you go straight to Step 2 and verify your identity live, and only verified accounts can log in at Step 3.</p>
@@ -145,6 +170,11 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <div class="btnrow"><button class="btn ghost" id="resetBtn" type="button">Reset my data in this browser</button></div>
 </div>
 
+<div class="card hidden" id="matchNotify">
+<div class="oknote"><strong>Good news — you've been matched!</strong> <span id="matchNotifyText">You have new matches waiting for you.</span>
+<div class="btnrow"><button class="btn" id="matchNotifyView" type="button">View my matches</button></div></div>
+</div>
+
 <div class="grid">
 <section class="card" id="profile">
 <h2>4. Upload your CV &amp; complete your profile</h2>
@@ -152,7 +182,7 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <form id="profileForm">
 <label for="fName">Full name</label><input id="fName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="fEmail">Email</label><input id="fEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-<label for="fLocation">Location (city, country)</label><input id="fLocation" required placeholder="e.g. Austin, United States">
+<label for="fLocation">Location (city, country)</label><input id="fLocation" required placeholder="e.g. Nairobi, Kenya">
 <label for="fField">Field / industry</label>
 <select id="fField" required><option value="">Choose your field…</option><option>Technology</option><option>Healthcare</option><option>Retail &amp; Sales</option><option>Hospitality</option><option>Finance</option><option>Marketing</option><option>Operations &amp; Logistics</option><option>Education</option><option>Community Impact &amp; Care — Social Work, Volunteering &amp; Internships</option><option>Construction</option><option>Customer Service</option><option>Design</option><option>Other</option></select>
 <div id="pathwayBox" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px">
@@ -165,6 +195,11 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <label for="fSkills">Skills (separate with commas)</label><input id="fSkills" required placeholder="e.g. customer service, sales, Excel, team leadership">
 <label for="fExp">Experience</label><textarea id="fExp" required placeholder="Briefly describe your work experience, most recent role, and years of experience."></textarea>
 <label for="fRoles">Desired roles (separate with commas)</label><input id="fRoles" required placeholder="e.g. Store Manager, Sales Associate, Operations Manager">
+<label>Work modes I'm open to</label>
+<p class="sub" style="margin:0 0 6px">Opportunities can be <strong>Remote</strong> (work from anywhere), <strong>Hybrid</strong> (part at the workplace, part from home) or <strong>On-site</strong> (at the workplace). Tick every mode you're open to — you're only matched to opportunities in the modes you pick. All three are ticked by default.</p>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="modeChk" value="remote" checked style="width:auto;margin-top:3px"><span><strong>🌐 Remote</strong> — work from anywhere; the job's location doesn't tie you to a place</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="modeChk" value="hybrid" checked style="width:auto;margin-top:3px"><span><strong>🔀 Hybrid</strong> — part at the workplace, part from home</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="modeChk" value="onsite" checked style="width:auto;margin-top:3px"><span><strong>🏢 On-site</strong> — at the workplace, in its location</span></label>
 <label>Internship pay preference</label>
 <p class="sub" style="margin:0 0 6px">Internships come in paid and unpaid forms, and every internship match is clearly labelled <strong>Paid internship</strong> (with its stipend) or <strong>Unpaid internship</strong> (training &amp; experience, no salary) before you apply. Choose what you want to be matched to:</p>
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="internPayPref" value="any" checked style="width:auto;margin-top:3px"><span><strong>Paid or unpaid internships</strong> — show me both kinds</span></label>
@@ -177,6 +212,8 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <input type="file" id="cvFile" accept=".txt,.pdf,.doc,.docx,.md,.rtf">
 <p id="cvInfo" class="sub" style="margin-top:10px">No CV added yet.</p>
 <pre id="cvPreview" class="hidden"></pre>
+<div class="note" style="margin-top:16px"><strong>Improve your chances of being matched to more opportunities:</strong> you can come back at any time and <strong>update your CV</strong> (choose a new file above to replace the old one), <strong>add more details</strong> (more skills, desired roles and experience above, then Save my profile), and <strong>retake your Introduction Interview</strong> — a retake replaces your previous interview. Matching re-runs straight away from your latest CV, profile and interview whenever you change any of them.
+<div class="btnrow"><button class="btn ghost" type="button" id="retakeFromProfile">Retake my Introduction Interview</button><a class="btn ghost" href="#matches">Check my matches</a></div></div>
 </section>
 
 
@@ -184,7 +221,7 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 
 <section class="card" id="intro">
 <h2>5. Introduction AI Interview</h2>
-<p class="sub">A one-time, general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs.</p>
+<p class="sub">A general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs. You can <strong>retake it any time</strong> — a retake replaces your previous interview, and matching always re-runs from your latest one.</p>
 <div class="chat" id="introChat"></div>
 <label for="introInput">Your answer</label>
 <textarea id="introInput" placeholder="Type your answer here…"></textarea>
@@ -198,8 +235,8 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 
 <section class="card" id="matches">
 <h2>6. My Matches — matching starts here</h2>
-<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in, your identity is verified, your CV is uploaded and your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
-<div class="btnrow"><button class="btn" id="runMatch" type="button">Run my matching</button></div>
+<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in, your identity is verified, your CV is uploaded and your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown, and neither are jobs whose work mode (Remote / Hybrid / On-site) isn't one you chose in your profile. If nothing matches you yet, this area will tell you your profile is under review, and a notification will appear in your workspace as soon as you're matched. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
+<div class="btnrow"><button class="btn" id="runMatch" type="button">Check for new matches now</button></div>
 <div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Matching starts once you are logged in and verified, with your CV and profile questions done and your Introduction Interview complete.</p></div>
 </section>
 
@@ -262,6 +299,8 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <input type="text" id="ajCompany" required>
 <label for="ajLocation">Location</label>
 <input type="text" id="ajLocation" required>
+<label for="ajWorkMode">Work mode</label>
+<select id="ajWorkMode"><option value="onsite">🏢 On-site</option><option value="hybrid">🔀 Hybrid</option><option value="remote">🌐 Remote</option></select>
 <label for="ajField">Field / industry</label>
 <select id="ajField" required><option>Technology</option><option>Healthcare</option><option>Retail &amp; Sales</option><option>Hospitality</option><option>Finance</option><option>Marketing</option><option>Operations &amp; Logistics</option><option>Education</option><option>Community Impact &amp; Care — Social Work, Volunteering &amp; Internships</option><option>Construction</option><option>Customer Service</option><option>Design</option><option>Other</option></select>
 <label for="ajPathway">Community Impact &amp; Care pathway (if relevant)</label>
@@ -269,7 +308,7 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <label for="ajPayKind">Internship pay (if this is an internship)</label>
 <select id="ajPayKind"><option value="">Not an internship / no pay label</option><option value="paid">Paid internship</option><option value="unpaid">Unpaid internship</option></select>
 <label for="ajPayDetail">Pay detail (stipend or training detail)</label>
-<input type="text" id="ajPayDetail" placeholder="e.g. $1,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
+<input type="text" id="ajPayDetail" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
 <label for="ajStatus">Status</label>
 <select id="ajStatus"><option value="open">Open</option><option value="closed">Closed</option></select>
 <label for="ajSkills">Skills (comma-separated)</label>
@@ -289,9 +328,29 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 <p class="sub">Set the outcome for each application. It is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
 <div id="adminApps"></div>
 <p class="formmsg" id="adminAppMsg"></p>
+<h3 style="margin-top:26px">Employer Invites</h3>
+<p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely.</p>
+<form id="adminInviteForm">
+<label for="aiEmpName">Employer / company name</label>
+<input type="text" id="aiEmpName" required placeholder="e.g. Nairobi retail chain">
+<label for="aiEmpEmail">Employer contact email (you send the link to them yourself)</label>
+<input type="email" id="aiEmpEmail" required placeholder="e.g. hr@company.com">
+<div class="btnrow"><button class="btn" type="submit">Generate invite link</button></div>
+<p class="formmsg" id="adminInviteMsg"></p>
+</form>
+<div id="adminInvites"></div>
 </div>
 </section>
 </main>
+<!-- Employer invite-link view — PRIVATE. Rendered ONLY when the page is opened with #employer=<token>. It replaces the whole seeker site for that visit and only ever shows that one employer's own invite record. -->
+<section id="employerView" class="hidden">
+<div class="card" style="margin-top:26px">
+<div class="logo">Match<span>Work</span></div>
+<h2 id="empTitle">Employer access</h2>
+<p class="sub" id="empSub">This is your private employer link for MatchWork. It only ever shows your own company's details, your own job, your match counts, and candidates the platform admin has released to you. It is not the MatchWork website, and it gives no access to any other employer or job seeker.</p>
+<div id="empBody"></div>
+</div>
+</section>
 <footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.<br><a id="adminLink" href="#" style="color:inherit;font-size:12px;text-decoration:underline;opacity:.7">Admin</a></footer>
 
 <script>
@@ -307,27 +366,27 @@ const INTRO_QS=[
 "What kind of team, manager, and working environment do you do your best work in?",
 "Finally, what are your goals for your next job, and what should a matching employer know about you?"
 ];
-/* Hidden backend sample jobs — never rendered as a list; only individual matches >=50 are revealed. */
+/* Hidden backend sample jobs — Kenya-based samples for demonstration; never rendered as a list; only individual matches >=50 are revealed. */
 const BACKEND_JOBS=[
-{id:"j1",title:"Retail Store Manager",company:"Home Living Retail Group",location:"Chicago, United States",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
-{id:"j2",title:"Software Engineer (Frontend)",company:"Northwind Labs",location:"Remote — Worldwide",field:"Technology",skills:["javascript","react","html","css","typescript","git"],roles:["software engineer","frontend developer","web developer"],keywords:["software","code","javascript","web","developer"]},
-{id:"j3",title:"Registered Nurse — Medical Ward",company:"CityCare Hospital",location:"Toronto, Canada",field:"Healthcare",skills:["patient care","nursing","clinical","medication","empathy","triage"],roles:["nurse","registered nurse","healthcare assistant"],keywords:["nurse","patient","hospital","care","clinical"]},
-{id:"j4",title:"Hotel Front Office Supervisor",company:"Azure Stay Hotels",location:"Dubai, United Arab Emirates",field:"Hospitality",skills:["guest relations","front desk","hospitality","communication","bookings","customer service"],roles:["front office supervisor","receptionist","hotel manager"],keywords:["hotel","guest","hospitality","front desk"]},
-{id:"j5",title:"Digital Marketing Specialist",company:"BrightReach Agency",location:"London, United Kingdom",field:"Marketing",skills:["seo","social media","content","analytics","advertising","copywriting"],roles:["marketing specialist","digital marketer","content marketer"],keywords:["marketing","social media","seo","content","campaign"]},
-{id:"j6",title:"Warehouse Operations Lead",company:"SwiftLogistics",location:"Rotterdam, Netherlands",field:"Operations & Logistics",skills:["logistics","warehouse","inventory","forklift","team leadership","safety"],roles:["operations lead","warehouse supervisor","logistics coordinator"],keywords:["warehouse","logistics","operations","inventory"]},
-{id:"j7",title:"Financial Analyst",company:"Meridian Finance",location:"Singapore",field:"Finance",skills:["excel","financial modelling","accounting","analysis","budgeting","reporting"],roles:["financial analyst","accountant","finance officer"],keywords:["finance","analysis","excel","budget","accounting"]},
-{id:"j8",title:"Customer Support Specialist",company:"HelpDesk Global",location:"Remote — Worldwide",field:"Customer Service",skills:["customer service","communication","problem solving","crm","patience","support"],roles:["customer support","support specialist","customer service representative"],keywords:["support","customer","help","service"]},
-{id:"j9",title:"Primary School Teacher",company:"Sunrise International School",location:"Sydney, Australia",field:"Education",skills:["teaching","lesson planning","classroom management","communication","patience","curriculum"],roles:["teacher","primary teacher","tutor"],keywords:["teach","school","students","classroom","education"]},
-{id:"j10",title:"Sous Chef",company:"The Olive Table Restaurants",location:"Cape Town, South Africa",field:"Hospitality",skills:["cooking","kitchen management","food safety","menu planning","team leadership","hygiene"],roles:["chef","sous chef","cook"],keywords:["chef","kitchen","cooking","food","restaurant"]},
-{id:"j11",title:"Community Social Work Assistant",company:"Harbour Community Services",location:"Manchester, United Kingdom",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"social",skills:["social work","community support","case support","communication","empathy","safeguarding"],roles:["social worker","social work assistant","community support worker","support worker"],keywords:["social work","community","support","families","case"]},
-{id:"j12",title:"Community Outreach Volunteer",company:"Bright Futures Foundation",location:"Austin, United States",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"volunteer",skills:["volunteering","community outreach","communication","event support","teamwork","empathy"],roles:["volunteer","community outreach volunteer","community volunteer"],keywords:["volunteer","volunteering","community","outreach","helping"]},
-{id:"j13",title:"Youth Mentoring Volunteer",company:"MentorMe Youth Alliance",location:"Melbourne, Australia",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"volunteer",skills:["mentoring","youth work","communication","patience","coaching","community support"],roles:["volunteer","youth mentor","mentor","mentoring volunteer"],keywords:["mentor","mentoring","youth","volunteer","young people"]},
-{id:"j14",title:"Social Services Intern — NGO Programme",company:"Global Relief Initiative",location:"Berlin, Germany",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"intern",pay:{kind:"unpaid",label:"Unpaid internship",detail:"Training, mentoring & certificate — no salary"},skills:["case support","community support","report writing","data entry","social work","programme support"],roles:["intern","internship","social services intern","ngo programme intern","trainee"],keywords:["intern","internship","ngo","programme","social services","trainee"]},
-{id:"j15",title:"Software Development Intern",company:"Northwind Labs",location:"Remote — Worldwide",field:"Technology",pay:{kind:"paid",label:"Paid internship",detail:"$1,200/month stipend"},skills:["javascript","html","css","git","react","problem solving"],roles:["intern","internship","software development intern","software intern","developer intern","trainee"],keywords:["intern","internship","software","code","javascript","developer","trainee"]},
-{id:"j16",title:"Marketing Intern",company:"BrightReach Agency",location:"London, United Kingdom",field:"Marketing",pay:{kind:"paid",label:"Paid internship",detail:"$900/month stipend"},skills:["social media","content","analytics","copywriting","seo","advertising"],roles:["intern","internship","marketing intern","digital marketing intern","trainee"],keywords:["intern","internship","marketing","social media","content","campaign","trainee"]},
-{id:"j17",title:"Community Programmes Intern",company:"Bright Futures Foundation",location:"Austin, United States",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"intern",pay:{kind:"paid",label:"Paid internship",detail:"$800/month stipend"},skills:["community support","programme support","communication","event support","report writing","empathy"],roles:["intern","internship","community programmes intern","programme intern","community intern","trainee"],keywords:["intern","internship","community","programme","outreach","trainee"]},
-{id:"j18",title:"Design Intern",company:"Studio Forma",location:"Toronto, Canada",field:"Design",pay:{kind:"unpaid",label:"Unpaid internship",detail:"Training, mentoring & portfolio reviews — no salary"},skills:["graphic design","figma","creativity","branding","social media","content"],roles:["intern","internship","design intern","graphic design intern","trainee"],keywords:["intern","internship","design","figma","creative","portfolio","trainee"]}
-];
+{id:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
+{id:"j2",title:"Software Engineer (Frontend)",company:"Kenyan fintech startup",location:"Remote (Kenya)",work_mode:"remote",field:"Technology",skills:["javascript","react","html","css","typescript","git"],roles:["software engineer","frontend developer","web developer"],keywords:["software","code","javascript","web","developer"]},
+{id:"j3",title:"Registered Nurse — Medical Ward",company:"Nairobi private hospital",location:"Nairobi, Kenya",work_mode:"onsite",field:"Healthcare",skills:["patient care","nursing","clinical","medication","empathy","triage"],roles:["nurse","registered nurse","healthcare assistant"],keywords:["nurse","patient","hospital","care","clinical"]},
+{id:"j4",title:"Hotel Front Office Supervisor",company:"Mombasa beach hotel",location:"Mombasa, Kenya",work_mode:"onsite",field:"Hospitality",skills:["guest relations","front desk","hospitality","communication","bookings","customer service"],roles:["front office supervisor","receptionist","hotel manager"],keywords:["hotel","guest","hospitality","front desk"]},
+{id:"j5",title:"Digital Marketing Specialist",company:"Nairobi digital marketing agency",location:"Nairobi, Kenya",work_mode:"hybrid",field:"Marketing",skills:["seo","social media","content","analytics","advertising","copywriting"],roles:["marketing specialist","digital marketer","content marketer"],keywords:["marketing","social media","seo","content","campaign"]},
+{id:"j6",title:"Warehouse Operations Lead",company:"Thika logistics company",location:"Thika, Kenya",work_mode:"onsite",field:"Operations & Logistics",skills:["logistics","warehouse","inventory","forklift","team leadership","safety"],roles:["operations lead","warehouse supervisor","logistics coordinator"],keywords:["warehouse","logistics","operations","inventory"]},
+{id:"j7",title:"Financial Analyst",company:"Nairobi microfinance bank",location:"Nairobi, Kenya",work_mode:"hybrid",field:"Finance",skills:["excel","financial modelling","accounting","analysis","budgeting","reporting"],roles:["financial analyst","accountant","finance officer"],keywords:["finance","analysis","excel","budget","accounting"]},
+{id:"j8",title:"Customer Support Specialist",company:"Kenyan customer support centre",location:"Remote (Kenya)",work_mode:"remote",field:"Customer Service",skills:["customer service","communication","problem solving","crm","patience","support"],roles:["customer support","support specialist","customer service representative"],keywords:["support","customer","help","service"]},
+{id:"j9",title:"Primary School Teacher",company:"Eldoret primary school",location:"Eldoret, Kenya",work_mode:"onsite",field:"Education",skills:["teaching","lesson planning","classroom management","communication","patience","curriculum"],roles:["teacher","primary teacher","tutor"],keywords:["teach","school","students","classroom","education"]},
+{id:"j10",title:"Sous Chef",company:"Diani beach restaurant",location:"Diani, Kenya",work_mode:"onsite",field:"Hospitality",skills:["cooking","kitchen management","food safety","menu planning","team leadership","hygiene"],roles:["chef","sous chef","cook"],keywords:["chef","kitchen","cooking","food","restaurant"]},
+{id:"j11",title:"Community Social Work Assistant",company:"Kisumu community services organisation",location:"Kisumu, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"social",skills:["social work","community support","case support","communication","empathy","safeguarding"],roles:["social worker","social work assistant","community support worker","support worker"],keywords:["social work","community","support","families","case"]},
+{id:"j12",title:"Community Outreach Volunteer",company:"Nairobi youth foundation",location:"Nairobi, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"volunteer",skills:["volunteering","community outreach","communication","event support","teamwork","empathy"],roles:["volunteer","community outreach volunteer","community volunteer"],keywords:["volunteer","volunteering","community","outreach","helping"]},
+{id:"j13",title:"Youth Mentoring Volunteer",company:"Nakuru youth mentoring charity",location:"Nakuru, Kenya",work_mode:"hybrid",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"volunteer",skills:["mentoring","youth work","communication","patience","coaching","community support"],roles:["volunteer","youth mentor","mentor","mentoring volunteer"],keywords:["mentor","mentoring","youth","volunteer","young people"]},
+{id:"j14",title:"Social Services Intern — NGO Programme",company:"Nairobi NGO",location:"Nairobi, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"intern",pay:{kind:"unpaid",label:"Unpaid internship",detail:"Training, mentoring & certificate — no salary"},skills:["case support","community support","report writing","data entry","social work","programme support"],roles:["intern","internship","social services intern","ngo programme intern","trainee"],keywords:["intern","internship","ngo","programme","social services","trainee"]},
+{id:"j15",title:"Software Development Intern",company:"Kenyan software company",location:"Remote (Kenya)",work_mode:"remote",field:"Technology",pay:{kind:"paid",label:"Paid internship",detail:"KES 30,000/month stipend"},skills:["javascript","html","css","git","react","problem solving"],roles:["intern","internship","software development intern","software intern","developer intern","trainee"],keywords:["intern","internship","software","code","javascript","developer","trainee"]},
+{id:"j16",title:"Marketing Intern",company:"Nairobi marketing agency",location:"Nairobi, Kenya",work_mode:"hybrid",field:"Marketing",pay:{kind:"paid",label:"Paid internship",detail:"KES 25,000/month stipend"},skills:["social media","content","analytics","copywriting","seo","advertising"],roles:["intern","internship","marketing intern","digital marketing intern","trainee"],keywords:["intern","internship","marketing","social media","content","campaign","trainee"]},
+{id:"j17",title:"Community Programmes Intern",company:"Mombasa community foundation",location:"Mombasa, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"intern",pay:{kind:"paid",label:"Paid internship",detail:"KES 20,000/month stipend"},skills:["community support","programme support","communication","event support","report writing","empathy"],roles:["intern","internship","community programmes intern","programme intern","community intern","trainee"],keywords:["intern","internship","community","programme","outreach","trainee"]},
+{id:"j18",title:"Design Intern",company:"Nairobi design studio",location:"Nairobi, Kenya",work_mode:"hybrid",field:"Design",pay:{kind:"unpaid",label:"Unpaid internship",detail:"Training, mentoring & portfolio reviews — no salary"},skills:["graphic design","figma","creativity","branding","social media","content"],roles:["intern","internship","design intern","graphic design intern","trainee"],keywords:["intern","internship","design","figma","creative","portfolio","trainee"]}
+]
 let state=load();
 function load(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return{}}}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
@@ -345,7 +404,7 @@ function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
 function applyAuthUI(){const li=isLoggedIn();const open=canAccessWorkspace();document.body.classList.toggle("logged-in",open);$("workspace").classList.toggle("hidden",!open);$("lockedCard").classList.toggle("hidden",open);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);$("authLoggedIn").classList.toggle("hidden",!li);const lt=$("lockedText");if(lt){if(!state.account)lt.textContent="Register first (Step 1), then verify your identity (Step 2), then log in (Step 3). Your workspace — CV, profile questions, interviews, matches and outcomes — stays locked until all three are done, in that order.";else if(!isVerified())lt.textContent="Verify your identity first (Step 2, above) — your account is registered but not verified yet, so the workspace stays locked and you cannot log in until verification is done.";else if(!li)lt.textContent="Log in to continue (Step 3, above) — you are verified, so logging in will open your workspace: CV, profile questions, Introduction Interview, matches and outcomes."}if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")"}}
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
-function afterLogin(){if(!canAccessWorkspace()){applyAuthUI();return}save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}const w=$("workspace");if(w&&w.scrollIntoView)try{w.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function afterLogin(){if(!canAccessWorkspace()){applyAuthUI();return}save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}updateMatchNotification();const w=$("workspace");if(w&&w.scrollIntoView)try{w.scrollIntoView({behavior:"smooth"})}catch(e){}}
 $("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or use “Reset my data” in the workspace after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account created — you are NOT logged in yet. Next: Step 2 — verify your identity below (face first, then your ID). You can only log in after verification.";applyAuthUI();renderVerify();renderProgress();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}});
 $("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first, on the left.";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isVerified()){state.session=null;save();msg.textContent="Verify your identity first — this account is not verified yet. Complete Step 2 (live face + ID verification) above, then log in. The workspace will not open before that.";applyAuthUI();renderVerify();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent="Welcome — you're logged in and verified. Your workspace is open below: CV and profile questions next, then your Introduction Interview, then matching.";afterLogin()});
 function doLogout(){state.session=null;save();applyAuthUI();renderProgress();window.scrollTo({top:0,behavior:"smooth"})}
@@ -359,10 +418,10 @@ function togglePathways(){const box=$("pathwayBox");if(box)box.classList.toggle(
 function selectedPathways(){return Array.from(document.querySelectorAll(".pathwayChk")).filter(c=>c.checked).map(c=>c.value)}
 function openPathways(p){return (p.pathways&&p.pathways.length)?p.pathways:ALL_PATHWAYS}
 function selectedInternPayPref(){const r=document.querySelector('input[name="internPayPref"]:checked');return r?r.value:"any"}
-function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
+function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
 $("fField").addEventListener("change",togglePathways);
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — the workspace only opens for logged-in, verified seekers.":"Log in to continue — the workspace only opens after you register, verify your identity, and log in.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref()};save();$("profileSaved").classList.remove("hidden");renderProgress();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
-$("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress()});
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — the workspace only opens for logged-in, verified seekers.":"Log in to continue — the workspace only opens after you register, verify your identity, and log in.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile();renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()});
 
 /* ---------- Camera verification ---------- */
 let streams={};
@@ -384,18 +443,32 @@ $("verifyBadge").innerHTML=verifyDone()?'<span class="badge b-ok">Verification s
 let introIdx=-1,introAnswers=[];
 function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
 function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,"Thank you — your Introduction Interview is complete. Scroll down to run your matching.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and I'll ask you 5 short questions, one at a time.","ai")}}
-function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs.</div>';$("introSend").disabled=true}
-$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, verify your identity, and log in.");return}if(!isVerified()){alert("Verify your identity first — complete Step 2 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Restart it?"))return;state.intro=null;save()}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs. You can retake this interview at any time — your latest answers are the ones used for matching.</div>';$("introSend").disabled=true}
+function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, verify your identity, and log in.");return}state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview, and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderProgress();updateMatchNotification()}
+$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, verify your identity, and log in.");return}if(!isVerified()){alert("Verify your identity first — complete Step 2 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Retake it? Your new answers will replace the previous interview, and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+$("retakeFromProfile").onclick=()=>retakeIntro();
 $("introRestart").onclick=()=>{state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderProgress()};
-$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress()}};
+$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress();runMatching()}};
 
 /* ---------- Matching ---------- */
 function isInternship(j){return !!(j.pay||j.pathway==="intern")}
 function payText(j){return j.pay?(j.pay.label+" — "+j.pay.detail):""}
 function payBadge(j){if(!j.pay)return"";return '<span class="badge '+(j.pay.kind==="paid"?"b-ok":"b-warn")+'">'+esc(payText(j))+'</span>'}
-function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing}}).filter(m=>{if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
-function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, verified your identity, and logged in, in that order.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 2) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 5) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="note">No jobs matched you at 50 or above yet. Try adding more skills and desired roles to your profile, or give fuller answers in your Introduction Interview, then run matching again. Jobs that don\'t match you are not shown.</div>';return}
-out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")))}
+/* ---------- Work modes: Remote / Hybrid / On-site ---------- */
+const ALL_WORK_MODES=["remote","hybrid","onsite"];
+function jobMode(j){const m=j&&j.work_mode;return (m==="remote"||m==="hybrid"||m==="onsite")?m:"onsite"}
+function modeLabel(m){return m==="remote"?"Remote":m==="hybrid"?"Hybrid":"On-site"}
+function modeIcon(m){return m==="remote"?"\u{1F310}":m==="hybrid"?"\u{1F500}":"\u{1F3E2}"}
+function modeBadge(j){const m=jobMode(j);return '<span class="badge '+(m==="remote"?"b-info":m==="hybrid"?"b-brand":"b-gray")+'">'+modeIcon(m)+" "+modeLabel(m)+'</span>'}
+function seekerModes(p){if(p&&Array.isArray(p.workModes))return p.workModes.filter(m=>ALL_WORK_MODES.includes(m));return ALL_WORK_MODES.slice()}
+function modeFits(p,j){return seekerModes(p).includes(jobMode(j))}
+function selectedWorkModes(){return Array.from(document.querySelectorAll(".modeChk")).filter(c=>c.checked).map(c=>c.value)}
+function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
+function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!state.intro||!state.intro.done)return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
+function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
+$("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();const s=$("matches");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}};
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, verified your identity, and logged in, in that order.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 2) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 5) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
+out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
@@ -404,10 +477,10 @@ function jobQuestions(j){return ["This interview is specifically for the "+j.tit
 function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();document.getElementById("jobInterviewCard").scrollIntoView({behavior:"smooth"})}
 $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
-function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d)})}
+function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isVerified(),label:"2. Identity verified",hint:"Live verification, done before log-in: face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:isLoggedIn(),label:"3. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Only verified accounts can log in — log in at Step 3 to open your workspace."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv,label:"4. CV uploaded & profile questions answered",hint:!p?"Answer and save the profile questions in Step 4.":(!state.cv?("Profile saved — now upload your CV in Step 4. Current CV: none yet."):("Profile saved. CV: "+state.cv.name))});steps.push({done:!!(state.intro&&state.intro.done),label:"5. Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching."):"One-time general interview in Step 5, used for matching."});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"6. Matching started",hint:"Matching starts only when steps 1–5 are all done. Only matched jobs (50+) are ever shown to you."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Then a job-specific interview, and your outcome in Step 7."});const n=steps.filter(x=>x.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps, in order: register, verify, log in, CV + profile, Introduction Interview, then matching. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"✓":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("")}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isVerified(),label:"2. Identity verified",hint:"Live verification, done before log-in: face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:isLoggedIn(),label:"3. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Only verified accounts can log in — log in at Step 3 to open your workspace."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv,label:"4. CV uploaded & profile questions answered",hint:!p?"Answer and save the profile questions in Step 4.":(!state.cv?("Profile saved — now upload your CV in Step 4. Current CV: none yet."):("Profile saved. CV: "+state.cv.name))});steps.push({done:!!(state.intro&&state.intro.done),label:"5. Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching. Retake it any time; the latest one counts."):"General interview in Step 5, used for matching — retake it any time; the latest one counts."});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"6. Matching started",hint:"Matching starts only when steps 1–5 are all done. Only matched jobs (50+) are ever shown to you."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Then a job-specific interview, and your outcome in Step 7."});const n=steps.filter(x=>x.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps, in order: register, verify, log in, CV + profile, Introduction Interview, then matching. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"✓":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("")}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -435,7 +508,7 @@ function adminRecord(){try{return JSON.parse(localStorage.getItem(ADMIN_KEY))||n
 function setAdminSession(v){adminAuthed=v;try{if(v)sessionStorage.setItem(ADMIN_SES_KEY,"1");else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
 /* Backend jobs: BACKEND_JOBS are the built-in defaults. Owner changes persist as a full override list in localStorage; matching uses the effective list, and Closed jobs never match. */
 function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.status||"open"}))}
-function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));return Array.isArray(o)?o:null}catch(e){return null}}
+function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));if(!Array.isArray(o))return null;o.forEach(j=>{if(!j.work_mode){const d=BACKEND_JOBS.find(b=>b.id===j.id);if(d&&d.work_mode)j.work_mode=d.work_mode}});return o}catch(e){return null}}
 let EFFECTIVE_JOBS=loadJobsOverride()||defaultJobs();
 function effectiveJobs(){return EFFECTIVE_JOBS}
 function matchingJobs(){return EFFECTIVE_JOBS.filter(j=>j.status!=="closed")}
@@ -450,14 +523,14 @@ function renderAdmin(){
   panel.classList.toggle("hidden",!adminAuthed);
   $("adminSetupForm").classList.toggle("hidden",!!rec);
   $("adminLoginForm").classList.toggle("hidden",!rec);
-  if(adminAuthed){renderAdminJobs();renderAdminSeekers();renderAdminApps()}
+  if(adminAuthed){renderAdminJobs();renderAdminSeekers();renderAdminApps();renderAdminInvites()}
 }
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
   if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
-  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
-    h+='<tr><td><strong>'+esc(j.title)+'</strong></td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
+    h+='<tr><td><strong>'+esc(j.title)+'</strong></td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
   });
   h+='</tbody></table>';
   el.innerHTML=h;
@@ -470,7 +543,7 @@ function deleteAdminJob(id){if(!confirm("Delete this backend job permanently? Se
 function resetAdminJobForm(){$("adminJobForm").reset();$("ajEditId").value="";$("adminJobFormTitle").textContent="Add a backend job";$("adminJobCancel").classList.add("hidden")}
 function editAdminJob(id){
   const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;
-  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");
+  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");
   $("adminJobFormTitle").textContent="Edit backend job";$("adminJobCancel").classList.remove("hidden");
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
 }
@@ -501,6 +574,14 @@ function renderAdminApps(){
 function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps()}}
 function initAdmin(){
   const link=$("adminLink");if(link)link.addEventListener("click",e=>{e.preventDefault();openAdmin()});
+  const invForm=$("adminInviteForm");
+  if(invForm)invForm.addEventListener("submit",e=>{
+    e.preventDefault();
+    INVITES=loadInvites();
+    const inv={token:newInviteToken(),employerName:$("aiEmpName").value.trim(),contactEmail:$("aiEmpEmail").value.trim(),status:"active",stage:"invited",created:new Date().toLocaleString(),job:null,releases:{},decisions:{},decisionDates:{},threads:{},handover:{},flagged:false};
+    INVITES.push(inv);saveInvites(INVITES);invForm.reset();renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Invite created for "+inv.employerName+" — copy the one link from the invite below and send it to the employer. It carries their whole journey: details, status, released candidates, interview, and decision."}
+  });
   const setup=$("adminSetupForm");if(!setup)return;
   setup.addEventListener("submit",async e=>{
     e.preventDefault();const pw=$("adminSetupPw").value,pw2=$("adminSetupPw2").value;const msg=$("adminSetupMsg");msg.className="formmsg err";
@@ -522,7 +603,7 @@ function initAdmin(){
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
     if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("ajPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
-    const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
+    const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),work_mode:$("ajWorkMode").value,field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
     const pw=$("ajPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
     const idx=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
     if(idx>=0)EFFECTIVE_JOBS[idx]=job;else EFFECTIVE_JOBS.push(job);
@@ -539,12 +620,340 @@ function initAdmin(){
   renderAdmin();
 }
 
+
+/* ---------- Employer invite links (one link per employer, admin-controlled) ---------- */
+const INVITES_KEY="matchwork_invites_v1";
+let INVITES=[];
+let empFlash="";
+let EMP_KEYMAP={};
+function loadInvites(){try{const v=JSON.parse(localStorage.getItem(INVITES_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
+function saveInvites(list){try{localStorage.setItem(INVITES_KEY,JSON.stringify(list))}catch(e){}}
+/* Saves the invites list, first making sure the entry for inv (matched by token) is the exact object that was mutated — renders reload INVITES, so a handler may hold an invite instance that is no longer the one inside the current list. */
+function syncAndSave(invs,inv){const i=invs.findIndex(x=>x.token===inv.token);if(i>=0&&invs[i]!==inv)invs[i]=inv;else if(i<0)invs.push(inv);saveInvites(invs)}
+function newInviteToken(){try{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){return "tok"+Date.now().toString(36)+Math.random().toString(36).slice(2,14)}}
+function employerTokenFromHash(){const m=(window.location.hash||"").match(/employer=([A-Za-z0-9_-]+)/);return m?m[1]:null}
+function candidateKey(){return norm((state.account&&state.account.email)||(state.profile&&state.profile.email)||"")}
+function candidateDisplay(){const p=state.profile||{};return{name:p.name||(state.account&&state.account.name)||"Candidate",email:(state.account&&state.account.email)||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:isVerified(),cvName:state.cv?state.cv.name:"",introSummary:(state.intro&&state.intro.summary)||""}}
+/* Mirrors the scoring in computeMatches(), but reads the stored seeker state directly (no seeker session needed) so the employer/admin side can count matches for an invite job. Returns -1 when the seeker cannot match yet. */
+function scoreJobForSeeker(j){
+  const p=state.profile||{};if(!p.name||!state.intro||!state.intro.done)return -1;
+  const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);
+  const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));
+  const matched=j.skills.filter(sk=>mySkills.some(ms=>ms.includes(sk)||sk.includes(ms))||introText.includes(sk));
+  let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);
+  if(norm(p.field)===norm(j.field))score+=16;
+  if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;
+  j.keywords.forEach(k=>{if(introText.includes(k))score+=2});
+  score=Math.min(99,score+Math.round((state.intro.score||50)/25));
+  if(!modeFits(p,j))return -1;
+  if(p.internPayPref==="paid_only"&&isInternship(j)&&!(j.pay&&j.pay.kind==="paid"))return -1;
+  return score;
+}
+function inviteMatches(inv){
+  if(!inv||!inv.job)return[];
+  const key=candidateKey();if(!key)return[];
+  const sc=scoreJobForSeeker(inv.job);
+  if(sc<50)return[];
+  return[{key:key,score:sc}];
+}
+/* ----- Anti-bypass filter: contact details must never cross the interview chat ----- */
+const DIGIT_WORDS={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9};
+function detectContactInfo(raw){
+  const t=" "+String(raw||"").toLowerCase()+" ";
+  if(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(t))return "an email address";
+  if(/\b[a-z0-9._%+-]+\s*(at|@)\s*(gmail|yahoo|hotmail|outlook|icloud)\b/.test(t))return "an email address";
+  if(/\b(at|@)\s*[a-z0-9-]+\s*(dot|\.)\s*(com|net|org|io|co)\b/.test(t))return "an email address";
+  if(/(https?:\/\/|www\.)/.test(t))return "a website link";
+  if(/\b[a-z0-9-]+\.(com|net|org|io|co|app|me|link|site|online|xyz)\b/.test(t))return "a website link";
+  if(/\b(whats\s?app|telegram|instagram|insta\b|facebook|signal|viber|skype|snapchat|tiktok|linkedin)\b/.test(t))return "a social or messaging app reference";
+  if(/\b(m-?pesa|paypal|venmo|cash\s?app|zelle)\b/.test(t))return "a payment reference";
+  if(/\d{9,}/.test(t.replace(/[\s().-]/g,"")))return "a phone number";
+  const seq=t.match(/\+?\d[\d\s().-]{7,}\d/g);
+  if(seq){for(const q of seq){if(q.replace(/\D/g,"").length>=9)return "a phone number"}}
+  const words=t.replace(/[^a-z ]/g," ").split(/\s+/);let run=0;
+  for(const w of words){
+    if(Object.prototype.hasOwnProperty.call(DIGIT_WORDS,w)){run++;if(run>=5)return "a phone number (spelled out)"}
+    else if(w==="double"||w==="triple"){continue}
+    else run=0;
+  }
+  return null;
+}
+function redactForAdmin(text){return String(text||"").replace(/[A-Za-z0-9]/g,"\u2022")}
+/* Delivers a chat message only if it passes the filter. Blocked messages are never delivered: a redacted record is kept for the admin, the sender's strike count rises, and at 3 strikes the chat pauses and the invite is flagged for the admin. The candidate's account is never frozen — blocking applies to the chat and to the employer's access only. */
+function postInterviewMessage(invs,inv,thread,side,text){
+  text=String(text||"").trim();
+  if(!text)return{ok:false,reason:"empty"};
+  if(thread.paused)return{ok:false,reason:"paused"};
+  const hit=detectContactInfo(text);
+  if(hit){
+    thread.blocked=thread.blocked||[];
+    thread.blocked.push({side:side,kind:hit,redacted:redactForAdmin(text),date:new Date().toLocaleString()});
+    if(side==="employer")thread.employerStrikes=(thread.employerStrikes||0)+1;else thread.candidateStrikes=(thread.candidateStrikes||0)+1;
+    const strikes=side==="employer"?thread.employerStrikes:thread.candidateStrikes;
+    if(strikes>=3){thread.paused=true;inv.flagged=true}
+    syncAndSave(invs,inv);
+    return{ok:false,reason:"contact",kind:hit,strikes:strikes,paused:!!thread.paused};
+  }
+  thread.messages=thread.messages||[];
+  thread.messages.push({side:side,text:text,date:new Date().toLocaleString()});
+  syncAndSave(invs,inv);
+  return{ok:true};
+}
+function ensureSeekerApplication(inv,status){
+  state.applications=state.applications||[];
+  let a=state.applications.find(x=>x.jobId===inv.job.id);
+  if(!a){a={jobId:inv.job.id,title:inv.job.title,company:inv.job.company,location:inv.job.location,status:status||"Employer Interview",answers:[],date:new Date().toLocaleDateString(),viaInvite:true};state.applications.push(a)}
+  return a;
+}
+/* The candidate's side of an employer interview: rendered inside their outcomes area, reading/writing the same stored thread the employer sees through their link. */
+function renderSeekerThread(d,app){
+  const invs=loadInvites();const key=candidateKey();if(!key)return;
+  const inv=invs.find(i=>i.job&&i.job.id===app.jobId&&i.threads&&i.threads[key]);
+  if(!inv)return;
+  const thread=inv.threads[key];
+  const sid="st_"+app.jobId.replace(/[^a-z0-9]/gi,"_");
+  const wrap=document.createElement("div");wrap.style.marginTop="12px";
+  let h='<h4 style="margin:6px 0">Employer interview — '+esc(inv.job.company||app.company)+'</h4>';
+  if(app.employerNote)h+='<p class="sub"><strong>Employer update:</strong> '+esc(app.employerNote)+'</p>';
+  h+='<p class="sub">This is your in-platform interview with the employer for this role. Keep all communication here — contact details (email, phone, WhatsApp, links, payment numbers) cannot be shared in this chat and are blocked automatically, including disguised spellings. Contact details are only exchanged through the platform after a decision and an admin-confirmed handover.</p><div class="chat">';
+  (thread.messages||[]).forEach(m=>{h+='<div class="msg '+(m.side==="candidate"?"me":"ai")+'">'+(m.side==="employer"?"<strong>Employer:</strong> ":"")+esc(m.text)+'</div>'});
+  h+='</div>';
+  if(thread.paused){
+    h+='<div class="flagbox"><strong>This chat has been paused</strong> because contact details were shared in it. The platform admin has been alerted and can unblock it. Your account and your other matches are not affected.</div>';
+  }else{
+    h+='<label for="'+sid+'_ta">Reply to the employer</label><textarea id="'+sid+'_ta" placeholder="Type your reply\u2026"></textarea><div class="btnrow"><button type="button" class="btn" id="'+sid+'_send">Send reply</button></div>';
+    if((thread.candidateStrikes||0)>0)h+='<p class="formmsg err">Warning: '+(thread.candidateStrikes)+' of your messages in this chat were blocked for containing contact details. After 3 blocked messages the chat is paused and the admin is alerted.</p>';
+  }
+  wrap.innerHTML=h;d.appendChild(wrap);
+  const btn=document.getElementById(sid+"_send");
+  if(btn)btn.onclick=()=>{
+    const ta=document.getElementById(sid+"_ta");
+    const res=postInterviewMessage(invs,inv,thread,"candidate",ta?ta.value:"");
+    if(!res.ok&&res.reason==="contact"){alert("Contact details can\u2019t be shared here \u2014 all communication stays on the platform. Your message was blocked and not sent.");renderApplications();return}
+    renderApplications();refreshAdminData();
+  };
+}
+
+
+/* ----- The employer's one-link page ----- */
+const EMP_FIELDS=["Technology","Healthcare","Retail & Sales","Hospitality","Finance","Marketing","Operations & Logistics","Education","Community Impact & Care — Social Work, Volunteering & Internships","Construction","Customer Service","Design","Other"];
+function empIntakeHTML(inv){
+  const fieldOpts=EMP_FIELDS.map(f=>'<option'+(f==="Retail & Sales"?"":"")+'>'+esc(f)+'</option>').join("");
+  return '<form id="empIntakeForm">'
+  +'<h3 style="margin-top:0">Step 1 — Your company and job details</h3>'
+  +'<p class="sub">You were invited by the MatchWork admin. Fill this in once — this same link then becomes your status page, and later your candidate and interview page. You do not need an account and this link gives you no access to the MatchWork website.</p>'
+  +'<label for="empCompany">Company / organisation name</label><input id="empCompany" required value="'+esc(inv.employerName||"")+'">'
+  +'<label for="empContact">Contact person</label><input id="empContact" required placeholder="e.g. Sarah HR Manager">'
+  +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(inv.contactEmail||"")+'">'
+  +'<h3>Your job</h3>'
+  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" required placeholder="e.g. Retail Store Manager">'
+  +'<label for="empJobLoc">Location</label><input id="empJobLoc" required placeholder="e.g. Nairobi, Kenya">'
+  +'<label for="empWorkMode">Work mode</label><select id="empWorkMode"><option value="onsite">🏢 On-site — at the location above</option><option value="hybrid">🔀 Hybrid — part at the location, part from home</option><option value="remote">🌐 Remote — work from anywhere</option></select>'
+  +'<label for="empJobField">Field / industry</label><select id="empJobField">'+fieldOpts+'</select>'
+  +'<label for="empPathway">Community Impact &amp; Care pathway (if relevant)</label><select id="empPathway"><option value="">None</option><option value="social">Social Work — Professional Care</option><option value="volunteer">Volunteering — Give Your Time</option><option value="intern">Internships — Learn &amp; Launch</option></select>'
+  +'<label for="empPayKind">Internship pay (if this job is an internship)</label><select id="empPayKind"><option value="">Not an internship / no pay label</option><option value="paid">Paid internship</option><option value="unpaid">Unpaid internship</option></select>'
+  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">'
+  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" required placeholder="e.g. sales, team leadership, customer service">'
+  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" placeholder="e.g. store manager, retail manager">'
+  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" placeholder="e.g. retail, store, customers">'
+  +'<div class="btnrow"><button class="btn" type="submit">Submit details to the platform</button></div>'
+  +'<p class="sub" style="margin-top:10px">After you submit, this link shows your status. The admin must confirm your details before matching starts, and candidate details are only ever released to you per candidate, after the interview fee is paid and the admin releases them.</p>'
+  +'</form>';
+}
+function releasedCandidateHTML(inv,m,domId){
+  const c=candidateDisplay();
+  const key=m.key;
+  const thread=inv.threads&&inv.threads[key];
+  const decision=inv.decisions&&inv.decisions[key];
+  const handover=inv.handover&&inv.handover[key];
+  let h='<div class="match"><div class="matchtop"><div><h3 style="margin:0">'+esc(c.name)+'</h3>'
+  +'<p class="sub" style="margin:4px 0">'+esc(c.field)+(c.location?" · "+esc(c.location):"")+'</p>'
+  +'<p style="margin:4px 0">'+(c.verified?'<span class="badge b-ok">Identity verified</span> ':'<span class="badge b-warn">Verification pending</span> ')+'<span class="badge b-brand">Match '+m.score+'/100</span></p></div></div>'
+  +'<p class="sub">Role: '+esc(inv.job.title)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>'
+  +'<p class="sub"><strong>Skills:</strong> '+esc(c.skills||"—")+'<br><strong>CV:</strong> '+(c.cvName?esc(c.cvName)+" (on file with the platform)":"No CV on file")+(c.introSummary?'<br><strong>Introduction summary:</strong> '+esc(c.introSummary):"")+'</p>';
+  if(decision==="taking"&&handover){
+    h+='<div class="oknote"><strong>Official handover confirmed by the admin.</strong><br>You confirmed you are taking this candidate, and the platform has now released their contact details for the official handover:<br><strong>Contact email: '+esc(c.email)+'</strong></div>';
+  }else{
+    h+='<p class="sub">Contact details are <strong>not</strong> shown here. They are only released through the platform after you confirm you are taking this candidate and the admin confirms the official handover.</p>';
+  }
+  if(!thread){
+    h+='<div class="btnrow"><button type="button" class="btn" data-emp-interview="'+domId+'">Interview this candidate (in the platform)</button></div>';
+  }else{
+    h+='<h4 style="margin:12px 0 6px">Interview chat — inside the platform</h4>'
+    +'<p class="sub">Keep all communication here. Contact details (email, phone, WhatsApp/social handles, links, payment numbers) are blocked automatically — including disguised spellings — and repeated attempts pause this chat and alert the admin.</p><div class="chat">';
+    (thread.messages||[]).forEach(msg=>{h+='<div class="msg '+(msg.side==="employer"?"me":"ai")+'">'+(msg.side==="candidate"?"<strong>Candidate:</strong> ":"")+esc(msg.text)+'</div>'});
+    h+='</div>';
+    if(empFlash)h+='<div class="flagbox">'+esc(empFlash)+'</div>';
+    if(thread.paused){
+      h+='<div class="flagbox"><strong>This chat has been paused</strong> because contact details were shared in it. The platform admin has been alerted and can unblock it.</div>';
+    }else{
+      h+='<label>Your message</label><textarea data-emp-ta="'+domId+'" placeholder="Ask your interview questions here\u2026"></textarea><div class="btnrow"><button type="button" class="btn" data-emp-send="'+domId+'">Send message</button></div>';
+    }
+    if(decision){
+      h+='<p style="margin-top:12px"><span class="badge '+(decision==="taking"?"b-ok":"b-bad")+'">Your decision: '+(decision==="taking"?"We are taking them":"Not taking them")+'</span>'+(decision==="taking"?(handover?' <span class="sub">Handover confirmed — contact details released above.</span>':' <span class="sub">Waiting for the admin to confirm the official handover and release contact details.</span>'):"")+'</p>';
+    }else if(!thread.paused){
+      h+='<h4 style="margin:14px 0 6px">After the interview — your decision</h4><div class="btnrow"><button type="button" class="btn" data-emp-decide="'+domId+'|taking">We are taking them</button><button type="button" class="btn ghost" data-emp-decide="'+domId+'|not_taking">Not taking them</button></div><p class="sub" style="margin-top:8px">Your decision is sent to the candidate as their outcome (Selected / Not Selected). If you take them, the admin confirms the official handover before contact details are released.</p>';
+    }
+  }
+  h+='</div>';
+  return h;
+}
+function bindEmployerActions(inv){
+  const body=$("empBody");if(!body)return;
+  const form=$("empIntakeForm");
+  if(form){
+    form.addEventListener("submit",e=>{
+      e.preventDefault();
+      const payKind=$("empPayKind").value;let pay=null;
+      if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("empPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
+      const job={id:"e"+inv.token.slice(0,12),title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),status:"open"};
+      const pw=$("empPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
+      inv.company=job.company;inv.contactPerson=$("empContact").value.trim();inv.contactEmail=$("empEmail").value.trim()||inv.contactEmail;
+      inv.job=job;inv.stage="submitted";inv.submittedDate=new Date().toLocaleString();
+      if(!EFFECTIVE_JOBS.some(j=>j.id===job.id)){EFFECTIVE_JOBS.push(job);persistJobs()}
+      syncAndSave(INVITES,inv);renderEmployerView();
+      if(adminAuthed)renderAdminInvites();
+    });
+    return;
+  }
+  body.querySelectorAll("[data-emp-interview]").forEach(b=>b.onclick=()=>{
+    const key=EMP_KEYMAP[b.getAttribute("data-emp-interview")];if(!key)return;
+    inv.threads=inv.threads||{};
+    if(!inv.threads[key]){inv.threads[key]={messages:[],blocked:[],employerStrikes:0,candidateStrikes:0,paused:false};ensureSeekerApplication(inv,"Employer Interview");save()}
+    syncAndSave(INVITES,inv);renderEmployerView();
+  });
+  body.querySelectorAll("[data-emp-send]").forEach(b=>b.onclick=()=>{
+    const domId=b.getAttribute("data-emp-send");
+    const key=EMP_KEYMAP[domId];if(!key)return;
+    const ta=body.querySelector('[data-emp-ta="'+domId+'"]');
+    const thread=inv.threads&&inv.threads[key];
+    if(!ta||!thread)return;
+    const res=postInterviewMessage(INVITES,inv,thread,"employer",ta.value);
+    if(!res.ok&&res.reason==="contact"){
+      empFlash="Contact details can\u2019t be shared here \u2014 all communication stays on the platform. Your message was blocked ("+res.kind+"). Warning "+res.strikes+" of 3"+(res.paused?" \u2014 this chat is now paused and the admin has been alerted.":".");
+    }else if(!res.ok&&res.reason==="paused"){
+      empFlash="This chat is paused. The platform admin has been alerted and can unblock it.";
+    }
+    renderEmployerView();
+    if(adminAuthed)renderAdminInvites();
+  });
+  body.querySelectorAll("[data-emp-decide]").forEach(b=>b.onclick=()=>{
+    const parts=b.getAttribute("data-emp-decide").split("|");const key=EMP_KEYMAP[parts[0]],dec=parts[1];if(!key)return;
+    inv.decisions=inv.decisions||{};inv.decisions[key]=dec;inv.decisionDates=inv.decisionDates||{};inv.decisionDates[key]=new Date().toLocaleString();
+    const a=ensureSeekerApplication(inv);
+    a.status=dec==="taking"?"Selected / Passed":"Not Selected";
+    a.employerNote=dec==="taking"?"The employer confirmed they are taking you for this role. Contact details are released only when the admin confirms the official handover.":"The employer confirmed they are not taking you for this role.";
+    save();syncAndSave(INVITES,inv);renderApplications();renderEmployerView();
+    if(adminAuthed)renderAdminInvites();
+  });
+}
+function renderEmployerView(){
+  const tok=employerTokenFromHash();if(!tok)return false;
+  INVITES=loadInvites();
+  const inv=INVITES.find(i=>i.token===tok);
+  const hdr=document.querySelector("header"),hero=document.querySelector(".hero"),mn=document.querySelector("main"),ft=document.querySelector("footer");
+  if(hdr)hdr.classList.add("hidden");if(hero)hero.classList.add("hidden");if(mn)mn.classList.add("hidden");if(ft)ft.classList.add("hidden");
+  const view=$("employerView");if(view)view.classList.remove("hidden");
+  const body=$("empBody");const title=$("empTitle");const sub=$("empSub");
+  if(!inv||inv.status!=="active"){
+    title.textContent="Employer link";
+    if(sub)sub.textContent="";
+    body.innerHTML='<div class="note"><strong>This link is not active — contact the platform admin.</strong></div>';
+    return true;
+  }
+  title.textContent="Employer — "+inv.employerName;
+  if(inv.stage==="invited"||!inv.job){
+    body.innerHTML=empIntakeHTML(inv);
+    bindEmployerActions(inv);
+    return true;
+  }
+  let h='<p class="sub">Your job: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
+  if(inv.stage==="submitted"){
+    h+='<div class="oknote"><strong>Details received — awaiting admin confirmation.</strong><br>Your company and job details are with the platform admin. Once the admin confirms them, matching starts and this same page will show how many candidates matched your role. No candidate information is shown before admin confirmation, interview-fee payment, and release.</div>';
+    body.innerHTML=h;return true;
+  }
+  const ms=inviteMatches(inv);
+  h+='<div class="oknote"><strong>Confirmed by the admin — matching is running for your role.</strong></div>';
+  h+='<p style="margin:12px 0"><span class="badge b-info">'+ms.length+' candidate'+(ms.length===1?"":"s")+' matched your role</span></p>';
+  h+='<p class="sub">Interview fee required per candidate you wish to interview. A candidate\u2019s details appear here only after the admin marks that candidate\u2019s interview fee as paid and releases them to you.</p>';
+  if(!ms.length)h+='<p class="sub">No candidates have matched your role yet. This page updates as matching runs.</p>';
+  EMP_KEYMAP={};
+  ms.forEach((m,idx)=>{
+    const rel=inv.releases&&inv.releases[m.key];
+    if(rel&&rel.feePaid&&rel.released){EMP_KEYMAP["cand"+idx]=m.key;h+=releasedCandidateHTML(inv,m,"cand"+idx)}
+    else{h+='<div class="match"><p class="sub" style="margin:0"><strong>A matched candidate</strong> — details hidden until the interview fee for this candidate is paid and the admin releases them to you.</p></div>'}
+  });
+  body.innerHTML=h;
+  empFlash="";
+  bindEmployerActions(inv);
+  return true;
+}
+/* ----- Admin: employer invites ----- */
+function renderAdminInvites(){
+  INVITES=loadInvites();
+  const el=$("adminInvites");if(!el)return;
+  if(!INVITES.length){el.innerHTML='<p class="sub">No employer invites yet. Generate one above — the employer uses that one link for everything: submitting their details, checking status, interviewing released candidates, and confirming their decision.</p>';return}
+  el.innerHTML="";
+  INVITES.forEach(inv=>{
+    const d=document.createElement("div");d.className="match";
+    const link=location.href.split("#")[0]+"#employer="+inv.token;
+    let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
+    h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button><button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button></div>';
+    if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
+    if(inv.stage==="submitted")h+='<div class="btnrow"><button type="button" class="btn small" data-inv-approve="'+inv.token+'">Approve employer &amp; job — start matching</button></div>';
+    if(inv.stage==="approved"){
+      const ms=inviteMatches(inv);
+      h+='<p class="sub">Matched candidates: <strong>'+ms.length+'</strong></p>';
+      ms.forEach(m=>{
+        const rel=(inv.releases&&inv.releases[m.key])||{};
+        const th=inv.threads&&inv.threads[m.key];
+        const dec=inv.decisions&&inv.decisions[m.key];
+        h+='<div style="border-top:1px solid var(--line);padding:8px 0"><p class="sub" style="margin:2px 0"><strong>'+esc(candidateDisplay().name)+'</strong> · match '+m.score+'/100 · Interview fee: <strong>'+(rel.feePaid?"PAID":"not paid")+'</strong> · Released to employer: <strong>'+(rel.released?"Yes":"No")+'</strong>'+(dec?' · Employer decision: <strong>'+(dec==="taking"?"Taking them":"Not taking them")+'</strong>':"")+'</p><div class="btnrow">'
+        +(rel.feePaid?"":'<button type="button" class="btn ghost small" data-inv-fee="'+inv.token+'|'+esc(m.key)+'">Mark interview fee PAID</button>')
+        +(rel.released?"":'<button type="button" class="btn ghost small" data-inv-release="'+inv.token+'|'+esc(m.key)+'">Release candidate to employer</button>')
+        +((dec==="taking"&&!(inv.handover&&inv.handover[m.key]))?'<button type="button" class="btn ghost small" data-inv-handover="'+inv.token+'|'+esc(m.key)+'">Confirm handover — release contact details</button>':"")
+        +'</div>';
+        if(th){
+          h+='<p class="sub" style="margin:4px 0">Interview chat: '+((th.messages||[]).length)+' delivered message(s) · Employer strikes: '+(th.employerStrikes||0)+' · Candidate strikes: '+(th.candidateStrikes||0)+' · '+(th.paused?'<strong style="color:var(--bad)">PAUSED — flagged for you</strong>':'Active')+'</p>';
+          if(th.paused)h+='<div class="btnrow"><button type="button" class="btn ghost small" data-inv-unblock="'+inv.token+'|'+esc(m.key)+'">Unblock chat</button></div>';
+          (th.blocked||[]).forEach(b=>{h+='<div class="flagbox">Blocked message from '+esc(b.side)+' — contained '+esc(b.kind)+', redacted: '+esc(b.redacted)+'</div>'});
+        }
+        h+='</div>';
+      });
+    }
+    d.innerHTML=h;el.appendChild(d);
+  });
+  el.querySelectorAll("[data-inv-copy]").forEach(b=>b.onclick=()=>{
+    const inp=el.querySelector('[data-inv-link="'+b.getAttribute("data-inv-copy")+'"]');if(!inp)return;
+    const done=()=>{b.textContent="Copied \u2713";setTimeout(()=>{b.textContent="Copy link"},1500)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(inp.value).then(done,done)}
+    else{inp.select();try{document.execCommand("copy")}catch(e){}done()}
+  });
+  el.querySelectorAll("[data-inv-revoke]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-revoke"));if(!t)return;
+    t.status=t.status==="active"?"revoked":"active";saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Invite link "+(t.status==="active"?"restored":"revoked / frozen")+" for "+t.employerName+"."}
+  });
+  el.querySelectorAll("[data-inv-approve]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-approve"));if(!t)return;
+    t.stage="approved";saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Approved — matching is now running for "+t.employerName+"."}
+  });
+  const pair=(attr,fn)=>{el.querySelectorAll("["+attr+"]").forEach(b=>b.onclick=()=>{const parts=b.getAttribute(attr).split("|");const t=INVITES.find(i=>i.token===parts[0]);if(!t)return;fn(t,parts[1]);saveInvites(INVITES);renderAdminInvites()})};
+  pair("data-inv-fee",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};t.releases[key].feePaid=true;t.releases[key].feeDate=new Date().toLocaleString()});
+  pair("data-inv-release",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};if(!t.releases[key].feePaid){alert("Mark the interview fee PAID for this candidate first — candidates are only released after the interview fee is paid.");return}t.releases[key].released=true;t.releases[key].releasedDate=new Date().toLocaleString()});
+  pair("data-inv-handover",(t,key)=>{t.handover=t.handover||{};t.handover[key]=true});
+  pair("data-inv-unblock",(t,key)=>{const th=t.threads&&t.threads[key];if(th){th.paused=false;th.employerStrikes=0;th.candidateStrikes=0}t.flagged=Object.values(t.threads||{}).some(x=>x.paused)});
+}
+
 /* Init */
 (function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
 if(state.account&&verifyDone()&&!state.account.verified){state.account.verified=true;save()}
 if(state.session&&!isVerified()){state.session=null;save()}
 prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();
 if(canAccessWorkspace()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
+updateMatchNotification();
+renderEmployerView();
 </script>
 </body>
 </html>
