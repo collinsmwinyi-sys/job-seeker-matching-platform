@@ -99,6 +99,43 @@ body.logged-in .pub-link{display:none}
 .howline{display:grid;gap:7px;margin-top:8px}
 .howline>div{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.45}
 .howline .n{width:21px;height:21px;flex:0 0 21px;border-radius:50%;background:var(--accent,#E8A33D);color:#14201E;display:grid;place-items:center;font-weight:800;font-size:12px}
+/* --- Landing: photography + motion (progressive enhancement; hidden states are JS-applied only) --- */
+.welband>*{position:relative;z-index:1}
+.welband:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 16% 18%,rgba(232,163,61,.32) 0 90px,transparent 150px);opacity:.5;animation:welglow 6.5s ease-in-out infinite alternate;pointer-events:none}
+@keyframes welglow{from{opacity:.32}to{opacity:.75}}
+.welband:before{animation:dotdrift 30s linear infinite}
+@keyframes dotdrift{from{background-position:0 0}to{background-position:220px 154px}}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.welcard{animation:riseIn .7s ease both}
+.catpills{animation:riseIn .7s ease .3s both}
+.heroshots{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:900px;margin:30px auto 0}
+.heroshots figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.35);box-shadow:0 14px 30px rgba(0,0,0,.28);background:#0A423B;aspect-ratio:4/3;animation:riseIn .7s ease both}
+.heroshots figure:nth-child(2){animation-delay:.14s}
+.heroshots figure:nth-child(3){animation-delay:.28s}
+.heroshots img{width:100%;height:100%;object-fit:cover;display:block}
+.pillmarquee{overflow:hidden;flex:1 1 300px;max-width:660px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.pilltrack{display:flex;width:max-content;animation:pillscroll 32s linear infinite}
+.pillmarquee:hover .pilltrack{animation-play-state:paused}
+.pillset{display:flex;gap:8px;padding-right:8px}
+@keyframes pillscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.matchphoto{width:100%;height:168px;object-fit:cover;display:block;border-radius:10px;margin:0 0 12px;background:var(--soft)}
+.example-match:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(20,32,30,.16)}
+.aboutstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.aboutstrip figure{margin:0;border-radius:10px;overflow:hidden;background:var(--soft);aspect-ratio:16/10}
+.aboutstrip img{width:100%;height:100%;object-fit:cover;display:block}
+.js-anim .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js-anim .reveal.in{opacity:1;transform:none}
+.wel-btns .btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,color .18s ease}
+.wel-btns .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(0,0,0,.22)}
+@media(max-width:640px){.heroshots{gap:8px}.matchphoto{height:140px}}
+@media (prefers-reduced-motion: reduce){
+.welcard,.catpills,.heroshots figure{animation:none}
+.welband:before,.welband:after{animation:none}
+.pilltrack{animation:none}
+.js-anim .reveal{opacity:1;transform:none;transition:none}
+.example-match:hover{transform:none}
+.wel-btns .btn:hover{transform:none}
+}
 /* --- Logged-in app shell (sidebar dashboard) --- */
 .shell{display:grid;grid-template-columns:248px 1fr;gap:20px;align-items:start}
 .sidebar{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--cardshadow);padding:16px 12px;position:sticky;top:86px}
@@ -167,12 +204,22 @@ body.logged-in .pub-link{display:none}
 <div class="wel-btns"><button class="btn" id="welLogin" type="button">Log in</button><button class="btn ghost" id="welSignup" type="button">Sign up</button></div>
 <p class="termsline">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
 </div>
-<div class="catpills" aria-label="Who gets matched on MatchWork"><span class="lead">Who gets matched:</span><span>Retail Professionals</span><span>Software Developers</span><span>Social Workers</span><span>Volunteers</span><span>Interns</span><span>Designers</span><span>Drivers</span><span>Data Analysts</span><span>Customer Service</span></div>
+<div class="heroshots" aria-label="People at work in the kinds of jobs MatchWork matches">
+<figure><img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80" alt="Inside a clothing retail store with neatly arranged clothes, shoes and accessories" loading="lazy"></figure>
+<figure><img src="https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&w=900&q=80" alt="A technology professional holding a laptop in a data centre" loading="lazy"></figure>
+<figure><img src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=80" alt="Volunteers loading food donation boxes together outdoors" loading="lazy"></figure>
+</div>
+<div class="catpills" aria-label="Who gets matched on MatchWork"><span class="lead">Who gets matched:</span><div class="pillmarquee"><div class="pilltrack"><div class="pillset"><span>Retail Professionals</span><span>Software Developers</span><span>Social Workers</span><span>Volunteers</span><span>Interns</span><span>Designers</span><span>Drivers</span><span>Data Analysts</span><span>Customer Service</span></div><div class="pillset" aria-hidden="true"><span>Retail Professionals</span><span>Software Developers</span><span>Social Workers</span><span>Volunteers</span><span>Interns</span><span>Designers</span><span>Drivers</span><span>Data Analysts</span><span>Customer Service</span></div></div></div></div>
 </div>
 <div class="wel-below">
-<section class="card" style="margin:0"><h3 style="margin-top:0">About MatchWork</h3>
-<p class="sub" style="margin:0">MatchWork is for any job seeker, anywhere. You register, log in and verify your identity, then add your CV and take a short introduction interview. From there, matching runs automatically — you only ever see the jobs you've been matched with, including the <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships) with its three pathways inside the one category. Employers never see you until you've been matched and released to them.</p></section>
-<section class="card" style="margin:0"><h3 style="margin-top:0">How it works</h3>
+<section class="card reveal" style="margin:0"><h3 style="margin-top:0">About MatchWork</h3>
+<p class="sub" style="margin:0">MatchWork is for any job seeker, anywhere. You register, log in and verify your identity, then add your CV and take a short introduction interview. From there, matching runs automatically — you only ever see the jobs you've been matched with, including the <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships) with its three pathways inside the one category. Employers never see you until you've been matched and released to them.</p>
+<div class="aboutstrip" aria-label="More of the workplaces MatchWork matches people into">
+<figure><img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=700&q=80" alt="A team collaborating around a table with laptops" loading="lazy"></figure>
+<figure><img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=700&q=80" alt="A long aisle inside a warehouse with stocked shelves" loading="lazy"></figure>
+<figure><img src="https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=700&q=80" alt="A delivery truck driving on an open road between hills" loading="lazy"></figure>
+</div></section>
+<section class="card reveal" style="margin:0"><h3 style="margin-top:0">How it works</h3>
 <div class="howline">
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
@@ -187,18 +234,21 @@ body.logged-in .pub-link{display:none}
 <h2>See how matching works — example matches</h2>
 <p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, log in, verify and complete your profile, CV and interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
 
-<div class="match example-match">
-<div class="matchtop"><div><h3 style="margin:0">Amina — customer service &amp; retail skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Retail Customer Advisor</strong> · a retail employer · Nairobi, Kenya <span class="badge b-gray">🏢 On-site</span></p></div><div class="score">92<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<div class="match example-match reveal">
+<img class="matchphoto" src="https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=800&q=80" alt="Clothing rails and shelves inside a retail shop" loading="lazy">
+<div class="matchtop"><div><h3 style="margin:0">Amina — customer service &amp; retail skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Retail Customer Advisor</strong> · a retail employer · Nairobi, Kenya <span class="badge b-gray">🏢 On-site</span></p></div><div class="score" data-count="92">92<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
 <p class="sub"><strong>Matched skills:</strong> customer service, cash handling, stock control, communication<br><strong>Why this matched:</strong> strong skill overlap, the role she asked for, and keywords from her Introduction Interview.</p>
 </div>
 
-<div class="match example-match">
-<div class="matchtop"><div><h3 style="margin:0">Brian — community support &amp; mentoring skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Youth Mentor (Volunteer)</strong> · a youth charity · Kisumu, Kenya <span class="badge b-brand">🔀 Hybrid</span></p><p style="margin:4px 0"><span class="badge b-info">Volunteering — Give Your Time · Volunteer role</span> <span class="badge b-brand">Community Impact &amp; Care</span></p></div><div class="score">88<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<div class="match example-match reveal">
+<img class="matchphoto" src="https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=800&q=80" alt="Young people learning together in a community classroom" loading="lazy">
+<div class="matchtop"><div><h3 style="margin:0">Brian — community support &amp; mentoring skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Youth Mentor (Volunteer)</strong> · a youth charity · Kisumu, Kenya <span class="badge b-brand">🔀 Hybrid</span></p><p style="margin:4px 0"><span class="badge b-info">Volunteering — Give Your Time · Volunteer role</span> <span class="badge b-brand">Community Impact &amp; Care</span></p></div><div class="score" data-count="88">88<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
 <p class="sub"><strong>Matched skills:</strong> mentoring, youth work, communication, community support<br><strong>Why this matched:</strong> shared Community Impact &amp; Care skills — empathy, mentoring and community support count across all three pathways in the category.</p>
 </div>
 
-<div class="match example-match">
-<div class="matchtop"><div><h3 style="margin:0">Sofia — marketing &amp; social media skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Social Media Intern</strong> · a media company · Remote (Kenya) <span class="badge b-info">🌐 Remote</span></p><p style="margin:4px 0"><span class="badge b-warn">Internships — Learn &amp; Launch · Internship</span> <span class="badge b-ok">Paid internship — KES 20,000/month stipend</span></p></div><div class="score">85<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
+<div class="match example-match reveal">
+<img class="matchphoto" src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=800&q=80" alt="A shared desk with laptops and a phone, seen from above" loading="lazy">
+<div class="matchtop"><div><h3 style="margin:0">Sofia — marketing &amp; social media skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Social Media Intern</strong> · a media company · Remote (Kenya) <span class="badge b-info">🌐 Remote</span></p><p style="margin:4px 0"><span class="badge b-warn">Internships — Learn &amp; Launch · Internship</span> <span class="badge b-ok">Paid internship — KES 20,000/month stipend</span></p></div><div class="score" data-count="85">85<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
 <p class="sub"><strong>Matched skills:</strong> social media, content creation, copywriting, analytics<br><strong>Why this matched:</strong> skill overlap and the internship she asked for — and every internship is labelled <strong>Paid</strong> (with its stipend) or <strong>Unpaid</strong> before anyone applies.</p>
 </div>
 
@@ -2466,6 +2516,47 @@ updateMatchNotification();
 renderEmployerView();
 initNav();
 if(!PHONE_VIEW_ACTIVE&&!employerTokenFromHash()){if(isLoggedIn())routeAfterAuth();else showScreen("landing")}
+</script>
+<script>
+/* Landing motion (progressive enhancement): scroll-reveal for the sections below the
+   Welcome band, plus a count-up for the example match scores. The hidden "reveal" state
+   is only ever applied by this script (via the .js-anim class on <html>), never by CSS
+   alone — so if this script or IntersectionObserver is unavailable, or the visitor
+   prefers reduced motion, all content is simply visible and scores show final values. */
+(function(){
+  var landing=document.getElementById("viewLanding");
+  if(!landing)return;
+  var reduce=false;
+  try{reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  if(reduce||!("IntersectionObserver" in window))return;
+  document.documentElement.classList.add("js-anim");
+  function countUp(scoreEl){
+    if(!scoreEl||scoreEl.getAttribute("data-counted"))return;
+    var target=parseInt(scoreEl.getAttribute("data-count")||"",10);
+    var node=scoreEl.firstChild;
+    if(isNaN(target)||!node||node.nodeType!==3)return;
+    scoreEl.setAttribute("data-counted","1");
+    var start=null,dur=900;
+    function step(ts){
+      if(!start)start=ts;
+      var p=Math.min(1,(ts-start)/dur);
+      var eased=1-Math.pow(1-p,3);
+      node.textContent=String(Math.round(target*eased));
+      if(p<1)requestAnimationFrame(step);else node.textContent=String(target);
+    }
+    requestAnimationFrame(step);
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(!en.isIntersecting)return;
+      en.target.classList.add("in");
+      var s=en.target.querySelector(".score");
+      if(s)countUp(s);
+      io.unobserve(en.target);
+    });
+  },{threshold:.2});
+  landing.querySelectorAll(".reveal").forEach(function(el){io.observe(el);});
+})();
 </script>
 </body>
 </html>
