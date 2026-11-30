@@ -213,6 +213,7 @@ body.logged-in .pub-link{display:none}
 </div></header>
 
 <main>
+<div id="sessionNotice" class="note hidden" role="status" style="margin:16px auto 0;max-width:1200px"><button type="button" id="sessionNoticeClose" class="btn ghost small" aria-label="Dismiss" style="float:right;margin-left:10px">✕</button><span id="sessionNoticeText"></span></div>
 <!-- ================= LANDING VIEW (public) ================= -->
 <div id="viewLanding" class="view">
 <section class="welcome">
@@ -844,9 +845,66 @@ function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("re
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
 $("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin()});
-function doLogout(){stopVideoStage();state.session=null;save();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
+function doLogout(){stopVideoStage();state.session=null;save();clearActiveLogin();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
+
+/* ---------- One active login per browser, across ALL roles (seeker / admin / staff) ----------
+   Thomas's ruling: an admin, a staff member and a job seeker must NOT be signed in
+   at the same time in the same browser — they use different browsers or devices.
+   The sessions live in different places (seeker: state.session in localStorage;
+   admin/staff: sessionStorage via setAdminRole), so a single "active login" record
+   (matchwork_active_login_v1: {role,email,ts}) is the source of truth for which
+   login is current. Every successful login claims the browser through
+   claimSession(), which signs out any other role's session first; boot runs
+   reconcileSessionsOnBoot() to repair any conflicting stored state (e.g. left
+   by older versions) by keeping only the most recent login. */
+const ACTIVE_KEY="matchwork_active_login_v1";
+function readActiveLogin(){try{return JSON.parse(localStorage.getItem(ACTIVE_KEY))||null}catch(e){return null}}
+function writeActiveLogin(role,email){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify({role:role,email:email||"",ts:Date.now()}))}catch(e){}}
+function clearActiveLogin(){try{localStorage.removeItem(ACTIVE_KEY)}catch(e){}}
+function roleName(r){return r==="seeker"?"job seeker":r==="staff"?"staff":"admin"}
+function roleActor(r){return r==="seeker"?"a job seeker":r==="staff"?"a staff member":"an admin"}
+function displacedNotice(displacedRole,newRole){return "The "+roleName(displacedRole)+" session on this browser was signed out because "+roleActor(newRole)+" signed in here. Only one login can be active in a browser at a time — for the other login, use a different browser or a different device."}
+function showSessionNotice(text){const b=$("sessionNotice"),t=$("sessionNoticeText");if(!b||!t||!text)return;t.textContent=text;b.classList.remove("hidden")}
+(function(){const c=$("sessionNoticeClose");if(c)c.addEventListener("click",()=>{const b=$("sessionNotice");if(b)b.classList.add("hidden")})})();
+/* Signs out every OTHER role's session in this browser, records this login as the
+   browser's one active login, and returns the displaced role ("seeker" | "owner" |
+   "staff") or null when nothing had to be signed out. Same-role re-login — including
+   switching between seeker accounts — displaces nothing. */
+function claimSession(role,email){
+  let displaced=null;
+  if(role!=="seeker"&&isLoggedIn()){displaced="seeker";state.session=null;save();applyAuthUI();renderProgress()}
+  if(adminAuthed&&adminRole&&adminRole!==role){displaced=adminRole;setAdminRole(null);renderAdmin()}
+  writeActiveLogin(role,email);
+  return displaced;
+}
+/* Boot repair: if stored state somehow holds more than one role's session (older
+   versions allowed it), keep only the most recent login — the one named by the
+   active-login record. Legacy state with no record keeps the admin/staff session:
+   it lives in this tab's sessionStorage, so it is the freshest sign-in here. The
+   signed-out role gets a plain notice, never silent confusion. */
+function reconcileSessionsOnBoot(){
+  const seekerOn=isLoggedIn();
+  let ses=null;try{ses=sessionStorage.getItem(ADMIN_SES_KEY)}catch(e){}
+  const sesRole=ses==="1"?"owner":(ses&&ses.indexOf("staff:")===0?"staff":null);
+  if(seekerOn&&sesRole){
+    const rec=readActiveLogin();
+    let keep=sesRole;
+    if(rec&&rec.role==="seeker")keep="seeker";
+    if(keep==="seeker"){
+      setAdminRole(null);renderAdmin();writeActiveLogin("seeker",state.session.email);
+      showSessionNotice("The "+roleName(sesRole)+" session on this browser was signed out — only one login can be active in a browser at a time, and the job seeker login here is the most recent one. For the other login, use a different browser or a different device.");
+    }else{
+      state.session=null;save();applyAuthUI();renderProgress();writeActiveLogin(sesRole,adminStaffEmail||"");
+      showSessionNotice("The job seeker session on this browser was signed out — only one login can be active in a browser at a time, and the "+roleName(sesRole)+" login here is the most recent one. For the other login, use a different browser or a different device.");
+    }
+  }else if(seekerOn){
+    const rec=readActiveLogin();if(!rec||rec.role!=="seeker")writeActiveLogin("seeker",state.session.email);
+  }else if(sesRole){
+    const rec=readActiveLogin();if(!rec||rec.role!==sesRole)writeActiveLogin(sesRole,adminStaffEmail||"");
+  }
+}
 
 /* ---------- Profile & CV ---------- */
 const IMPACT_FIELD="Community Impact & Care — Social Work, Volunteering & Internships";
@@ -1713,7 +1771,7 @@ function initAdmin(){
     if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}
     const hash=await sha256(pw);
     try{localStorage.setItem(ADMIN_KEY,JSON.stringify({hash:hash,created:new Date().toISOString()}))}catch(err){}
-    setAdminRole("owner");msg.textContent="";renderAdmin();
+    const displacedRole=claimSession("owner");setAdminRole("owner");msg.textContent="";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
   });
   $("adminLoginForm").addEventListener("submit",async e=>{
     e.preventDefault();const msg=$("adminLoginMsg");msg.className="formmsg err";const rec=adminRecord();
@@ -1723,14 +1781,14 @@ function initAdmin(){
       if(!st){msg.textContent="No staff account with that email. Staff accounts are created by the Overall Admin in the Team tab.";return}
       if(!st.active){msg.textContent="This staff account has been deactivated by the Overall Admin.";return}
       if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
-      setAdminRole("staff",st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your jobs-only workspace is open below.";renderAdmin();return;
+      const displacedRole=claimSession("staff",st.email);setAdminRole("staff",st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your jobs-only workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"staff"));return;
     }
     if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
     const hash=await sha256($("adminLoginPw").value);
     if(hash!==rec.hash){msg.textContent="That admin password is not correct. Please check it and try again.";return}
-    setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();
+    const displacedRole=claimSession("owner");setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
   });
-  $("adminLogout").addEventListener("click",()=>{setAdminRole(null);renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
+  $("adminLogout").addEventListener("click",()=>{setAdminRole(null);clearActiveLogin();renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
   $("adminJobForm").addEventListener("submit",e=>{
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
@@ -2596,7 +2654,7 @@ function initNav(){
 
 /* Init */
 (function initTheme(){let t="teal";try{t=localStorage.getItem(THEME_KEY)||"teal"}catch(e){}applyTheme(t);const tsf=$("themeSelectFoot");if(tsf)tsf.addEventListener("change",e=>applyTheme(e.target.value))})();
-prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
+reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&introFullyDone()){runMatching()}
 updateMatchNotification();
 renderEmployerView();
