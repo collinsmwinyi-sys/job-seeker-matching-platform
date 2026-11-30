@@ -671,7 +671,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabInvites">
 <h3 style="margin-top:26px">Employer Invites</h3>
-<p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely.</p>
+<p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely. Employers can also <strong>edit their company and job details</strong> through the same link: before approval an edit updates their submission, and after approval it waits here as a <strong>pending edit</strong> — their approved details keep matching until you approve the edit, and rejecting it leaves the previous details in use.</p>
 <form id="adminInviteForm">
 <label for="aiEmpName">Employer / company name</label>
 <input type="text" id="aiEmpName" required placeholder="e.g. Nairobi retail chain">
@@ -1380,6 +1380,7 @@ function videoQuestions(){
 let vStream=null,vRecorder=null,vChunks=[],vRecStart=0,vTimerInt=null;
 let vPending=null; /* {kind:"video"|"audio",blob,url,duration} awaiting Keep / Re-record */
 let vBlobs={}; /* question index -> {url,kind} for this session's playback */
+let vBlobsKey=null; /* normalized email of the seeker whose recordings sit in vBlobs during this browser session — playback is only ever offered for that candidate */
 let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
 function mediaRecorderOK(){return typeof MediaRecorder!=="undefined"}
 function ttsOK(){try{return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}catch(e){return false}}
@@ -1387,14 +1388,14 @@ function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.can
 function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
-function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={}}
+function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={};vBlobsKey=null}
 function stopVideoStage(){stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
 function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
 function keepVideoAnswer(mode,duration,text){
   if(!introPart1Done())return false;
   const v=ensureVideoState();if(!v)return false;
   if(v.answers.length>=VIDEO_QS.length)return false;
-  v.answers.push({q:v.answers.length,mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||""});
+  v.answers.push({q:v.answers.length,question:videoQuestions()[v.answers.length]||"",mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||""});
   if(v.answers.length>=VIDEO_QS.length){v.done=true;v.completedAt=new Date().toISOString()}
   save();return true;
 }
@@ -1544,7 +1545,7 @@ function showVideoReview(){
   const keep=$("vKeepBtn");if(keep)keep.onclick=()=>{
     stopVideoStream();vMediaKind=null;
     const idx=videoCurrentIndex();
-    if(vPending.url)vBlobs[idx]={url:vPending.url,kind:vPending.kind};
+    if(vPending.url){vBlobs[idx]={url:vPending.url,kind:vPending.kind};vBlobsKey=candidateKey()}
     const kind=vPending.kind,dur=vPending.duration;vPending=null;
     if(keepVideoAnswer(kind,dur,""))afterVideoAnswer();
   };
@@ -1816,6 +1817,8 @@ function initAdmin(){
 const INVITES_KEY="matchwork_invites_v1";
 let INVITES=[];
 let empFlash="";
+let empEditMode=false;
+let empEditNotice="";
 let EMP_KEYMAP={};
 function loadInvites(){try{const v=JSON.parse(localStorage.getItem(INVITES_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
 function saveInvites(list){try{localStorage.setItem(INVITES_KEY,JSON.stringify(list))}catch(e){}}
@@ -1831,6 +1834,50 @@ function candidateDisplayFor(snap){
   const p=snap.profile||{};const a=snap.account||{};const intro=snap.intro||null;const v=intro&&intro.video;const vAns=(v&&v.answers)||[];const vDone=!!(v&&v.done);
   let modeTxt="";if(vAns.length){const modes=vAns.map(x=>x.mode);modeTxt=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"))}
   return{name:p.name||a.name||"Candidate",email:a.email||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:!!(a.verified||(snap.verify&&snap.verify.status==="verified")),cvName:snap.cv?snap.cv.name:"",introSummary:(intro&&intro.summary)||"",videoSummary:vDone?("Video interview completed — "+vAns.length+"/"+VIDEO_QS.length+" answers ("+modeTxt+")"):((intro&&intro.done)?"Video interview not completed yet":"")};
+}
+/* The Part 2 questions a stored seeker actually answered, resolved from their snapshot alone (pure — no session, no mutation). Mirrors videoQuestions(): a stored personalised list wins, then topics/profile-derived questions, then the standard VIDEO_QS. Answers recorded by the current build also carry their question text directly; this resolves it for older and sample records. */
+function videoQuestionsForSnapshot(snap){
+  const intro=(snap&&snap.intro)||null;
+  if(!intro||!intro.done)return VIDEO_QS.slice();
+  if(Array.isArray(intro.videoQuestions)&&intro.videoQuestions.length===VIDEO_QS.length)return intro.videoQuestions.slice();
+  if(!Array.isArray(intro.topics))return VIDEO_QS.slice();
+  const qs=[];
+  intro.topics.forEach(function(t){const q=ciVideoQuestion(t);if(q&&qs.indexOf(q)<0&&qs.length<2)qs.push(q)});
+  if(qs.length<2)splitList(((snap&&snap.profile)||{}).skills||"").forEach(function(s){const q="Your profile/CV highlights "+s+" — on camera, tell us how you've used it, and what it helped you achieve.";if(qs.indexOf(q)<0&&qs.length<2)qs.push(q)});
+  const out=qs.slice();
+  VIDEO_QS.forEach(function(q){if(out.length<VIDEO_QS.length&&out.indexOf(q)<0)out.push(q)});
+  return out;
+}
+/* Per-answer Part 2 detail for a stored seeker: question text, how it was answered, its length, and the typed text for typed answers. Metadata only — recordings themselves never leave the browser session that made them. */
+function videoAnswersForSnapshot(snap){
+  const intro=(snap&&snap.intro)||null;const v=intro&&intro.video;const ans=(v&&v.answers)||[];
+  if(!ans.length)return[];
+  const qs=videoQuestionsForSnapshot(snap);
+  return ans.map((a,i)=>({question:a.question||qs[a.q!=null?a.q:i]||VIDEO_QS[i]||"",mode:a.mode||"",duration:(a.duration!=null?a.duration:null),text:a.text||""}));
+}
+/* The "Video interview answers" block on a RELEASED candidate's card (employer link page; the admin Employer Links view reuses releasedCandidateHTML). Lists every Part 2 answer with its question, mode and duration. A player is rendered ONLY when this browser session actually holds that candidate's recording (vBlobs, keyed to the candidate who recorded here) — never a fake player. Typed answers show their text. Sample candidates carry no recordings anywhere, and say so plainly. */
+function videoAnswersBlockHTML(snap,key){
+  const list=videoAnswersForSnapshot(snap);
+  if(!list.length)return"";
+  let h='<h4 style="margin:14px 0 6px">Video interview answers</h4>';
+  let anyMissing=false;
+  list.forEach((a,i)=>{
+    const blob=(key&&vBlobsKey===key&&vBlobs[i])?vBlobs[i]:null;
+    const modeLabel=a.mode==="video"?"Video":(a.mode==="audio"?"Audio only":(a.mode==="typed"?"Typed":a.mode||"—"));
+    h+='<div class="vans"><p style="margin:0;font-size:17px;font-weight:700;line-height:1.4"><strong>Q'+(i+1)+'.</strong> '+esc(a.question)+'</p>'
+    +'<p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(modeLabel)+'</strong>'+(a.duration!=null?' · '+fmtDur(a.duration):'')+'</p>';
+    if(a.mode==="typed"&&a.text)h+='<p class="sub" style="margin:6px 0 0">“'+esc(a.text)+'”</p>';
+    if(blob){
+      h+=(blob.kind==="video"?'<video controls playsinline src="'+blob.url+'" style="margin-top:8px"></video>':'<audio controls style="width:100%;margin-top:8px" src="'+blob.url+'"></audio>');
+    }else if(a.mode==="video"||a.mode==="audio"){anyMissing=true}
+    h+='</div>';
+  });
+  if(snap&&snap.sample){
+    h+='<p class="sub">Sample candidate — her answers were recorded on the full platform. In this demo, recordings are kept only in the browser where they were made.</p>';
+  }else if(anyMissing){
+    h+='<p class="sub">Demo note: in this standalone version, recordings are kept only in the browser where they were made, so an answer recorded in a different browser cannot be played back here — its question, format and length are shown above.</p>';
+  }
+  return h;
 }
 /* Mirrors the scoring in computeMatches(), but reads a stored seeker snapshot directly (no seeker session needed) so the employer/admin side can count matches for an invite job — the admin and the employer opening their link are never signed in as the candidate. With no snapshot argument it scores the signed-in seeker, as before. Returns -1 when the seeker cannot match yet. */
 function scoreJobForSeeker(j,snap){
@@ -1972,8 +2019,78 @@ function empIntakeHTML(inv){
   +'<p class="sub" style="margin-top:10px">After you submit, this link shows your status. The admin must confirm your details before matching starts, and candidate details are only ever released to you per candidate, after the interview fee is paid and the admin releases them.</p>'
   +'</form>';
 }
+/* ----- Employer edits to their company/job details -----
+   Before admin approval, an edit updates the pending submission in place. After approval, an edit is
+   stored as inv.pendingEdit and the approved inv.job stays live (matching never sees unapproved edits)
+   until the admin approves the edit in Employer Links; rejecting discards it and flags inv.editRejected. */
+const EMP_PATHWAY_LABELS={"":"None",social:"Social Work — Professional Care",volunteer:"Volunteering — Give Your Time",intern:"Internships — Learn & Launch"};
+function empValsOf(inv){return{company:inv.company||(inv.job?inv.job.company:"")||"",contactPerson:inv.contactPerson||"",contactEmail:inv.contactEmail||"",job:inv.job||null}}
+function empPayTextOf(pay){return pay?((pay.label||pay.kind)+" — "+(pay.detail||"")):"None"}
+function empFieldRows(v){
+  const j=(v&&v.job)||{};
+  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"]];
+}
+function empRowsHTML(v){return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0">'+empFieldRows(v).map(r=>'<p class="sub" style="margin:3px 0"><strong>'+esc(r[0])+':</strong> '+esc(r[1])+'</p>').join("")+'</div>'}
+function empValsChanged(a,b){const ra=empFieldRows(a),rb=empFieldRows(b);return ra.some((r,i)=>r[1]!==rb[i][1])}
+function empEditDiff(inv){
+  if(!inv.pendingEdit)return[];
+  const a=empFieldRows(empValsOf(inv)),b=empFieldRows(inv.pendingEdit),out=[];
+  a.forEach((r,i)=>{if(r[1]!==b[i][1])out.push({label:r[0],from:r[1],to:b[i][1]})});
+  return out;
+}
+function empEditFormHTML(inv){
+  const src=inv.pendingEdit||empValsOf(inv);
+  const j=src.job||{};
+  const sel=c=>c?" selected":"";
+  const fieldOpts=EMP_FIELDS.map(f=>'<option'+sel(j.field===f)+'>'+esc(f)+'</option>').join("");
+  return '<form id="empEditForm">'
+  +'<h3 style="margin-top:0">Edit your company and job details</h3>'
+  +(inv.stage==="approved"
+    ?'<p class="sub">Your current approved details stay live and keep matching until the admin approves your edit. When you save, the edit goes to the admin for approval — nothing changes for candidates until then.</p>'
+    :'<p class="sub">Your details have not been confirmed by the admin yet. Saving updates the details the admin will review — they still need the admin\u2019s confirmation before matching starts.</p>')
+  +'<label for="empCompany">Company / organisation name</label><input id="empCompany" required value="'+esc(src.company||"")+'">'
+  +'<label for="empContact">Contact person</label><input id="empContact" required value="'+esc(src.contactPerson||"")+'">'
+  +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(src.contactEmail||"")+'">'
+  +'<h3>Your job</h3>'
+  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" required value="'+esc(j.title||"")+'">'
+  +'<label for="empJobLoc">Location</label><input id="empJobLoc" required value="'+esc(j.location||"")+'">'
+  +'<label for="empWorkMode">Work mode</label><select id="empWorkMode"><option value="onsite"'+sel(jobMode(j)==="onsite")+'>🏢 On-site — at the location above</option><option value="hybrid"'+sel(jobMode(j)==="hybrid")+'>🔀 Hybrid — part at the location, part from home</option><option value="remote"'+sel(jobMode(j)==="remote")+'>🌐 Remote — work from anywhere</option></select>'
+  +'<label for="empJobField">Field / industry</label><select id="empJobField">'+fieldOpts+'</select>'
+  +'<label for="empPathway">Community Impact &amp; Care pathway (if relevant)</label><select id="empPathway"><option value=""'+sel(!j.pathway)+'>None</option><option value="social"'+sel(j.pathway==="social")+'>Social Work — Professional Care</option><option value="volunteer"'+sel(j.pathway==="volunteer")+'>Volunteering — Give Your Time</option><option value="intern"'+sel(j.pathway==="intern")+'>Internships — Learn &amp; Launch</option></select>'
+  +'<label for="empPayKind">Internship pay (if this job is an internship)</label><select id="empPayKind"><option value=""'+sel(!(j.pay&&j.pay.kind))+'>Not an internship / no pay label</option><option value="paid"'+sel(j.pay&&j.pay.kind==="paid")+'>Paid internship</option><option value="unpaid"'+sel(j.pay&&j.pay.kind==="unpaid")+'>Unpaid internship</option></select>'
+  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" value="'+esc(j.pay?j.pay.detail||"":"")+'">'
+  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" required value="'+esc((j.skills||[]).join(", "))+'">'
+  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" value="'+esc((j.roles||[]).join(", "))+'">'
+  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" value="'+esc((j.keywords||[]).join(", "))+'">'
+  +'<div class="btnrow"><button class="btn" type="submit">'+(inv.stage==="approved"?"Save changes — send to admin for approval":"Save changes")+'</button><button type="button" class="btn ghost" data-emp-edit-cancel>Cancel</button></div>'
+  +'</form>';
+}
+/* Reads the edit form into a values object. The job is merged onto the CURRENT approved job so its id,
+   status and sample flag survive — applications, releases and matches stay tied to the same job record. */
+function readEmpEditForm(inv){
+  const payKind=$("empPayKind").value;let pay=null;
+  if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("empPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
+  const base=inv.job||{};
+  const job=Object.assign({},base,{title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),status:base.status||"open"});
+  const pw=$("empPathway").value;if(pw)job.pathway=pw;else delete job.pathway;
+  if(pay)job.pay=pay;else delete job.pay;
+  return{company:job.company,contactPerson:$("empContact").value.trim(),contactEmail:$("empEmail").value.trim()||inv.contactEmail,job:job};
+}
+function upsertEffectiveJob(job){
+  const i=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
+  const copy=JSON.parse(JSON.stringify(job));
+  if(i>=0)EFFECTIVE_JOBS[i]=copy;else EFFECTIVE_JOBS.push(copy);
+  persistJobs();
+}
+/* Applies a set of employer values to the invite AND to the matching job list (same job id). */
+function applyEmpVals(inv,vals){
+  inv.company=vals.company;inv.contactPerson=vals.contactPerson;inv.contactEmail=vals.contactEmail;
+  inv.job=vals.job;
+  upsertEffectiveJob(vals.job);
+}
 function releasedCandidateHTML(inv,m,domId){
-  const c=candidateDisplayFor(findSeekerSnapshot(m.key));
+  const snap=findSeekerSnapshot(m.key);
+  const c=candidateDisplayFor(snap);
   const key=m.key;
   const thread=inv.threads&&inv.threads[key];
   const decision=inv.decisions&&inv.decisions[key];
@@ -1983,6 +2100,7 @@ function releasedCandidateHTML(inv,m,domId){
   +'<p style="margin:4px 0">'+(c.verified?'<span class="badge b-ok">Identity verified</span> ':'<span class="badge b-warn">Verification pending</span> ')+'<span class="badge b-brand">Match '+m.score+'/100</span></p></div></div>'
   +'<p class="sub">Role: '+esc(inv.job.title)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>'
   +'<p class="sub"><strong>Skills:</strong> '+esc(c.skills||"—")+'<br><strong>CV:</strong> '+(c.cvName?esc(c.cvName)+" (on file with the platform)":"No CV on file")+(c.introSummary?'<br><strong>Introduction summary:</strong> '+esc(c.introSummary):"")+(c.videoSummary?'<br><strong>Video interview:</strong> '+esc(c.videoSummary):"")+'</p>';
+  h+=videoAnswersBlockHTML(snap,m.key);
   if(decision==="taking"&&handover){
     h+='<div class="oknote"><strong>Official handover confirmed by the admin.</strong><br>You confirmed you are taking this candidate, and the platform has now released their contact details for the official handover:<br><strong>Contact email: '+esc(c.email)+'</strong></div>';
   }else{
@@ -2028,6 +2146,34 @@ function bindEmployerActions(inv){
     });
     return;
   }
+  const eform=$("empEditForm");
+  if(eform){
+    eform.addEventListener("submit",e=>{
+      e.preventDefault();
+      const vals=readEmpEditForm(inv);
+      empEditMode=false;
+      if(inv.stage==="approved"){
+        if(!empValsChanged(empValsOf(inv),vals)){
+          empEditNotice="You did not change anything, so no edit was sent to the admin.";
+        }else{
+          inv.pendingEdit={company:vals.company,contactPerson:vals.contactPerson,contactEmail:vals.contactEmail,job:vals.job,submittedAt:new Date().toLocaleString()};
+          delete inv.editRejected;
+          empEditNotice="Your edited details were sent to the admin for approval. Your current approved details stay in use until the edit is approved.";
+        }
+      }else{
+        applyEmpVals(inv,vals);inv.submittedDate=new Date().toLocaleString();
+        empEditNotice="Details updated — awaiting admin confirmation.";
+      }
+      syncAndSave(INVITES,inv);renderEmployerView();
+      if(adminAuthed)renderAdminInvites();
+    });
+    const cancel=eform.querySelector("[data-emp-edit-cancel]");
+    if(cancel)cancel.onclick=()=>{empEditMode=false;renderEmployerView()};
+    return;
+  }
+  body.querySelectorAll("[data-emp-edit]").forEach(b=>b.onclick=()=>{empEditMode=true;renderEmployerView()});
+  const disRej=body.querySelector("[data-emp-dismiss-rejected]");
+  if(disRej)disRej.onclick=()=>{delete inv.editRejected;syncAndSave(INVITES,inv);renderEmployerView();if(adminAuthed)renderAdminInvites()};
   body.querySelectorAll("[data-emp-interview]").forEach(b=>b.onclick=()=>{
     const key=EMP_KEYMAP[b.getAttribute("data-emp-interview")];if(!key)return;
     inv.threads=inv.threads||{};
@@ -2078,12 +2224,31 @@ function renderEmployerView(){
     return true;
   }
   let h='<p class="sub">Your job: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
+  if(empEditMode){
+    body.innerHTML=h+empEditFormHTML(inv);
+    bindEmployerActions(inv);
+    return true;
+  }
   if(inv.stage==="submitted"){
+    if(empEditNotice){h+='<div class="oknote"><strong>'+esc(empEditNotice)+'</strong></div>';empEditNotice=""}
     h+='<div class="oknote"><strong>Details received — awaiting admin confirmation.</strong><br>Your company and job details are with the platform admin. Once the admin confirms them, matching starts and this same page will show how many candidates matched your role. No candidate information is shown before admin confirmation, interview-fee payment, and release.</div>';
-    body.innerHTML=h;return true;
+    h+='<p class="sub">Need to change something? You can edit your company and job details on this same link — saving updates the details the admin will review.</p><div class="btnrow"><button type="button" class="btn ghost" data-emp-edit>Edit job details</button></div>';
+    h+='<p class="sub"><strong>Bookmark this link</strong> — once the admin confirms your details, your matches appear here on this same page as matching runs. There is no separate matches page and no login: just come back to this link to check for matches.</p>';
+    body.innerHTML=h;bindEmployerActions(inv);return true;
   }
   const ms=inviteMatches(inv);
   h+='<div class="oknote"><strong>Confirmed by the admin — matching is running for your role.</strong></div>';
+  if(empEditNotice){h+='<div class="oknote"><strong>'+esc(empEditNotice)+'</strong></div>';empEditNotice=""}
+  if(inv.editRejected){
+    h+='<div class="flagbox"><strong>Your last edit was not approved</strong> — your previous details remain in use. You can edit your details again below.<div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost small" data-emp-dismiss-rejected>Dismiss</button></div></div>';
+  }
+  if(inv.pendingEdit){
+    h+='<div class="note"><strong>Your edited details are with the admin for approval</strong> — your current approved details stay in use until the edit is approved, and matching keeps running on the approved details below.</div>';
+    h+='<h4 style="margin:10px 0 4px">Your pending edit (waiting for admin approval)</h4>'+empRowsHTML(inv.pendingEdit);
+  }
+  h+='<div class="btnrow"><button type="button" class="btn ghost" data-emp-edit>'+(inv.pendingEdit?"Edit again — replaces the pending edit":"Edit job details")+'</button></div>';
+  h+='<h3 style="margin:18px 0 6px">Your matches</h3>';
+  h+='<p class="sub"><strong>Bookmark this link</strong> — your matches appear here as matching runs, and a candidate\u2019s details appear here only after the admin marks their interview fee as paid and releases them to you. Come back to this same link any time to check for new matches: there is no separate matches page and no login.</p>';
   h+='<p style="margin:12px 0"><span class="badge b-info">'+ms.length+' candidate'+(ms.length===1?"":"s")+' matched your role</span></p>';
   h+='<p class="sub">Interview fee required per candidate you wish to interview. A candidate\u2019s details appear here only after the admin marks that candidate\u2019s interview fee as paid and releases them to you.</p>';
   if(!ms.length)h+='<p class="sub">No candidates have matched your role yet. This page updates as matching runs.</p>';
@@ -2110,6 +2275,13 @@ function renderAdminInvites(){
     let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
     h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button><button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button></div>';
     if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
+    if(inv.pendingEdit){
+      const diff=empEditDiff(inv);
+      h+='<div style="border-top:1px solid var(--line);padding:8px 0"><p class="sub" style="margin:2px 0"><strong>Employer edit awaiting your approval</strong>'+(inv.pendingEdit.submittedAt?' · Submitted: '+esc(inv.pendingEdit.submittedAt):"")+' — the approved details above stay live and keep matching until you approve this edit.</p>';
+      if(diff.length)diff.forEach(r=>{h+='<p class="sub" style="margin:2px 0">'+esc(r.label)+': <span style="text-decoration:line-through">'+esc(r.from)+'</span> &rarr; <strong>'+esc(r.to)+'</strong></p>'});
+      else h+='<p class="sub" style="margin:2px 0">No field changes detected in this edit.</p>';
+      h+='<div class="btnrow"><button type="button" class="btn small" data-inv-edit-approve="'+inv.token+'">Approve edit</button><button type="button" class="btn ghost small" data-inv-edit-reject="'+inv.token+'">Reject edit</button></div></div>';
+    }
     if(inv.stage==="submitted")h+='<div class="btnrow"><button type="button" class="btn small" data-inv-approve="'+inv.token+'">Approve employer &amp; job — start matching</button></div>';
     if(inv.stage==="approved"){
       const ms=inviteMatches(inv);
@@ -2148,6 +2320,18 @@ function renderAdminInvites(){
     const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-approve"));if(!t)return;
     t.stage="approved";saveInvites(INVITES);renderAdminInvites();
     const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Approved — matching is now running for "+t.employerName+"."}
+  });
+  el.querySelectorAll("[data-inv-edit-approve]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-edit-approve"));if(!t||!t.pendingEdit)return;
+    applyEmpVals(t,t.pendingEdit);delete t.pendingEdit;delete t.editRejected;saveInvites(INVITES);renderAdminInvites();refreshSeekerMatches();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Edit approved — the updated details for "+t.employerName+" are now live and matching has re-run on them."}
+    if(!PHONE_VIEW_ACTIVE&&employerTokenFromHash()===t.token)renderEmployerView();
+  });
+  el.querySelectorAll("[data-inv-edit-reject]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-edit-reject"));if(!t||!t.pendingEdit)return;
+    delete t.pendingEdit;t.editRejected=new Date().toLocaleString();saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Edit rejected for "+t.employerName+" — their previous approved details remain in use."}
+    if(!PHONE_VIEW_ACTIVE&&employerTokenFromHash()===t.token)renderEmployerView();
   });
   const pair=(attr,fn)=>{el.querySelectorAll("["+attr+"]").forEach(b=>b.onclick=()=>{const parts=b.getAttribute(attr).split("|");const t=INVITES.find(i=>i.token===parts[0]);if(!t)return;fn(t,parts[1]);saveInvites(INVITES);renderAdminInvites()})};
   pair("data-inv-fee",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};t.releases[key].feePaid=true;t.releases[key].feeDate=new Date().toLocaleString();autoRecordInterviewFee(t,key)});
@@ -2275,7 +2459,7 @@ function sampleImage(label,bg,fg){
   return "data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(svg)));
 }
 function daysAgoISO(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
-function sampleVideoAnswers(mode){const durs=[62,48,55,41];return VIDEO_QS.map(function(q,i){return{q:i,mode:mode,duration:mode==="typed"?null:durs[i],at:new Date(Date.now()-(6-i)*86400000).toISOString(),text:mode==="typed"?"Sample typed answer (fallback).":""}})}
+function sampleVideoAnswers(mode){const durs=[62,48,55,41];return VIDEO_QS.map(function(q,i){return{q:i,question:q,mode:mode,duration:mode==="typed"?null:durs[i],at:new Date(Date.now()-(6-i)*86400000).toISOString(),text:mode==="typed"?"Sample typed answer (fallback).":""}})}
 function sampleIntro(name,roles,skills,score){
   return{answers:["I am "+name+", and I am looking for "+roles+".","I have solid experience behind me, and I am proud of the results I delivered for my team and my customers.","My strongest skills are "+skills+", and I use them every day at work.","I do my best work in a supportive team with a clear and fair manager.","My goal for my next job is to grow and take on more responsibility, and employers should know I am reliable and ready to start."],score:score,summary:"Introduction summary: "+name+" is looking for "+roles+". Key skills mentioned: "+skills+". Their answers were detailed and specific, showing clear experience and goals.",done:true,video:{done:true,completedAt:new Date(Date.now()-6*86400000).toISOString(),answers:sampleVideoAnswers("video")}};
 }
