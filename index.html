@@ -152,7 +152,7 @@ body.logged-in .pub-link{display:none}
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
 <div><span class="n">3</span><span><strong>Verify</strong> — scan a QR code and finish on your phone: a live selfie, then your ID front &amp; back.</span></div>
-<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (5 written questions, then a video interview).</span></div>
+<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (a conversational chat interview that follows up on your answers, then a video interview).</span></div>
 <div><span class="n">5</span><span><strong>Home</strong> — matching runs automatically; your Home screen shows your matches, applications and outcomes.</span></div>
 </div>
 </div>
@@ -405,7 +405,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <section class="card" id="intro">
 <h2>Introduction AI Interview — Part 1 of 2</h2>
-<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> answer 5 short questions, one by one, in the chat below. <strong>Part 2</strong> (next card down) is a short <strong>video interview</strong>. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
+<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> have a short conversation in the chat below — the interviewer asks you a question, then follows up on what you say, and on your profile and CV, just like a real interview. <strong>Part 2</strong> (next card down) is a short <strong>video interview</strong>. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
 <div class="chat" id="introChat"></div>
 <label for="introInput">Your answer</label>
 <textarea id="introInput" placeholder="Type your answer here…"></textarea>
@@ -912,7 +912,8 @@ function initVerification(){
 
 /* ---------- Introduction interview ---------- */
 let introIdx=-1,introAnswers=[];
-/* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the 5 chat questions) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
+let introQsAsked=[],introCovered=[],introFollowUps=0,introProbes=0,introProbedLast=false,introGenericsUsed=0,introGoalsSeen=false,introStage="idle",introCvQueue=[];
+/* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the conversational chat interview) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
 function introPart1Done(){return !!(state.intro&&state.intro.done)}
 function videoPart(){return (state.intro&&state.intro.video)||null}
 function videoDone(){const v=videoPart();return !!(v&&v.done)}
@@ -922,14 +923,238 @@ function ensureVideoState(){if(!state.intro)return null;if(!state.intro.video)st
 function videoModeSummary(){const a=videoAnswers();if(!a.length)return"";const modes=a.map(x=>x.mode);if(modes.every(m=>m==="video"))return"video";if(modes.every(m=>m==="audio"))return"audio";if(modes.every(m=>m==="typed"))return"typed";return"mixed"}
 function videoStatusText(){const n=videoAnswers().length;if(videoDone())return"Video: "+n+"/"+VIDEO_QS.length+" ("+videoModeSummary()+")";if(n)return"Video: "+n+"/"+VIDEO_QS.length+" so far";return"Video: 0/"+VIDEO_QS.length}
 function introStatusText(intro){if(!intro||!intro.done)return"Part 1 not done · Video: 0/"+VIDEO_QS.length;const v=intro.video;const n=(v&&v.answers)?v.answers.length:0;if(v&&v.done){const modes=v.answers.map(x=>x.mode);const ms=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"));return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" ("+ms+")"}return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" — not finished"}
-function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
-function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you \u2014 your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you \u2014 Part 1 is complete. Part 2, the video interview, is in the next card down \u2014 matching starts once both parts are done.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press \u201cStart introduction interview\u201d and I'll ask you 5 short questions, one at a time. After that, Part 2 is a short video interview.","ai")}}
-function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete \u2014 Part 1 score: '+state.intro.score+'/100 \u00b7 '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time \u2014 your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete \u2014 score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, is in the next card down. Matching starts once both parts are done.</div>'}$("introSend").disabled=true}
-function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue \u2014 the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview \u2014 including the video part, which unlocks again once Part 1 is redone \u2014 and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderVideo();renderProgress();updateMatchNotification()}
-$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue \u2014 the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first \u2014 complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+function introScore(ans,topics){
+  const text=norm(ans.join(" "));const p=state.profile||{};let s=35;
+  s+=Math.min(25,Math.floor(text.length/28));
+  splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});
+  ["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});
+  if(topics&&topics.length)s+=Math.min(10,topics.length*2); /* specificity: distinct topics explored in conversation */
+  const avg=ans.length?text.split(" ").filter(Boolean).length/ans.length:0;s+=Math.min(6,Math.floor(avg/12)); /* detail per answer */
+  return Math.max(20,Math.min(98,s));
+}
+/* ---------- Conversational follow-up engine (Part 1) ----------
+   Honesty note: this standalone demo has no AI backend and calls no AI model.
+   The interviewer below is a local adaptive engine: it scans the seeker's own
+   answers — and their profile/CV details (skills, roles, experience text) —
+   for topics and specific mentions, acknowledges something concrete from what
+   was just said, and builds the next question from the conversation so far.
+   Only the opening question is fixed; every follow-up depends on the answers
+   given, so two seekers (or two retakes with different answers) get different
+   interviews. */
+const CI_OPENING="Hi! I'm your introduction interviewer. This is a conversation, not a test — I'll follow up on what you tell me, and on your profile and CV, as we go. Let's start: who are you, and what kind of work are you looking for?";
+const CI_TOPICS=[
+{id:"cash",label:"cash handling",keys:["cash handling","cashier","till","cash","m-pesa","mpesa","point of sale","payments","payment"],qs:[
+ function(m){return "You mentioned "+m+" — tell me about a time you handled a difficult transaction, or spotted a mistake with money. What did you do?"},
+ function(m){return "With "+m+", accuracy really matters. When it's busy, how do you make sure the money and the records are right? Give me an example."}]},
+{id:"leadership",label:"leading a team",keys:["team leadership","led a team","lead a team","leading a team","team of","supervisor","supervised","managed a team","managed staff","in charge of","leadership"],qs:[
+ function(m){return "You mentioned "+m+". How big was the team, and what was the hardest part of leading them?"},
+ function(m){return "Leading people comes through in what you said about "+m+". Tell me about a challenge you handled with your team — how did you sort it out?"}]},
+{id:"customers",label:"customer service",keys:["customer service","customers","customer","clients","client","guests","guest","complaints","complaint","front desk"],qs:[
+ function(m){return "You talked about "+m+". Tell me about a difficult customer or client — how did you handle it, and how did it end?"},
+ function(m){return "Working with "+m+" takes patience. Can you give me an example of a time you turned an unhappy customer around?"}]},
+{id:"sales",label:"sales",keys:["sales targets","selling","sales","sold","upselling","upsell","targets","target","revenue","quota"],qs:[
+ function(m){return "You mentioned "+m+". Tell me about a time you hit — or nearly missed — a target. What made the difference?"},
+ function(m){return "On "+m+": what do you do in a slow week to keep the numbers moving?"}]},
+{id:"care",label:"care and support work",keys:["patient care","patients","patient","elderly","children","support work","community","vulnerable","nursing","care","caring","health"],qs:[
+ function(m){return "You spoke about "+m+". Tell me about a person, or a situation, where your support really made a difference."},
+ function(m){return "In "+m+", trust matters. How do you build trust with the people you support?"}]},
+{id:"driving",label:"driving and logistics",keys:["driving","driver","deliveries","delivery","logistics","routes","route","vehicle","forklift","dispatch"],qs:[
+ function(m){return "You mentioned "+m+". How do you handle a tight schedule, or a problem on the road? Give me an example."},
+ function(m){return "With "+m+", what do you do to keep things safe and on time when the day doesn't go to plan?"}]},
+{id:"operations",label:"operations and stock",keys:["stock control","inventory","warehouse","operations","cleaning","security","maintenance","merchandising","stock","safety"],qs:[
+ function(m){return "You mentioned "+m+". Tell me about a time something went wrong — a stock problem, a rush, a breakdown — and how you sorted it."},
+ function(m){return "On "+m+": what does a well-run day look like for you, and how do you keep it that way?"}]},
+{id:"data",label:"data and records",keys:["data analysis","data entry","analysis","reports","reporting","records","research","statistics","spreadsheets","data"],qs:[
+ function(m){return "You mentioned "+m+". Give me an example of something you found in the data or the records that fixed a problem, or changed a decision."},
+ function(m){return "With "+m+", how do you make sure your work is accurate? Tell me about a time your care with detail paid off."}]},
+{id:"teaching",label:"teaching and mentoring",keys:["teaching","teacher","mentoring","mentor","training","trained","coaching","students","tutoring","tutor"],qs:[
+ function(m){return "You mentioned "+m+". Tell me about someone you taught, or helped to improve — how did you go about it?"},
+ function(m){return "On "+m+": how do you explain something difficult to someone who is struggling with it?"}]},
+{id:"design",label:"design and content",keys:["social media","design","content","writing","photography","marketing","campaigns","branding"],qs:[
+ function(m){return "You mentioned "+m+". Tell me about a piece of work you're proud of — what was it, and how did people respond?"},
+ function(m){return "On "+m+": walk me through how you take a piece of work from the first idea to the finished thing."}]},
+{id:"challenge",label:"handling challenges",keys:["challenge","difficult","problem","mistake","pressure","deadline","went wrong"],qs:[
+ function(m){return "You mentioned "+m+". Walk me through it — what happened first, and what did you do?"},
+ function(m){return "That situation — "+m+" — sounds testing. What did you learn from it that you still use today?"}]},
+{id:"achievement",label:"achievements",keys:["proud","achieved","achievement","promoted","promotion","award","increased","improved","success"],qs:[
+ function(m){return "You mentioned "+m+" — that sounds like a real result. How did you achieve it, and what part did you personally play?"},
+ function(m){return "On "+m+": what would your manager say was your biggest contribution?"}]}
+];
+const CI_TOOLS=["excel","python","javascript","typescript","react","sql","quickbooks","tally","photoshop","illustrator","figma","autocad","canva","powerpoint","microsoft word","google sheets","pos system","sage","sap"];
+const CI_GENERIC=[
+ "Tell me about a piece of work you're most proud of so far — what happened, and what was your part in it?",
+ "What's the hardest part of the kind of work you're looking for, and how do you handle it?",
+ "How would a manager, or a colleague, describe working with you?",
+ "Tell me about a busy or difficult day in your past work — how did you get through it?"
+];
+function ciPick(arr,n){return arr[Math.abs(n||0)%arr.length]}
+function ciCap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+function ciScan(text){
+  const t=" "+norm(text||"")+" ";const found=[];
+  CI_TOPICS.forEach(function(tp){let best=null;tp.keys.forEach(function(k){if(t.indexOf(k)>=0&&(!best||k.length>best.length))best=k});if(best)found.push({id:tp.id,label:tp.label,mention:best})});
+  CI_TOOLS.forEach(function(tool){if(t.indexOf(tool)>=0)found.push({id:"tools",label:tool,mention:tool,tool:tool})});
+  return found;
+}
+function ciCoveredHas(id){return introCovered.some(function(c){return c.id===id})}
+function ciTopicQuestion(f){
+  if(f.id==="tools"){const T=ciCap(f.mention);return ciPick([
+    "You mentioned "+T+" — what have you used it for at work, and what did it help you achieve?",
+    "How have you used "+T+" in a real job? Tell me about the most useful thing you did with it."
+  ],introAnswers.length)}
+  for(let i=0;i<CI_TOPICS.length;i++){if(CI_TOPICS[i].id===f.id)return ciPick(CI_TOPICS[i].qs,introAnswers.length+f.mention.length)(f.mention)}
+  return null;
+}
+function ciAck(answer,n){
+  const yrs=String(answer||"").match(/(\d+)\s*(?:years?|yrs)/i);
+  if(yrs)return yrs[1]+" years of experience is a strong base to build on.";
+  const team=String(answer||"").match(/team of\s*(\d+)/i);
+  if(team)return "Leading a team of "+team[1]+" is real responsibility.";
+  const found=ciScan(answer);
+  if(found.length)return ciPick([
+    "Thanks — the detail on "+found[0].mention+" is exactly what employers look for.",
+    "Good, that gives me a clear picture of your "+found[0].label+".",
+    "I appreciate the specifics — "+found[0].mention+" tells me a lot."
+  ],n);
+  if(/(proud|achieved|promoted|award|increased|improved)/.test(norm(answer||"")))return "That sounds like a genuine achievement.";
+  return ciPick(["Thanks, that's helpful.","Good — that gives me a clearer picture.","Thanks for the detail."],n);
+}
+/* Seed the follow-up pool from the seeker's profile/CV details (in this standalone
+   the CV file itself is stored by name only, so the profile fields — experience,
+   skills, roles — are the CV-content source). Role/duration items come first,
+   then skill items, so profile/CV exchanges happen even if chat answers are brief. */
+function ciSeedCvQueue(){
+  const p=state.profile||{};const items=[];const seen=[];
+  const add=function(text,cover){if(text&&seen.indexOf(text)<0){seen.push(text);items.push({text:text,cover:cover||null})}};
+  const exp=(p.experience||"").trim();
+  const roles=splitList(p.roles||"");const role=roles.length?roles[0]:null;
+  const dur=exp.match(/(\d+\s*(?:years?|yrs|months?))/i);
+  if(exp){
+    if(dur&&role)add("Your profile mentions "+dur[1]+" as a "+role+" — what did a typical week look like in that role?",null);
+    else if(dur)add("Your profile mentions "+dur[1]+" of experience — what did a typical week look like in that work?",null);
+    else if(role)add("Your profile lists experience as a "+role+" — what did a typical week look like in that role?",null);
+    else add("Your profile describes your experience so far — could you walk me through a typical week in that work?",null);
+  }
+  const found=ciScan((p.skills||"")+" "+exp);
+  found.slice(0,3).forEach(function(f){
+    let q;
+    if(f.id==="tools")q="You listed "+ciCap(f.mention)+" in your profile/CV — what have you used it for, and what did it help you achieve?";
+    else if(f.id==="operations")q="You listed "+f.mention+" in your profile/CV — how did you keep track of things, and what did you do when something went wrong?";
+    else q="You listed "+f.mention+" in your profile/CV — how have you used it in your work? Can you give me a real example?";
+    add(q,{id:f.id,label:f.label,mention:f.mention});
+  });
+  splitList(p.skills||"").slice(0,4).forEach(function(s){
+    const sl=norm(s);
+    if(!found.some(function(f){return sl.indexOf(f.mention)>=0||f.mention.indexOf(sl)>=0}))add("You listed "+s+" in your profile/CV — how have you used it in your work, and what was the result?",null);
+  });
+  return items;
+}
+function ciNoteAnswer(text){
+  if(/(goal|looking for|i want|hope|grow|next job|available|notice|weekend|ready to start|start immediately)/.test(norm(text||"")))introGoalsSeen=true;
+}
+function ciPlanNext(lastAnswer){
+  const recent=ciScan(lastAnswer).filter(function(f){return !ciCoveredHas(f.id)});
+  const earlier=ciScan(introAnswers.join(" ")).filter(function(f){return !ciCoveredHas(f.id)&&!recent.some(function(r){return r.id===f.id})});
+  const fromFound=function(f){const q=ciTopicQuestion(f);return q?{q:q,cover:{id:f.id,label:f.label,mention:f.mention}}:null};
+  const fromCv=function(){const it=introCvQueue.shift();return it?{q:it.text,cover:it.cover}:null};
+  if(introFollowUps===1){const c=fromCv();if(c)return c} /* 2nd follow-up: a profile/CV item */
+  if(introFollowUps===3){const c=fromCv();if(c)return c} /* 4th follow-up: another profile/CV item if one remains */
+  if(recent.length){const r=fromFound(recent[0]);if(r)return r}
+  if(earlier.length){const r=fromFound(earlier[0]);if(r)return r}
+  const c2=fromCv();if(c2)return c2;
+  if(introGenericsUsed<2&&introGenericsUsed<CI_GENERIC.length){const q=CI_GENERIC[introGenericsUsed];introGenericsUsed++;return{q:q,cover:null}}
+  return null;
+}
+function askIntro(q){introQsAsked.push(q);addMsg($("introChat"),q,"ai")}
+function startIntroConversation(firstNote){
+  introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="opening";introCvQueue=ciSeedCvQueue();
+  const chat=$("introChat");chat.innerHTML="";$("introResult").innerHTML="";
+  if(firstNote)addMsg(chat,firstNote,"ai");
+  askIntro(CI_OPENING);
+  $("introSend").disabled=false;$("introInput").value="";$("introInput").focus();renderProgress();
+}
+function finishIntro(){
+  const score=introScore(introAnswers,introCovered);
+  const p=state.profile||{};
+  const labels=[];introCovered.forEach(function(c){if(c.label&&labels.indexOf(c.label)<0)labels.push(c.label)});
+  const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+"."+(labels.length?(" In conversation they spoke about: "+labels.join(", ")+"."):"")+" Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";
+  state.intro={answers:introAnswers.slice(),questions:introQsAsked.slice(),topics:introCovered.slice(),score:score,summary:summary,done:true,video:null};
+  introStage="done";save();
+  addMsg($("introChat"),"Thank you — that's Part 1 complete. We covered "+introAnswers.length+" questions together, following on from your answers. Now Part 2: the Video AI Interview, in the next card down — some of its questions pick up on what you told me here. Matching starts once both parts are done.","ai");
+  showIntroResult();renderVideo();renderProgress();
+  const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}
+}
+function renderIntro(){
+  const chat=$("introChat");if(!chat)return;chat.innerHTML="";
+  if(state.intro&&state.intro.answers){
+    const qs=(state.intro.questions&&state.intro.questions.length)?state.intro.questions:INTRO_QS;
+    state.intro.answers.forEach(function(a,i){if(qs[i])addMsg(chat,qs[i],"ai");addMsg(chat,a,"me")});
+    if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, is in the next card down — matching starts once both parts are done.","ai");showIntroResult()}
+    else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai");
+    return;
+  }
+  if(introQsAsked.length&&introStage!=="idle"&&introStage!=="done"){
+    introQsAsked.forEach(function(q,i){addMsg(chat,q,"ai");if(i<introAnswers.length)addMsg(chat,introAnswers[i],"me")});
+    addMsg(chat,"Your introduction interview is in progress — type your answer below to continue the conversation.","ai");
+    $("introSend").disabled=false;return;
+  }
+  addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and we'll have a short conversation — I'll ask you questions and follow up on your answers, and on your profile and CV, as we go. After that, Part 2 is a short video interview.","ai");
+}
+function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, is in the next card down. Matching starts once both parts are done.</div>'}$("introSend").disabled=true}
+function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
+$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}startIntroConversation()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
-$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
-$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief \u2014 adding more detail about experience and results would strengthen future matches")+".";;state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true,video:null};save();addMsg($("introChat"),"Thank you \u2014 that's Part 1 complete. Now Part 2: the Video AI Interview, in the next card down. Matching starts once both parts are done.","ai");showIntroResult();renderVideo();renderProgress();const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}}};
+$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
+$("introSend").onclick=()=>{
+  const val=$("introInput").value.trim();if(!val||!introQsAsked.length||introStage==="idle"||introStage==="done")return;
+  if(state.intro&&state.intro.done)return;
+  introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";
+  ciNoteAnswer(val);
+  if(introStage==="closing"){finishIntro();return}
+  const wc=val.split(/\s+/).filter(Boolean).length;
+  if(wc<6&&introProbes<2&&!introProbedLast&&(introStage==="opening"||introStage==="followup")){
+    introProbes++;introProbedLast=true;
+    const f=ciScan(val)[0];
+    askIntro("Could you tell me a bit more about that? "+(f?("For example — what did you actually do with "+f.mention+", day to day?"):"What happened, and what was your part in it?"));
+    $("introInput").focus();renderProgress();return;
+  }
+  introProbedLast=false;
+  if(introStage!=="goals"&&introFollowUps<4){
+    const nx=ciPlanNext(val);
+    if(nx){introFollowUps++;if(nx.cover)introCovered.push(nx.cover);introStage="followup";askIntro(ciAck(val,introAnswers.length)+" "+nx.q);$("introInput").focus();renderProgress();return}
+  }
+  if(introStage!=="goals"&&!introGoalsSeen){
+    introStage="goals";
+    askIntro(ciAck(val,introAnswers.length)+" Two practical things before we finish: what are your goals for your next job — and if you were matched, when could you start?");
+    $("introInput").focus();renderProgress();return;
+  }
+  introStage="closing";
+  askIntro(ciAck(val,introAnswers.length)+" Last one from me: is there anything else you'd like employers to know about you?");
+  $("introInput").focus();renderProgress();
+};
+/* Part 2 personalisation: build the video questions from Part 1's conversation.
+   At least two pick up topics the seeker actually raised (or, failing that, items
+   from their profile/CV); the rest fall back to the standard VIDEO_QS. Legacy and
+   sample interviews (no stored topics) keep the standard set untouched. The list
+   is generated once and stored on state.intro.videoQuestions so the questions an
+   answer was recorded against never change underneath it. */
+function ciVideoQuestion(t){
+  if(!t)return null;const m=t.mention||t.label;if(!m)return null;
+  if(t.id==="tools")return "In your introduction you mentioned "+m+" — on camera, tell us what you've used it for, and what it helped you do.";
+  return "In your introduction you mentioned "+m+" — on camera, tell us more about that, with a real example.";
+}
+function videoQuestions(){
+  const intro=state.intro;
+  if(!intro||!intro.done)return VIDEO_QS.slice();
+  if(Array.isArray(intro.videoQuestions)&&intro.videoQuestions.length===VIDEO_QS.length)return intro.videoQuestions;
+  if(!Array.isArray(intro.topics))return VIDEO_QS.slice();
+  const qs=[];
+  intro.topics.forEach(function(t){const q=ciVideoQuestion(t);if(q&&qs.indexOf(q)<0&&qs.length<2)qs.push(q)});
+  if(qs.length<2)splitList((state.profile||{}).skills||"").forEach(function(s){const q="Your profile/CV highlights "+s+" — on camera, tell us how you've used it, and what it helped you achieve.";if(qs.indexOf(q)<0&&qs.length<2)qs.push(q)});
+  const out=qs.slice();
+  VIDEO_QS.forEach(function(q){if(out.length<VIDEO_QS.length&&out.indexOf(q)<0)out.push(q)});
+  intro.videoQuestions=out;save();
+  return out;
+}
 
 /* ---------- Introduction interview, Part 2: Video AI interview ---------- */
 /* Recordings live only in this browser session (in-memory blobs + object URLs). Only per-answer metadata (question, mode, duration, timestamp, typed text) is stored with the seeker's record — video files are never put into localStorage. */
@@ -939,7 +1164,7 @@ let vBlobs={}; /* question index -> {url,kind} for this session's playback */
 let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
 function mediaRecorderOK(){return typeof MediaRecorder!=="undefined"}
 function ttsOK(){try{return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}catch(e){return false}}
-function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(VIDEO_QS[videoCurrentIndex()]);u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
+function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(videoQuestions()[videoCurrentIndex()]);u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
 function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
@@ -962,7 +1187,7 @@ function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — t
 function renderVideo(){
   const body=$("videoBody");if(!body)return;
   if(!introPart1Done()){
-    body.innerHTML='<div class="note"><strong>🔒 Part 2 is locked.</strong> Finish Part 1 first — the 5 introduction questions in the card above. The video interview unlocks as soon as Part 1 is done.</div>';
+    body.innerHTML='<div class="note"><strong>🔒 Part 2 is locked.</strong> Finish Part 1 first — the introduction conversation in the card above. The video interview unlocks as soon as Part 1 is done.</div>';
     return;
   }
   if(videoDone()){renderVideoSummary(body);return}
@@ -977,11 +1202,11 @@ function renderVideo(){
 function buildVideoStage(speak){
   const body=$("videoBody");if(!body)return;
   const idx=videoCurrentIndex();
-  if(idx>=VIDEO_QS.length){renderVideo();return}
+  if(idx>=videoQuestions().length){renderVideo();return}
   vStageFor=idx;vPending=null;
   const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
-  body.innerHTML='<p class="vprog" id="vProg">Question '+(idx+1)+' of '+VIDEO_QS.length+'</p>'
-  +'<p class="vidq">'+esc(VIDEO_QS[idx])+'</p>'
+  body.innerHTML='<p class="vprog" id="vProg">Question '+(idx+1)+' of '+videoQuestions().length+'</p>'
+  +'<p class="vidq">'+esc(videoQuestions()[idx])+'</p>'
   +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div>'
   +'<div id="vCamArea"><div class="frame"><video id="vPreview" autoplay muted playsinline></video><div class="guide"></div></div><p class="sub" id="vCamMsg" style="margin-top:8px">Starting your camera…</p></div>'
   +'<div id="vAudioNote" class="note hidden" style="margin-bottom:10px">Audio-only mode: your camera is not being used — this answer will be recorded as sound only.</div>'
@@ -1076,7 +1301,7 @@ function renderVideoSummary(body){
   const a=videoAnswers();
   let h='<div class="oknote"><strong>Video interview complete ✓</strong> You answered all '+VIDEO_QS.length+' video questions ('+esc(videoModeSummary())+'). Together with Part 1 (score '+state.intro.score+'/100), your Introduction Interview is complete and your matching can run.</div><div style="margin-top:12px">';
   a.forEach((ans,i)=>{
-    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+esc(VIDEO_QS[ans.q!=null?ans.q:i])+'</p><p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+(ans.at?' · '+esc(new Date(ans.at).toLocaleString()):'')+'</p>';
+    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+esc(videoQuestions()[ans.q!=null?ans.q:i])+'</p><p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+(ans.at?' · '+esc(new Date(ans.at).toLocaleString()):'')+'</p>';
     if(ans.mode==="typed"&&ans.text)h+='<p class="sub" style="margin:6px 0 0">“'+esc(ans.text)+'”</p>';
     if(vBlobs[i])h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vplay="'+i+'">▶ Play my answer</button></div><div id="vPlaySlot'+i+'" style="margin-top:8px"></div>';
     h+='</div>';
@@ -1107,20 +1332,35 @@ function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p
 function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!introFullyDone())return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
 function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
 $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
-function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the 5 introduction questions. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
-let currentJob=null,jobIdx=-1,jobAnswers=[];
+let currentJob=null,jobIdx=-1,jobAnswers=[],jobQsList=[],jobFollowUpDone=false;
 function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
-$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask you a few questions about this role, and I'll follow up on your answers as we go.","ai");addMsg($("jobChat"),jobQsList[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
+$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";
+  if(jobIdx===0&&!jobFollowUpDone){
+    /* Conversational touch: one adaptive follow-up grown from the seeker's first
+       answer — ideally a skill this role values that they actually mentioned. */
+    jobFollowUpDone=true;
+    const found=ciScan(val);
+    const rel=found.find(f=>currentJob.skills.some(s=>{const ns=norm(s);return ns.indexOf(f.mention)>=0||f.mention.indexOf(ns)>=0}))||found[0];
+    let fq;
+    if(rel)fq="You mentioned "+rel.mention+" — that's central to this role. Can you give me a specific example of using it, and what the result was?";
+    else fq="Before we move on — this role leans heavily on "+currentJob.skills[0]+". Tell me about your experience with "+currentJob.skills[0]+", with an example if you can.";
+    jobQsList.splice(1,0,fq);jobIdx++;
+    addMsg($("jobChat"),ciAck(val,1)+" "+jobQsList[jobIdx],"ai");$("jobInput").focus();return;
+  }
+  jobIdx++;
+  if(jobIdx<jobQsList.length){addMsg($("jobChat"),(jobIdx>=2?ciAck(val,jobIdx)+" ":"")+jobQsList[jobIdx],"ai");$("jobInput").focus()}
+  else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),questions:jobQsList.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (5 questions) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on the Step 4 page.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on the Step 4 page.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -1985,7 +2225,7 @@ function renderHomeMatches(){
   const el=$("homeMatches");if(!el)return;
   if(!isVerified()){el.innerHTML='<p class="sub">Locked — verify your identity first (Step 3).</p>';return}
   if(!step4Complete()){
-    const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":(!introPart1Done()?"Part 1 of your Introduction Interview (the 5 questions)":"Part 2 of your Introduction Interview — the video interview"));
+    const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":(!introPart1Done()?"Part 1 of your Introduction Interview (the conversation)":"Part 2 of your Introduction Interview — the video interview"));
     el.innerHTML='<p class="sub">Locked — matching starts once Step 4 is complete. Still missing: <strong>'+missing+'</strong>. <a href="#" id="hmGo">Finish Step 4 →</a></p>';
     const a=$("hmGo");if(a)a.onclick=e=>{e.preventDefault();showAppScreen("profile")};
     return;
