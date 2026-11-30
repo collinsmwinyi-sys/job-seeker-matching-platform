@@ -51,38 +51,123 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 .admintabpane{margin-top:4px}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+/* --- Screen system (one journey screen at a time) --- */
+.stepbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.stepbar .si{flex:1;min-width:104px;text-align:center;padding:8px 6px;border-radius:999px;background:var(--pillbg);color:var(--muted);font-size:12.5px;font-weight:700}
+.stepbar .si.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.stepbar .si.done{background:var(--okbg);color:var(--ok)}
+.centerwrap{max-width:640px;margin:0 auto}
+body.logged-in .pub-link{display:none}
+/* --- Welcome split screen --- */
+.welcome{display:grid;grid-template-columns:1.02fr .98fr;border-radius:20px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--cardshadow);margin-bottom:20px;background:var(--card)}
+.wel-left{padding:38px 34px}
+.wel-left h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(30px,4.4vw,44px);margin:14px 0 8px;letter-spacing:-.01em;line-height:1.12}
+.wel-tag{color:var(--muted);font-size:16.5px;line-height:1.55;margin:0 0 22px}
+.wel-btns{display:flex;gap:12px;flex-wrap:wrap}
+.wel-btns .btn{border-radius:999px;padding:13px 30px;font-size:15.5px}
+.btn.darkbtn{background:var(--ink);color:var(--card)}
+.btn.darkbtn:hover{background:var(--ink);filter:brightness(1.2)}
+.termsline{color:var(--muted);font-size:12px;margin-top:14px;line-height:1.5}
+.howline{display:grid;gap:7px;margin-top:8px}
+.howline>div{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.howline .n{width:21px;height:21px;flex:0 0 21px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:12px}
+.wel-right{position:relative;background:linear-gradient(150deg,var(--hero1),var(--branddark) 60%,var(--brand));min-height:440px;overflow:hidden}
+.wel-logo-mark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;z-index:2}
+.wel-logo-mark .mk{width:74px;height:74px;margin:0 auto 8px;border-radius:22px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:34px;font-weight:800}
+.floatcard{position:absolute;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:13px;padding:9px 14px;font-weight:600;font-size:13.5px;box-shadow:0 10px 24px rgba(0,0,0,.18);white-space:nowrap;z-index:1}
+/* --- Logged-in app shell (sidebar dashboard) --- */
+.shell{display:grid;grid-template-columns:248px 1fr;gap:20px;align-items:start}
+.sidebar{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--cardshadow);padding:16px 12px;position:sticky;top:86px}
+.snav{display:grid;gap:4px;margin-top:14px}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14.5px;color:var(--ink);cursor:pointer;font:inherit}
+.snav button:hover{background:var(--soft)}
+.snav button.on{background:var(--soft);color:var(--brand)}
+.snav .ic{width:20px;text-align:center;flex:0 0 20px}
+.sidefoot{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;position:relative}
+.userchip{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:8px;border-radius:12px;cursor:pointer;color:var(--ink);text-align:left;font:inherit}
+.userchip:hover{background:var(--soft)}
+.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.usermenu{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(16,24,40,.18);padding:10px;z-index:30}
+.usermenu .mi{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;padding:9px 10px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.usermenu .mi:hover{background:var(--soft)}
+.usermenu label{margin:2px 0 5px;font-size:12.5px;color:var(--muted)}
+.usermenu select{padding:8px 10px;border-radius:9px}
+/* --- Home dashboard --- */
+.homegrid{display:grid;grid-template-columns:1fr 302px;gap:20px;align-items:start}
+.needcard{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:var(--card)}
+.railcard{background:linear-gradient(160deg,var(--hero1),#10142a);color:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--cardshadow)}
+.railcard .sub{color:rgba(255,255,255,.78)}
+.railcard .btn{background:#fff;color:var(--hero1)}
+.appRow{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;cursor:pointer;background:var(--card)}
+.appRow:hover{border-color:var(--brand)}
+.appRow .det{display:none;margin-top:10px}
+.appRow.open .det{display:block}
+/* --- Profile page --- */
+.profgrid{display:grid;grid-template-columns:296px 1fr;gap:20px;align-items:start}
+.pcard{overflow:hidden;padding:0}
+.pcover{height:74px;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.pcard-in{padding:0 20px 18px;margin-top:-30px}
+.pavatar{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:800;font-size:21px;border:3px solid var(--card)}
+.seals{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.seal{width:86px;text-align:center}
+.seal .circ{width:54px;height:54px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:21px;background:var(--soft);color:var(--brand);border:2px solid var(--brand)}
+.seal.off{opacity:.5}
+.seal.off .circ{background:var(--pillbg);color:var(--muted);border-color:var(--line);filter:grayscale(1)}
+.seal small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+.seal b{display:block;font-size:12.5px}
+.ptabs{display:flex;gap:8px;margin-bottom:14px}
+.ptabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;font:inherit}
+.ptabs button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+@media(max-width:920px){.shell{grid-template-columns:1fr}.sidebar{position:static}.snav{display:flex;overflow-x:auto;padding-bottom:4px}.snav button{white-space:nowrap;width:auto}.homegrid,.profgrid,.welcome{grid-template-columns:1fr}.wel-right{min-height:320px}}
 </style>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("matchwork_theme")||"indigo")}catch(e){document.documentElement.setAttribute("data-theme","indigo")}})();</script>
 </head>
 <body>
 <header><div class="nav">
 <div class="logo">Match<span>Work</span></div>
-<nav class="navlinks"><a href="#auth">1. Register</a><a href="#verify">2. Verify</a><a href="#login">3. Log in</a><a class="ws-link" href="#profile">My Profile</a><a class="ws-link" href="#intro">Intro Interview</a><a class="ws-link" href="#matches">My Matches</a><a class="ws-link" href="#outcomes">My Outcomes</a></nav>
+<nav class="navlinks"><a href="#" id="navHome">Home</a><a href="#" id="navRegister" class="pub-link">Register</a><a href="#" id="navLogin" class="pub-link">Log in</a></nav>
 <div class="userarea hidden" id="userArea"><span id="userGreeting"></span><button class="btn logoutbtn" id="logoutBtn" type="button" style="padding:9px 16px">Log out</button></div>
 <div class="theme-picker"><label for="themeSelect">Theme</label><select id="themeSelect" aria-label="Choose a theme"><option value="indigo">Indigo — Modern</option><option value="emerald">Emerald</option><option value="purple">Royal Purple</option><option value="sunset">Sunset</option><option value="midnight">Midnight — Dark</option></select></div>
 </div></header>
 
-<section class="hero"><div class="hero-in">
-<div>
-<h1>Get matched to jobs you didn't even know existed.</h1>
-<p>MatchWork is for any job seeker, anywhere. You don't browse a job board and you won't see employers on this site. The order is fixed: you register an account, verify yourself live (face first, then your ID), and only then log in. Inside your private workspace you upload your CV, answer the profile questions, and take a short introduction interview. Only after all of that does our system start matching you, behind the scenes, to opportunities that fit your profile and CV. That includes one umbrella category — <strong>Community Impact &amp; Care</strong> (Social Work, Volunteering &amp; Internships) — with three pathways inside the single category: <strong>Social Work — Professional Care</strong>, <strong>Volunteering — Give Your Time</strong>, and <strong>Internships — Learn &amp; Launch</strong>, so you can be matched into any of them under one category.</p>
-<a class="btn" href="#auth" style="background:var(--card);color:var(--brand)">Start — register first</a>
-</div>
-<div class="hero-card"><h3>How it works</h3><ol style="margin:0;padding-left:20px;line-height:1.5">
-<li>Register your account</li>
-<li>Verify first — live: face first, then your ID</li>
-<li>Log in (only verified accounts can log in)</li>
-<li>In your private workspace: upload your CV + answer the profile questions</li>
-<li>Take the Introduction Interview (retake it any time — your latest one is used for matching)</li>
-<li>Matching starts — see only the jobs you've been matched with</li>
-<li>Apply and take a job-specific interview</li></ol>
-<p style="color:var(--herosoft);font-size:13px">You might see a job posted elsewhere, like LinkedIn, and apply there. This site's job is different: matching you to opportunities matched to <em>you</em> — including the umbrella <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships): pick it as your field and tick the pathways you're open to, or name social work, volunteering, or an internship among your skills and desired roles, and matching can place you into any of its three pathways.</p></div>
-</div></section>
-
 <main>
+<!-- ================= LANDING VIEW (public) ================= -->
+<div id="viewLanding" class="view">
+<section class="welcome">
+<div class="wel-left">
+<div class="logo" style="font-size:26px">Match<span>Work</span></div>
+<h1>Welcome to MatchWork</h1>
+<p class="wel-tag">Get matched to jobs you didn't know existed — privately. No job board, no browsing employers: we match you behind the scenes to opportunities that fit your profile, your CV and your interview.</p>
+<div class="wel-btns"><button class="btn darkbtn" id="welLogin" type="button">Log in</button><button class="btn ghost" id="welSignup" type="button">Sign up</button></div>
+<p class="termsline">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
+<h3 style="margin:24px 0 6px">About MatchWork</h3>
+<p class="sub" style="margin:0">MatchWork is for any job seeker, anywhere. You register, log in and verify your identity, then add your CV and take a short introduction interview. From there, matching runs automatically — you only ever see the jobs you've been matched with, including the <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships) with its three pathways inside the one category. Employers never see you until you've been matched and released to them.</p>
+<h3 style="margin:18px 0 8px">How it works</h3>
+<div class="howline">
+<div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
+<div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
+<div><span class="n">3</span><span><strong>Verify</strong> — scan a QR code and finish on your phone: a live selfie, then your ID front &amp; back.</span></div>
+<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview.</span></div>
+<div><span class="n">5</span><span><strong>Home</strong> — matching runs automatically; your Home screen shows your matches, applications and outcomes.</span></div>
+</div>
+</div>
+<div class="wel-right" aria-hidden="true">
+<div class="floatcard" style="top:8%;left:7%;transform:rotate(-6deg)">Retail Professionals</div>
+<div class="floatcard" style="top:15%;right:6%;transform:rotate(5deg)">Software Developers</div>
+<div class="floatcard" style="top:33%;left:4%;transform:rotate(4deg)">Social Workers</div>
+<div class="floatcard" style="top:31%;right:4%;transform:rotate(-5deg)">Volunteers</div>
+<div class="wel-logo-mark"><div class="mk">M</div><div style="font-weight:800;font-size:19px">Match<span style="opacity:.75">Work</span></div><div style="font-size:12px;opacity:.85">People get matched here</div></div>
+<div class="floatcard" style="bottom:29%;left:6%;transform:rotate(5deg)">Interns</div>
+<div class="floatcard" style="bottom:27%;right:6%;transform:rotate(-4deg)">Designers</div>
+<div class="floatcard" style="bottom:11%;left:11%;transform:rotate(-5deg)">Drivers</div>
+<div class="floatcard" style="bottom:16%;left:50%;transform:translateX(-50%) rotate(2deg)">Customer Service</div>
+<div class="floatcard" style="bottom:9%;right:11%;transform:rotate(6deg)">Data Analysts</div>
+</div>
+</section>
+
 <section class="card" id="exampleMatches">
 <h2>See how matching works — example matches</h2>
-<p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, verify, log in and complete your interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
+<p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, log in, verify and complete your profile, CV and interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
 
 <div class="match example-match">
 <div class="matchtop"><div><h3 style="margin:0">Amina — customer service &amp; retail skills <span class="badge b-gray">Example</span></h3><p class="sub" style="margin:4px 0">Matched to: <strong>Retail Customer Advisor</strong> · a retail employer · Nairobi, Kenya <span class="badge b-gray">🏢 On-site</span></p></div><div class="score">92<span style="font-size:13px;color:var(--muted)">% match</span></div></div>
@@ -100,32 +185,65 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 </div>
 
 <div class="note" style="margin-top:14px"><strong>Remote, hybrid or on-site?</strong> Opportunities on MatchWork can be <strong>🌐 Remote</strong> (work from anywhere), <strong>🔀 Hybrid</strong> (part at the workplace, part from home) or <strong>🏢 On-site</strong> (at the workplace) — every match card shows the mode next to the location. In your profile you choose the work modes you're open to, and you're only matched to opportunities in those modes.</div>
-<p class="sub" style="margin-bottom:0">These are examples only — no real seeker's data and no real employer's job is ever shown publicly. <a href="#auth">Register to start your own matching →</a></p>
+<p class="sub" style="margin-bottom:0">These are examples only — no real seeker's data and no real employer's job is ever shown publicly. <a href="#" id="exReg">Register to start your own matching →</a></p>
 </section>
+</div>
 
+<!-- ================= REGISTER VIEW (Step 1) ================= -->
+<div id="viewRegister" class="view hidden">
+<div class="centerwrap">
+<div class="stepbar"><span class="si on">1 · Register</span><span class="si">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="auth">
-<h2>1. Register your account</h2>
-<p class="sub">This is Step 1 of a fixed order: <strong>Register → Verify → Log in → CV &amp; profile questions → Introduction Interview → Matching</strong>. Create your account below. Registering does <em>not</em> log you in — as soon as your account is created you go straight to Step 2 and verify your identity live, and only verified accounts can log in at Step 3.</p>
-
-<div class="authgrid" id="authForms">
+<h2>Step 1 of 5 — Register your account</h2>
+<p class="sub">Create your account first. Registering <strong>saves your details</strong> and takes you straight to the Log in screen — you then log in with the same details you just registered, and after logging in you go through verification. The full order: <strong>Register → Log in → Verify → Profile, CV &amp; interview → Home</strong>.</p>
+<div id="registerExists" class="hidden"><div class="oknote">An account already exists in this browser (<strong id="registerExistsEmail"></strong>).<div class="btnrow"><button class="btn" id="registerExistsLogin" type="button">Go to Log in</button></div></div></div>
+<div id="authForms">
 <form id="registerForm">
 <h3>Create your account</h3>
 <label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
 <label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
 <label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="6" autocomplete="new-password" placeholder="Type your password again">
-<div class="btnrow"><button class="btn" type="submit">Register</button></div>
+<div class="btnrow"><button class="btn" type="submit">Register — save my details</button></div>
 <p class="formmsg" id="regMsg"></p>
 </form>
-
 </div>
 <div class="note" style="margin-top:14px"><strong>Demo note:</strong> In this standalone version, your account is stored only in your own browser (localStorage), so don't use a password you use anywhere else. The full platform uses secure, server-side accounts with properly protected passwords.</div>
+<p class="sub" style="margin-top:12px">Already registered? <a href="#" id="regToLogin">Log in →</a></p>
 </section>
+</div>
+</div>
 
+<!-- ================= LOGIN VIEW (Step 2) ================= -->
+<div id="viewLogin" class="view hidden">
+<div class="centerwrap">
+<div class="stepbar"><span class="si done">1 · Register</span><span class="si on">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
+<section class="card" id="login">
+<h2>Step 2 of 5 — Log in</h2>
+<p class="sub">Log in with the email and password you registered with. After logging in, you go to <strong>Step 3 — Verify your identity</strong> if you haven't verified yet. Already verified? You'll land on your Home screen, or pick up your profile, CV and interview where you left off.</p>
+<div id="authLoggedIn" class="hidden"><div class="oknote">You're logged in as <strong id="loggedInName"></strong>. Pick up right where you left off.</div><div class="btnrow"><button class="btn" id="continueBtn" type="button">Continue</button><button class="btn ghost" id="logoutBtn2" type="button">Log out</button></div></div>
+<form id="loginForm">
+<h3>Log in</h3>
+<label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password">
+<div class="btnrow"><button class="btn" type="submit">Log in</button></div>
+<p class="formmsg" id="loginMsg"></p>
+<p class="sub">Use the email and password you registered with in this browser. Logging back in returns you to all your saved progress.</p>
+</form>
+<div id="demoLogins" class="note hidden" style="margin-top:12px"></div>
+<p class="sub" style="margin-top:12px">New to MatchWork? <a href="#" id="loginToReg">Create an account →</a></p>
+</section>
+</div>
+</div>
+
+<!-- ================= VERIFY VIEW (Step 3) ================= -->
+<div id="viewVerify" class="view hidden">
+<div class="centerwrap" style="max-width:720px">
+<div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si on">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="verify">
-<h2>2. Verify your identity</h2>
-<p class="sub">Verification is one compact step, done <strong>immediately after registering (Step 1) and before logging in (Step 3)</strong>. Scan the QR code with your phone and finish on your phone: a live selfie, then a photo of the <strong>front</strong> and the <strong>back</strong> of your National ID (for a Passport, photograph the details page as the front; the back cover is optional). Your selfie is compared with the photo on your ID during review — a clear match means you are Verified; if it cannot be approved you will be asked to try again. <strong>Taking the photos does not verify you by itself:</strong> submitting makes your status <strong>Pending Review</strong>, and login and matching stay locked until you are Verified.</p>
-<div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register first.</strong> Verification opens as soon as your account is created in Step 1 above. No camera, no photos and no verification content are shown before that.</div>
+<h2>Step 3 of 5 — Verify your identity</h2>
+<p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then a photo of the <strong>front</strong> and the <strong>back</strong> of your National ID (for a Passport, photograph the details page as the front; the back cover is optional). Your selfie is compared with the photo on your ID during review — a clear match means you are Verified; if it cannot be approved you will be asked to try again. <strong>Taking the photos does not verify you by itself:</strong> submitting makes your status <strong>Pending Review</strong>, and you can't continue to Step 4 until you are approved as Verified.</p>
+<div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register and log in first.</strong> Verification opens once you have an account (Step 1) and are logged in (Step 2). No camera, no photos and no verification content are shown before that.</div>
 <div id="verifyMain" class="hidden">
 <p id="verifyStatus" style="margin:0 0 6px"></p>
 <div id="qrPanel">
@@ -138,47 +256,106 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <div class="btnrow"><button class="btn secondary" id="useDeviceBtn" type="button">Use this device's camera instead</button></div>
 <div id="inlineCapture" class="hidden"></div>
 </div>
-<div id="verifyDonePrompt" class="oknote hidden" style="margin-top:12px"><strong>Verification submitted — Pending Review.</strong> Your selfie and ID photos are being compared in review. Once you are approved as Verified, go to Step 3 below and log in with your email and password to open your workspace.<div class="btnrow"><a class="btn" href="#login">Go to Step 3 — Log in</a></div></div>
+<div id="verifyDonePrompt" class="oknote hidden" style="margin-top:12px"><strong>Verification submitted — Pending Review.</strong> Your selfie and ID photos are being compared in review. Once you are approved as Verified, you can continue to Step 4 — your profile, CV and interview.<div class="btnrow"><button class="btn" id="verifyRefreshBtn2" type="button">Refresh my status</button></div></div>
+<div id="verifyOkPrompt" class="oknote hidden" style="margin-top:12px"><strong>You're verified ✓</strong> Your identity has been approved. Continue to Step 4 — your profile, CV and introduction interview, all on one page.<div class="btnrow"><button class="btn" id="verifyContinue" type="button">Continue to Step 4</button></div></div>
 </section>
-
-<section class="card" id="login">
-<h2>3. Log in</h2>
-<p class="sub">Log in only <strong>after</strong> you have registered (Step 1) and verified your identity (Step 2). If you try to log in with an unverified account, you will be sent back to verification first — the workspace will not open. Once you are logged in and verified, your private workspace opens below: upload your CV, answer the profile questions, and do your Introduction Interview — then matching starts.</p>
-<div id="authLoggedIn" class="hidden"><div class="oknote">You're logged in as <strong id="loggedInName"></strong>. Your private workspace is open below — pick up right where you left off.</div><div class="btnrow"><button class="btn ghost" id="logoutBtn2" type="button">Log out</button></div></div>
-<form id="loginForm">
-<h3>Log in</h3>
-<label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-<label for="loginPassword">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password">
-<div class="btnrow"><button class="btn" type="submit">Log in</button></div>
-<p class="formmsg" id="loginMsg"></p>
-<p class="sub">Use the email and password you registered with in this browser. Logging back in returns you to all your saved progress.</p>
-</form>
-<div id="demoLogins" class="note hidden" style="margin-top:12px"></div>
-</section>
-
-<div class="card hidden" id="lockedCard">
-<h2 id="lockedTitle">Locked — finish the steps above</h2>
-<p class="sub" id="lockedText">Your CV, profile questions, Introduction Interview, matches and outcomes live in your private workspace — and it stays locked until you have registered, verified your identity, and logged in, in that order.</p>
-<div class="btnrow"><a class="btn" href="#auth">Go to Step 1 — Register</a></div>
+</div>
 </div>
 
-<div id="workspace" class="hidden">
-<div class="card">
-<h2>Your progress</h2><p class="sub" id="progressText">Complete each step below. Your information is saved in this browser, so you can leave and come back.</p>
-<div class="progress"><i id="progressBar"></i></div>
-<div class="steps" id="stepsList" style="margin-top:14px"></div>
-<div class="btnrow"><button class="btn ghost" id="resetBtn" type="button">Reset my data in this browser</button></div>
+<!-- ================= APP VIEW (logged-in dashboard shell) ================= -->
+<div id="viewApp" class="view hidden">
+<div class="shell">
+<aside class="sidebar">
+<div class="logo">Match<span>Work</span></div>
+<nav class="snav" id="sideNav">
+<button type="button" data-screen="home" class="on"><span class="ic">🏠</span>Home</button>
+<button type="button" data-screen="matches"><span class="ic">🎯</span>My Matches</button>
+<button type="button" data-screen="applications"><span class="ic">🗂️</span>Applications</button>
+<button type="button" data-screen="profile"><span class="ic">👤</span>Profile &amp; CV</button>
+<button type="button" data-screen="interview"><span class="ic">🎙️</span>AI Interview</button>
+<button type="button" data-screen="help"><span class="ic">❓</span>Help</button>
+</nav>
+<div class="sidefoot">
+<div class="usermenu hidden" id="userMenu">
+<label for="themeSelect2">Theme</label>
+<select id="themeSelect2" aria-label="Choose a theme"><option value="indigo">Indigo — Modern</option><option value="emerald">Emerald</option><option value="purple">Royal Purple</option><option value="sunset">Sunset</option><option value="midnight">Midnight — Dark</option></select>
+<button type="button" class="mi" id="menuSettings">⚙️ Settings</button>
+<button type="button" class="mi" id="menuLogout">↩️ Log out</button>
 </div>
+<button type="button" class="userchip" id="userChip"><span class="avatar" id="chipAvatar">?</span><span><span id="chipName" style="font-weight:700;display:block;font-size:14px">Seeker</span><span style="font-size:12px;color:var(--muted)">Account &amp; settings</span></span></button>
+</div>
+</aside>
+<div id="appMain">
 
+<!-- HOME SCREEN (Step 5 — dashboard) -->
+<div id="screenHome" class="appscreen">
+<h2 style="margin:4px 0 2px;font-size:26px" id="homeGreeting">Welcome back</h2>
+<p class="sub" id="homeSub">Here's what's happening with your matching.</p>
 <div class="card hidden" id="matchNotify">
 <div class="oknote"><strong>Good news — you've been matched!</strong> <span id="matchNotifyText">You have new matches waiting for you.</span>
 <div class="btnrow"><button class="btn" id="matchNotifyView" type="button">View my matches</button></div></div>
 </div>
+<div class="homegrid">
+<div>
+<div class="card"><h2 style="font-size:19px;margin-top:0">Needs you</h2><p class="sub">The next things that move your matching forward.</p><div id="needsYou"></div></div>
+<div class="card"><h2 style="font-size:19px;margin-top:0">Jobs matched with you</h2><p class="sub">Matching runs automatically once Step 4 is complete. Only jobs that match you (score 50 or above) ever appear — there is no job board to browse.</p><div id="homeMatches"></div><div class="btnrow"><button class="btn ghost" id="homeToMatches" type="button">Open My Matches</button></div></div>
+<div class="card"><h2 style="font-size:19px;margin-top:0">Past opportunities</h2><p class="sub">Every job you've applied to, with its current status — Selected, Waitlisted, Not Selected, In Review — so you're never left guessing. Click a row to see its timeline.</p><div id="homeApps"></div></div>
+</div>
+<aside>
+<div class="railcard"><h3 style="margin:0 0 8px">Matched for you</h3><div id="railMatch"></div></div>
+<div class="card" style="margin-top:20px"><h3 style="margin-top:0">Keep your matches fresh</h3><p class="sub">Updating your CV, adding more details, or retaking your interview re-runs matching straight away with your latest information.</p><div class="btnrow"><button class="btn ghost" id="railUpdateCv" type="button">Update CV / profile</button><button class="btn ghost" id="railRetake" type="button">Retake interview</button></div></div>
+</aside>
+</div>
+</div>
 
-<div class="grid">
+<!-- MY MATCHES SCREEN -->
+<div id="screenMatches" class="appscreen hidden">
+<section class="card" id="matches">
+<h2>My Matches — matching starts here</h2>
+<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in (Step 2), your identity is verified (Step 3), and on the Step 4 page your CV is uploaded, your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown, and neither are jobs whose work mode (Remote / Hybrid / On-site) isn't one you chose in your profile. If nothing matches you yet, this area will tell you your profile is under review, and a notification will appear on your Home screen as soon as you're matched. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
+<div class="btnrow"><button class="btn" id="runMatch" type="button">Check for new matches now</button></div>
+<div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Matching starts once you are logged in and verified, with your CV and profile questions done and your Introduction Interview complete.</p></div>
+</section>
+</div>
+
+<!-- APPLICATIONS SCREEN -->
+<div id="screenApplications" class="appscreen hidden">
+<section class="card" id="jobInterviewCard">
+<h2>Job-specific AI Interview</h2>
+<p class="sub" id="jobInterviewIntro">When you apply to a matched job, a separate interview for that specific job opens here — different from your Introduction Interview.</p>
+<div class="chat" id="jobChat"></div>
+<label for="jobInput">Your answer</label>
+<textarea id="jobInput" placeholder="Your interview will start after you press Apply on a matched job."></textarea>
+<div class="btnrow"><button class="btn" id="jobSend" type="button" disabled>Send answer</button></div>
+<div id="jobResult" style="margin-top:14px"></div>
+</section>
+
+<section class="card" id="outcomes">
+<h2>My applications &amp; outcomes</h2>
+<p class="sub">Track every job you've applied to. You'll always be able to see clearly whether you were selected, waitlisted, or not selected — never left guessing.</p>
+<div class="note"><strong>Demo note:</strong> In this standalone demo, after you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. In the full platform, the employer updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
+<div style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">
+<span class="badge b-gray">Applied</span><span class="badge b-info">In Review</span><span class="badge b-brand">AI Interview</span><span class="badge b-warn">Shortlisted</span><span class="badge b-ok">Selected / Passed</span><span class="badge b-warn">Waitlisted</span><span class="badge b-bad">Not Selected</span><span class="badge b-gray">Closed</span>
+</div>
+<div id="applicationsList"><p class="sub">You haven't applied to any matched jobs yet.</p></div>
+</section>
+</div>
+
+<!-- PROFILE & CV SCREEN (Step 4) -->
+<div id="screenProfile" class="appscreen hidden">
+<div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si done">3 · Verify</span><span class="si on">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
+<div class="profgrid">
+<div>
+<div class="card pcard"><div class="pcover"></div><div class="pcard-in"><div class="pavatar" id="pcAvatar">?</div><h3 id="pcName" style="margin:10px 0 2px;color:var(--brand);font-size:20px">Your name</h3><p class="sub" id="pcLine" style="margin:0">Your field · your roles</p><p class="sub" id="pcSince" style="margin:8px 0 0;font-size:12.5px">MatchWork member</p></div></div>
+<div class="card"><h3 style="margin-top:0">Your badges</h3><p class="sub">Badges you earn as you complete MatchWork.</p><div class="seals" id="pcBadges"></div></div>
+</div>
+<div>
+<div class="ptabs"><button type="button" id="ptabBtnProfile" class="on">Your profile</button><button type="button" id="ptabBtnData">Your data</button></div>
+<div id="ptabProfile">
+<div class="card"><h3 style="margin-top:0">Summary</h3><p class="sub" id="pcSummary" style="white-space:pre-wrap">No summary yet.</p><div class="btnrow"><button class="btn ghost" id="pcSummaryToggle" type="button">Show all</button><button class="btn" id="pcEditBtn" type="button">Edit profile</button></div></div>
 <section class="card" id="profile">
-<h2>4. Upload your CV &amp; complete your profile</h2>
-<p class="sub">Only open once you are logged in <em>and</em> verified. Answer the profile questions below and upload your CV — both are required before the Introduction Interview and matching. For any job seeker seeking employment — any field, any country, any experience level.</p>
+<h2>Profile questions &amp; CV</h2>
+<p class="sub">This is Step 4 — one page for your profile questions, your CV, and (below) your Introduction Interview. Only open once you are logged in <em>and</em> verified. All three are required before matching starts. For any job seeker seeking employment — any field, any country, any experience level.</p>
 <form id="profileForm">
 <label for="fName">Full name</label><input id="fName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="fEmail">Email</label><input id="fEmail" type="email" required autocomplete="email" placeholder="you@example.com">
@@ -213,15 +390,17 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <p id="cvInfo" class="sub" style="margin-top:10px">No CV added yet.</p>
 <pre id="cvPreview" class="hidden"></pre>
 <div class="note" style="margin-top:16px"><strong>Improve your chances of being matched to more opportunities:</strong> you can come back at any time and <strong>update your CV</strong> (choose a new file above to replace the old one), <strong>add more details</strong> (more skills, desired roles and experience above, then Save my profile), and <strong>retake your Introduction Interview</strong> — a retake replaces your previous interview. Matching re-runs straight away from your latest CV, profile and interview whenever you change any of them.
-<div class="btnrow"><button class="btn ghost" type="button" id="retakeFromProfile">Retake my Introduction Interview</button><a class="btn ghost" href="#matches">Check my matches</a></div></div>
+<div class="btnrow"><button class="btn ghost" type="button" id="retakeFromProfile">Retake my Introduction Interview</button><button class="btn ghost" type="button" id="profileToMatches">Check my matches</button></div></div>
 </section>
-
-
 </div>
-
+<div id="ptabData" class="hidden">
+<div class="card"><h3 style="margin-top:0">Your data</h3><p class="sub">What MatchWork holds about you in this browser, and your controls over it.</p><div id="pcDataList"></div><h4 style="margin:16px 0 6px">Data controls</h4><p class="sub">In this standalone demo, everything is stored only in this browser (localStorage) and is never sent anywhere. You can remove all of it — your account, profile, CV, interviews and applications:</p><div class="btnrow"><button class="btn ghost" id="resetBtn" type="button">Reset my data in this browser</button></div></div>
+</div>
+</div>
+</div>
 <section class="card" id="intro">
-<h2>5. Introduction AI Interview</h2>
-<p class="sub">A general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs. You can <strong>retake it any time</strong> — a retake replaces your previous interview, and matching always re-runs from your latest one.</p>
+<h2>Introduction AI Interview</h2>
+<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs. You can <strong>retake it any time</strong> — a retake replaces your previous interview, and matching always re-runs from your latest one.</p>
 <div class="chat" id="introChat"></div>
 <label for="introInput">Your answer</label>
 <textarea id="introInput" placeholder="Type your answer here…"></textarea>
@@ -232,38 +411,59 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 </div>
 <div id="introResult" style="margin-top:14px"></div>
 </section>
-
-<section class="card" id="matches">
-<h2>6. My Matches — matching starts here</h2>
-<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in, your identity is verified, your CV is uploaded and your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown, and neither are jobs whose work mode (Remote / Hybrid / On-site) isn't one you chose in your profile. If nothing matches you yet, this area will tell you your profile is under review, and a notification will appear in your workspace as soon as you're matched. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
-<div class="btnrow"><button class="btn" id="runMatch" type="button">Check for new matches now</button></div>
-<div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Matching starts once you are logged in and verified, with your CV and profile questions done and your Introduction Interview complete.</p></div>
-</section>
-
-<section class="card" id="jobInterviewCard">
-<h2>Job-specific AI Interview</h2>
-<p class="sub" id="jobInterviewIntro">When you apply to a matched job, a separate interview for that specific job opens here — different from your Introduction Interview.</p>
-<div class="chat" id="jobChat"></div>
-<label for="jobInput">Your answer</label>
-<textarea id="jobInput" placeholder="Your interview will start after you press Apply on a matched job."></textarea>
-<div class="btnrow"><button class="btn" id="jobSend" type="button" disabled>Send answer</button></div>
-<div id="jobResult" style="margin-top:14px"></div>
-</section>
-
-<section class="card" id="outcomes">
-<h2>7. My matches &amp; outcomes</h2>
-<p class="sub">Track every job you've applied to. You'll always be able to see clearly whether you were selected, waitlisted, or not selected — never left guessing.</p>
-<div class="note"><strong>Demo note:</strong> In this standalone demo, after you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. In the full platform, the employer updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
-<div style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">
-<span class="badge b-gray">Applied</span><span class="badge b-info">In Review</span><span class="badge b-brand">AI Interview</span><span class="badge b-warn">Shortlisted</span><span class="badge b-ok">Selected / Passed</span><span class="badge b-warn">Waitlisted</span><span class="badge b-bad">Not Selected</span><span class="badge b-gray">Closed</span>
 </div>
-<div id="applicationsList"><p class="sub">You haven't applied to any matched jobs yet.</p></div>
-</section>
+
+<!-- HELP SCREEN -->
+<div id="screenHelp" class="appscreen hidden">
+<div class="card">
+<h2 style="margin-top:0">Help</h2>
+<h3>How MatchWork works</h3>
+<p class="sub">Register (Step 1) → Log in (Step 2) → Verify your identity (Step 3) → Profile, CV &amp; Introduction Interview on one page (Step 4) → Home (Step 5), where matching runs automatically and your matches, applications and outcomes live.</p>
+<h3>Why can't I browse jobs?</h3>
+<p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
+<h3>Verification</h3>
+<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your ID front and back. Submitting puts you in <strong>Pending Review</strong> — taking the photos does not verify you by itself. Once an admin approves the comparison, you're Verified and Step 4 opens. If your camera won't work, each capture step has a fallback button, which the reviewer can see was used.</p>
+<h3>Matching and outcomes</h3>
+<p class="sub">Matching re-runs whenever you update your CV, add profile details, or retake your interview. If nothing matches yet, your Home screen says your profile is under review and you'll be notified when that changes. Every application shows its outcome clearly: Selected / Passed, Waitlisted, or Not Selected.</p>
+<h3>Employers and your privacy</h3>
+<p class="sub">An employer only ever sees you after you've been matched to their role, they've paid the interview fee, and an admin has released you to them. Interview chats inside MatchWork block contact details automatically — contact details are exchanged only through the platform after a decision and an admin-confirmed handover.</p>
+<div class="note"><strong>Demo note:</strong> this standalone version stores everything only in your own browser. In the full platform, accounts, verification and matching run on secure servers.</div>
 </div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div id="screenSettings" class="appscreen hidden">
+<div class="card">
+<h2 style="margin-top:0">Settings</h2>
+<label for="setName">Name</label><input id="setName" autocomplete="name">
+<label for="setEmail">Email (your sign-in — can't be changed in this demo)</label><input id="setEmail" disabled>
+<h3 style="margin:18px 0 6px">Work modes I'm open to</h3>
+<p class="sub" style="margin:0 0 6px">You're only matched to opportunities in the modes you tick. (These are the same preferences as on your Profile &amp; CV page.)</p>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="setModeChk" value="remote" style="width:auto;margin-top:3px"><span><strong>🌐 Remote</strong></span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="setModeChk" value="hybrid" style="width:auto;margin-top:3px"><span><strong>🔀 Hybrid</strong></span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="setModeChk" value="onsite" style="width:auto;margin-top:3px"><span><strong>🏢 On-site</strong></span></label>
+<div class="btnrow"><button class="btn" id="setSave" type="button">Save settings</button></div>
+<p class="formmsg" id="setMsg"></p>
+<h3 style="margin:20px 0 6px">Change password</h3>
+<form id="setPwForm">
+<label for="setPwCurrent">Current password</label><input type="password" id="setPwCurrent" autocomplete="current-password">
+<label for="setPwNew">New password (at least 6 characters)</label><input type="password" id="setPwNew" autocomplete="new-password">
+<label for="setPwNew2">Type the new password again</label><input type="password" id="setPwNew2" autocomplete="new-password">
+<div class="btnrow"><button class="btn" type="submit">Change password</button></div>
+<p class="formmsg" id="setPwMsg"></p>
+</form>
+</div>
+</div>
+
+</div><!-- /appMain -->
+</div><!-- /shell -->
+</div><!-- /viewApp -->
+
 <!-- Owner admin backend — PRIVATE. Reached only via the discreet Admin link in the footer. Nothing in this section is ever shown to job seekers: the full backend jobs list renders only here, after admin log-in. -->
 <section id="adminArea" class="hidden">
 <div class="card" id="adminAuthCard">
 <h2 style="margin-top:0">Owner Admin</h2>
+<p class="sub"><a href="#" id="adminBack">← Back to the MatchWork site</a></p>
 <p class="sub">This is the private owner area of MatchWork. It is not part of the job-seeker site, and seekers are never shown anything in it.</p>
 <form id="adminSetupForm" class="hidden">
 <h3 style="margin-top:0">Set up admin access</h3>
@@ -437,6 +637,7 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 </div>
 </section>
 </main>
+
 <!-- Employer invite-link view — PRIVATE. Rendered ONLY when the page is opened with #employer=<token>. It replaces the whole seeker site for that visit and only ever shows that one employer's own invite record. -->
 <section id="employerView" class="hidden">
 <div class="card" style="margin-top:26px">
@@ -464,7 +665,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 const LS_KEY="matchwork_state_v1";
 const THEME_KEY="matchwork_theme";
 const $=id=>document.getElementById(id);
-function applyTheme(t){if(!t)t="indigo";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem(THEME_KEY,t)}catch(e){}const sel=$("themeSelect");if(sel)sel.value=t}
+function applyTheme(t){if(!t)t="indigo";document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem(THEME_KEY,t)}catch(e){}const sel=$("themeSelect");if(sel)sel.value=t;const sel2=$("themeSelect2");if(sel2)sel2.value=t}
 const INTRO_QS=[
 "Let's start with an introduction: who are you, and what kind of work are you looking for?",
 "What is your strongest experience so far? Tell us about a role or project you're proud of.",
@@ -503,17 +704,17 @@ function addMsg(el,text,who){const d=document.createElement("div");d.className="
 
 /* ---------- Accounts: register, log in, session ---------- */
 function verifyDone(){const v=state.verify||{};return v.status==="pending_review"||v.status==="verified"}
-function needAccountFirst(){if(state.account)return false;alert("Register first — Step 1 creates your account, then you verify it here in Step 2.");const a=document.getElementById("auth");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}return true}
+function needAccountFirst(){if(!state.account){alert("Register first — Step 1 creates your account. Then log in (Step 2), and verification opens at Step 3.");showScreen("register");return true}if(!isLoggedIn()){alert("Log in first (Step 2) — verification opens once you are logged in.");showScreen("login");return true}return false}
 function isVerified(){return !!(state.account&&state.account.verified)}
 function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session.email)===norm(state.account.email))}
 function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
-function applyAuthUI(){const li=isLoggedIn();const open=canAccessWorkspace();document.body.classList.toggle("logged-in",open);$("workspace").classList.toggle("hidden",!open);$("lockedCard").classList.toggle("hidden",open);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);$("authLoggedIn").classList.toggle("hidden",!li);const lt=$("lockedText");if(lt){if(!state.account)lt.textContent="Register first (Step 1), then verify your identity (Step 2), then log in (Step 3). Your workspace — CV, profile questions, interviews, matches and outcomes — stays locked until all three are done, in that order.";else if(!isVerified())lt.textContent="Verify your identity first (Step 2, above) — your account is registered but not verified yet, so the workspace stays locked and you cannot log in until verification is done.";else if(!li)lt.textContent="Log in to continue (Step 3, above) — you are verified, so logging in will open your workspace: CV, profile questions, Introduction Interview, matches and outcomes."}if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")"}}
+function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);const rex=$("registerExists");if(rex){rex.classList.toggle("hidden",!state.account);if(state.account)$("registerExistsEmail").textContent=state.account.email||""}$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")";$("chipName").textContent=state.account.name||"";$("chipAvatar").textContent=initialsOf(state.account.name||"");renderProfileCard();renderHome()}}
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
-function afterLogin(){if(!canAccessWorkspace()){applyAuthUI();return}save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}updateMatchNotification();const w=$("workspace");if(w&&w.scrollIntoView)try{w.scrollIntoView({behavior:"smooth"})}catch(e){}}
-$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or use “Reset my data” in the workspace after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account created — you are NOT logged in yet. Next: Step 2 — verify your identity below (face first, then your ID). You can only log in after verification.";applyAuthUI();renderVerify();renderProgress();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}});
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;activateSeekerByEmail(email);const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first, on the left.";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isVerified()){state.session=null;save();msg.textContent="Verify your identity first — this account is not verified yet. Complete Step 2 (live face + ID verification) above, then log in. The workspace will not open before that.";applyAuthUI();renderVerify();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent="Welcome — you're logged in and verified. Your workspace is open below: CV and profile questions next, then your Introduction Interview, then matching.";afterLogin()});
-function doLogout(){state.session=null;save();applyAuthUI();renderProgress();window.scrollTo({top:0,behavior:"smooth"})}
+function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
+$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;activateSeekerByEmail(email);const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin()});
+function doLogout(){state.session=null;save();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
 
 /* ---------- Profile & CV ---------- */
@@ -526,7 +727,7 @@ function openPathways(p){return (p.pathways&&p.pathways.length)?p.pathways:ALL_P
 function selectedInternPayPref(){const r=document.querySelector('input[name="internPayPref"]:checked');return r?r.value:"any"}
 function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
 $("fField").addEventListener("change",togglePathways);
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — the workspace only opens for logged-in, verified seekers.":"Log in to continue — the workspace only opens after you register, verify your identity, and log in.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
 $("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile();renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()});
 
 /* ---------- Verification: QR handoff to phone, ID front+back, review-gated ---------- */
@@ -640,11 +841,11 @@ function renderVerify(){
   const hasAcc=!!state.account;const st=verifyStatus();
   if(locked)locked.classList.toggle("hidden",hasAcc);
   if(main)main.classList.toggle("hidden",!hasAcc);
-  if(done)done.classList.toggle("hidden",!(st==="pending_review"&&!isLoggedIn()));
+  if(done)done.classList.toggle("hidden",st!=="pending_review");const okp=$("verifyOkPrompt");if(okp)okp.classList.toggle("hidden",!(st==="verified"||isVerified()));
   if(!hasAcc||!status)return;
   let h="";
-  if(st==="pending_review")h='<span class="badge b-warn">Pending Review</span> <span class="sub">Submitted '+esc((state.verify||{}).submittedAt||"")+' — your selfie and ID front &amp; back are being compared in review. You are <strong>not verified yet</strong>, and login stays locked until you are approved.</span>';
-  else if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your identity has been verified. You can log in at Step 3.</span>';
+  if(st==="pending_review")h='<span class="badge b-warn">Pending Review</span> <span class="sub">Submitted '+esc((state.verify||{}).submittedAt||"")+' — your selfie and ID front &amp; back are being compared in review. You are <strong>not verified yet</strong>, and you cannot continue until you are approved.</span>';
+  else if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your identity has been verified — continue to Step 4 with the button below.</span>';
   else if(st==="try_again")h='<span class="badge b-bad">Try Again</span> <span class="sub">'+esc((state.verify||{}).reviewNote||"Your last submission could not be approved. Please capture your selfie and ID again and resubmit.")+'</span>';
   else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera.</span>';
   status.innerHTML=h;
@@ -668,7 +869,7 @@ function showPhoneVerify(token){
     body.innerHTML='<div class="note"><strong>This verification link is not active.</strong><br>'+(check.reason==="used"?"It has already been used. Go back to the verification step on MatchWork and generate a new code.":check.reason==="expired"?"It has expired. Go back to the verification step on MatchWork and generate a new code.":"It is not recognised. Check the link, or generate a new code from the verification step on MatchWork.")+'</div>';
     return;
   }
-  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph the <strong>front</strong> and the <strong>back</strong> of your ID. When you submit, your photos go to review — the selfie is compared with the photo on your ID during that review. Submitting does <strong>not</strong> verify you by itself: your status becomes Pending Review, and login stays locked until you are approved.</p><div id="pvCapture"></div>';
+  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph the <strong>front</strong> and the <strong>back</strong> of your ID. When you submit, your photos go to review — the selfie is compared with the photo on your ID during that review. Submitting does <strong>not</strong> verify you by itself: your status becomes Pending Review, and you cannot continue until you are approved.</p><div id="pvCapture"></div>';
   buildCaptureUI($("pvCapture"),{onSubmit:function(work){
     if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>Submitted — Pending Review.</strong><br>Your selfie and ID photos were received and will be compared during review. You can close this page and return to MatchWork on your other device — once you are approved, you will be able to log in.</div>'}
     else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
@@ -681,7 +882,7 @@ function initVerification(){
     const box=$("inlineCapture");if(!box)return;
     box.classList.remove("hidden");
     if(!box.dataset.built){box.dataset.built="1";buildCaptureUI(box,{onSubmit:function(work){
-      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("Verification submitted — Pending Review. Your photos are compared during review; you are not verified yet, and login stays locked until you are approved.")}
+      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("Verification submitted — Pending Review. Your photos are compared during review; you are not verified yet, and you can't continue until you are approved.")}
     }})}
   };
   const g=$("qrGenBtn");if(g)g.onclick=()=>{state._vtoken=null;save();renderVerify()};
@@ -697,8 +898,8 @@ let introIdx=-1,introAnswers=[];
 function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
 function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,"Thank you — your Introduction Interview is complete. Scroll down to run your matching.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and I'll ask you 5 short questions, one at a time.","ai")}}
 function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs. You can retake this interview at any time — your latest answers are the ones used for matching.</div>';$("introSend").disabled=true}
-function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, verify your identity, and log in.");return}state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview, and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderProgress();updateMatchNotification()}
-$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, verify your identity, and log in.");return}if(!isVerified()){alert("Verify your identity first — complete Step 2 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Retake it? Your new answers will replace the previous interview, and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview, and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderProgress();updateMatchNotification()}
+$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Retake it? Your new answers will replace the previous interview, and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
 $("introRestart").onclick=()=>{state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderProgress()};
 $("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress();runMatching()}};
@@ -719,21 +920,21 @@ function selectedWorkModes(){return Array.from(document.querySelectorAll(".modeC
 function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
 function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!state.intro||!state.intro.done)return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
 function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
-$("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();const s=$("matches");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}};
-function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, verified your identity, and logged in, in that order.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 2) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 5) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
+$("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 4) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
 let currentJob=null,jobIdx=-1,jobAnswers=[];
 function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();document.getElementById("jobInterviewCard").scrollIntoView({behavior:"smooth"})}
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;$("jobChat").innerHTML="";$("jobResult").innerHTML="";addMsg($("jobChat"),"Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+". I'll ask "+jobQuestions(currentJob).length+" questions.","ai");addMsg($("jobChat"),jobQuestions(currentJob)[0],"ai");$("jobSend").disabled=false;$("jobInput").focus();showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
 $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;const qs=jobQuestions(currentJob);jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";jobIdx++;if(jobIdx<qs.length){addMsg($("jobChat"),qs[jobIdx],"ai");$("jobInput").focus()}else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),date:new Date().toLocaleDateString()});save();addMsg($("jobChat"),"Thank you — your job-specific interview is complete and your application has been sent for review.","ai");$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isVerified(),label:"2. Identity verified",hint:"Live verification, done before log-in: face first, then National ID or Passport on camera (fallback allowed)."});steps.push({done:isLoggedIn(),label:"3. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Only verified accounts can log in — log in at Step 3 to open your workspace."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv,label:"4. CV uploaded & profile questions answered",hint:!p?"Answer and save the profile questions in Step 4.":(!state.cv?("Profile saved — now upload your CV in Step 4. Current CV: none yet."):("Profile saved. CV: "+state.cv.name))});steps.push({done:!!(state.intro&&state.intro.done),label:"5. Introduction Interview complete",hint:state.intro&&state.intro.done?("Score: "+state.intro.score+"/100 — used for matching. Retake it any time; the latest one counts."):"General interview in Step 5, used for matching — retake it any time; the latest one counts."});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"6. Matching started",hint:"Matching starts only when steps 1–5 are all done. Only matched jobs (50+) are ever shown to you."});steps.push({done:(state.applications||[]).length>0,label:"Applied to a matched job",hint:"Then a job-specific interview, and your outcome in Step 7."});const n=steps.filter(x=>x.done).length;$("progressBar").style.width=Math.round(n/steps.length*100)+"%";$("progressText").textContent="You've completed "+n+" of "+steps.length+" steps, in order: register, verify, log in, CV + profile, Introduction Interview, then matching. Your information is saved in this browser, so you can leave and come back.";$("stepsList").innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"✓":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("")}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&!!(state.intro&&state.intro.done),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!(state.intro&&state.intro.done)?"CV in — now finish your Introduction Interview on the Step 4 page.":"Profile, CV and interview all done."))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -772,7 +973,7 @@ function matchingJobs(){return EFFECTIVE_JOBS.filter(j=>j.status!=="closed")}
 function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIVE_JOBS))}catch(e){}}
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
 function refreshSeekerMatches(){if(canAccessWorkspace()&&state.intro&&state.intro.done)runMatching()}
-function openAdmin(){const a=$("adminArea");if(a)a.classList.remove("hidden");renderAdmin();if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function openAdmin(){showScreen("admin");renderAdmin();window.scrollTo({top:0,behavior:"smooth"})}
 let adminTab="tabJobs";
 function showAdminTab(id){
   adminTab=id;
@@ -855,6 +1056,7 @@ function renderAdminApps(){
 function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps();if(adminRole==="owner"){renderAdminVerifications();renderAdminPayments();renderAdminTeam()}}}
 function initAdmin(){
   const link=$("adminLink");if(link)link.addEventListener("click",e=>{e.preventDefault();openAdmin()});
+  const backLink=$("adminBack");if(backLink)backLink.addEventListener("click",e=>{e.preventDefault();if(isLoggedIn()){showScreen("app");if(isVerified())showAppScreen("home")}else showScreen("landing")});
   const invForm=$("adminInviteForm");
   if(invForm)invForm.addEventListener("submit",e=>{
     e.preventDefault();
@@ -1360,33 +1562,33 @@ function sampleIntro(name,roles,skills,score){
 }
 function buildSampleSeekers(){
   const modes=["remote","hybrid","onsite"];
-  const A={account:{name:"Amina Njoroge",email:"amina.demo@example.com",password:"demo1234",verified:true,sample:true},
+  const A={account:{name:"Amina Njoroge",email:"amina.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-07-12"},
     profile:{name:"Amina Njoroge",email:"amina.demo@example.com",location:"Nairobi, Kenya",field:"Retail & Sales",skills:"sales, team leadership, customer service, inventory, merchandising, cash handling",experience:"8 years in retail, most recently a store manager leading a team of 12 in a busy Nairobi store.",roles:"Store Manager, Retail Manager",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
     cv:{name:"Amina_Njoroge_CV.txt",size:"3 KB",text:"Amina Njoroge — Retail Store Manager\n8 years of retail experience: sales, team leadership, customer service, inventory and merchandising. Most recently Store Manager leading a team of 12."},
     intro:sampleIntro("Amina Njoroge","Store Manager, Retail Manager","sales, team leadership, customer service, inventory, merchandising",88),
     verify:{status:"verified",idType:"National ID"},
     applications:[{jobId:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",status:"AI Interview Completed / In Review",answers:["Sample application"],date:daysAgoISO(2)},{jobId:"j5",title:"Digital Marketing Specialist",company:"Nairobi digital marketing agency",location:"Nairobi, Kenya",status:"Shortlisted",answers:["Sample application"],date:daysAgoISO(4)}],
     lastMatches:["j1","j5"],seenMatches:["j1","j5"],sample:true};
-  const B={account:{name:"Brian Otieno",email:"brian.demo@example.com",password:"demo1234",verified:true,sample:true},
+  const B={account:{name:"Brian Otieno",email:"brian.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-09-03"},
     profile:{name:"Brian Otieno",email:"brian.demo@example.com",location:"Kisumu, Kenya",field:"Other",skills:"astrophotography, beekeeping, telescope repair",experience:"Hobbyist beekeeper and amateur astronomer looking for a first formal role.",roles:"Beekeeper, Astronomy Assistant",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
     cv:{name:"Brian_Otieno_CV.txt",size:"1 KB",text:"Brian Otieno — beekeeping and astrophotography hobbyist."},
     intro:{answers:["I keep bees and photograph the night sky.","I have kept bees for three years.","Beekeeping, astrophotography, telescope repair.","A quiet team outdoors.","I want a first formal job."],score:41,summary:"Introduction summary: Brian Otieno is looking for Beekeeper, Astronomy Assistant roles. Their answers were brief.",done:true},
     verify:{status:"verified",idType:"Passport"},
     applications:[],lastMatches:[],seenMatches:[],sample:true};
-  const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:false,sample:true},
+  const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:false,sample:true,created:"2026-11-18"},
     profile:null,cv:null,intro:null,
     verify:{status:"pending_review",idType:"National ID",face:sampleImage("Selfie — Catherine (sample)","#7c3aed","#ede9fe"),idFront:sampleImage("National ID — FRONT (sample)","#175cd3","#dbeafe"),idBack:sampleImage("National ID — BACK (sample)","#067647","#d1fae5"),faceFallback:false,idFrontFallback:false,idBackFallback:false,submittedAt:new Date().toLocaleString(),reviewNote:""},
     applications:[],lastMatches:[],seenMatches:[],sample:true};
-  const D={account:{name:"David Kiprop",email:"david.demo@example.com",password:"demo1234",verified:false,sample:true},
+  const D={account:{name:"David Kiprop",email:"david.demo@example.com",password:"demo1234",verified:false,sample:true,created:"2026-11-25"},
     profile:null,cv:null,intro:null,verify:null,applications:[],lastMatches:[],seenMatches:[],sample:true};
-  const E={account:{name:"Esther Muthoni",email:"esther.demo@example.com",password:"demo1234",verified:true,sample:true},
+  const E={account:{name:"Esther Muthoni",email:"esther.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-06-20"},
     profile:{name:"Esther Muthoni",email:"esther.demo@example.com",location:"Nairobi, Kenya",field:"Healthcare",skills:"patient care, nursing, clinical, medication, empathy, triage",experience:"6 years as a registered nurse in medical wards.",roles:"Nurse, Registered Nurse",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
     cv:{name:"Esther_Muthoni_CV.txt",size:"2 KB",text:"Esther Muthoni — Registered Nurse, 6 years of ward experience."},
     intro:sampleIntro("Esther Muthoni","Nurse, Registered Nurse","patient care, nursing, empathy, triage",82),
     verify:{status:"verified",idType:"National ID"},
     applications:[{jobId:"j3",title:"Registered Nurse — Medical Ward",company:"Nairobi private hospital",location:"Nairobi, Kenya",status:"Selected / Passed",answers:["Sample application"],date:daysAgoISO(6)}],
     lastMatches:["j3"],seenMatches:["j3"],sample:true};
-  const F={account:{name:"Faith Achieng",email:"faith.demo@example.com",password:"demo1234",verified:true,sample:true},
+  const F={account:{name:"Faith Achieng",email:"faith.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-10-08"},
     profile:{name:"Faith Achieng",email:"faith.demo@example.com",location:"Nairobi, Kenya",field:"Marketing",skills:"social media, content, analytics, copywriting, seo, advertising",experience:"2 years running social media accounts for small businesses.",roles:"Marketing Intern, Digital Marketer",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
     cv:{name:"Faith_Achieng_CV.txt",size:"2 KB",text:"Faith Achieng — social media and content marketer."},
     intro:sampleIntro("Faith Achieng","Marketing Intern, Digital Marketer","social media, content, analytics, copywriting",76),
@@ -1469,8 +1671,8 @@ function renderDemoNotes(){
   if(dn){dn.classList.toggle("hidden",!has);if(has)dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
     +'amina.demo@example.com — fully set up, strong matches, applications In Review &amp; Shortlisted<br>'
     +'brian.demo@example.com — verified, no matches yet (profile under review)<br>'
-    +'catherine.demo@example.com — verification in Pending Review (admin must approve before she can log in)<br>'
-    +'david.demo@example.com — registered, not yet verified<br>'
+    +'catherine.demo@example.com — verification in Pending Review (she can log in and sees the waiting screen; an admin approves her in Verifications)<br>'
+    +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
     +'esther.demo@example.com — application Selected / Passed<br>'
     +'faith.demo@example.com — applications Waitlisted &amp; Not Selected<br>'
     +'Password for every sample seeker: <strong>demo1234</strong>'}
@@ -1519,13 +1721,238 @@ function initAdminExtras(){
 }
 
 
+
+/* ---------- Screen system: one journey screen at a time ---------- */
+const VIEW_IDS={landing:"viewLanding",register:"viewRegister",login:"viewLogin",verify:"viewVerify",app:"viewApp",admin:"adminArea"};
+let currentView="landing";
+let currentAppScreen="home";
+function initialsOf(n){const p=(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return"?";return ((p[0][0]||"")+(p.length>1?p[p.length-1][0]||"":"")).toUpperCase()}
+function firstNameOf(n){return (n||"").trim().split(/\s+/)[0]||"there"}
+function step4Complete(){return !!(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)}
+function showScreen(name){
+  if((name==="verify"||name==="app")&&!isLoggedIn())name="login";
+  if(name==="app"&&!isVerified())name="verify";
+  currentView=name;
+  Object.keys(VIEW_IDS).forEach(k=>{const el=$(VIEW_IDS[k]);if(el)el.classList.toggle("hidden",k!==name)});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function showAppScreen(name){
+  if(name==="interview"){showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}return}
+  currentAppScreen=name;
+  ["home","matches","applications","profile","help","settings"].forEach(k=>{const el=$("screen"+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle("hidden",k!==name)});
+  document.querySelectorAll("#sideNav [data-screen]").forEach(b=>b.classList.toggle("on",b.getAttribute("data-screen")===name));
+  closeUserMenu();
+  if(name==="matches")runMatching();
+  if(name==="applications")renderApplications();
+  if(name==="profile"){fillProfile();renderProfileCard()}
+  if(name==="settings")fillSettings();
+  if(name==="home")renderHome();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function routeAfterAuth(){
+  if(!isLoggedIn()){showScreen("landing");return}
+  if(!isVerified()){showScreen("verify");renderVerify();return}
+  showScreen("app");
+  showAppScreen(step4Complete()?"home":"profile");
+}
+function closeUserMenu(){const m=$("userMenu");if(m)m.classList.add("hidden")}
+
+/* ---------- Home dashboard ---------- */
+function profilePct(){let n=0;if(state.profile&&state.profile.name)n++;if(state.cv)n++;if(state.intro&&state.intro.done)n++;return Math.round(n/3*100)}
+function employerReplyPending(){try{const key=candidateKey();if(!key)return false;return loadInvites().some(inv=>{const th=inv.threads&&inv.threads[key];if(!th||!th.messages||!th.messages.length)return false;return th.messages[th.messages.length-1].side==="employer"})}catch(e){return false}}
+function renderHome(){
+  const g=$("homeGreeting");if(!g||!isLoggedIn())return;
+  g.textContent="Welcome back, "+firstNameOf(state.account.name||"");
+  renderNeedsYou();renderHomeMatches();renderHomeApps();renderRail();
+}
+function renderNeedsYou(){
+  const el=$("needsYou");if(!el)return;const cards=[];
+  if(!isVerified()){cards.push({t:"Finish your verification",d:"Your identity isn't verified yet — matching can't start until it is.",b:"Go to verification",fn:"verify",p:null})}
+  else if(!step4Complete()){
+    if(!(state.profile&&state.profile.name))cards.push({t:"Complete your profile",d:"Answer the profile questions on the Profile & CV page so matching knows what you do.",b:"Open Profile & CV",fn:"profile",p:profilePct()});
+    else if(!state.cv)cards.push({t:"Upload your CV",d:"Your profile is saved — matching also needs your CV.",b:"Upload my CV",fn:"profile",p:profilePct()});
+    else cards.push({t:"Take your Introduction Interview",d:"Five short questions on the Profile & CV page — your answers feed your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
+  }
+  const unseen=unseenMatchIds();
+  if(unseen.length)cards.push({t:"You have "+unseen.length+" new match"+(unseen.length===1?"":"es"),d:"A role matched your profile — take a look and apply if it fits.",b:"View my matches",fn:"matches",p:null});
+  if(employerReplyPending())cards.push({t:"An employer interview is waiting",d:"An employer sent you a message in an interview chat — reply inside the platform.",b:"Open Applications",fn:"applications",p:null});
+  if(!cards.length)cards.push({t:"You're all caught up",d:"Nothing needs you right now. Keep your CV and interview fresh to widen your matches.",b:"View my matches",fn:"matches",p:100});
+  el.innerHTML="";
+  cards.forEach(c=>{
+    const d=document.createElement("div");d.className="needcard";
+    d.innerHTML='<b>'+esc(c.t)+'</b><p class="sub" style="margin:4px 0 0">'+esc(c.d)+'</p>'+(c.p!=null?'<div class="progress" style="margin:10px 0 2px"><i style="width:'+c.p+'%"></i></div>':"")+'<div class="btnrow"><button type="button" class="btn">'+esc(c.b)+'</button></div>';
+    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else showAppScreen(c.fn)};
+    el.appendChild(d);
+  });
+}
+function matchCardEl(m){
+  const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);
+  const d=document.createElement("div");d.className="match";
+  d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';
+  const b=d.querySelector("[data-apply]");if(b)b.onclick=()=>startJobInterview(m.job.id);
+  return d;
+}
+function renderHomeMatches(){
+  const el=$("homeMatches");if(!el)return;
+  if(!isVerified()){el.innerHTML='<p class="sub">Locked — verify your identity first (Step 3).</p>';return}
+  if(!step4Complete()){
+    const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":"your Introduction Interview");
+    el.innerHTML='<p class="sub">Locked — matching starts once Step 4 is complete. Still missing: <strong>'+missing+'</strong>. <a href="#" id="hmGo">Finish Step 4 →</a></p>';
+    const a=$("hmGo");if(a)a.onclick=e=>{e.preventDefault();showAppScreen("profile")};
+    return;
+  }
+  const ms=computeMatches();
+  if(!ms.length){el.innerHTML='<div class="match" id="homeAwaiting"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub" style="margin:0">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched. Updating your CV, adding details or retaking your interview re-runs matching straight away.</p></div>';return}
+  el.innerHTML="";
+  ms.slice(0,3).forEach(m=>el.appendChild(matchCardEl(m)));
+  if(ms.length>3){const p=document.createElement("p");p.className="sub";p.textContent="…and "+(ms.length-3)+" more in My Matches.";el.appendChild(p)}
+}
+let homeAppsExpanded=false;
+function statusChip(s){return '<span class="badge '+badgeFor(s)+'">'+esc(String(s).toUpperCase())+'</span>'}
+function appRowEl(a){
+  const d=document.createElement("div");d.className="appRow";
+  const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];
+  const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;
+  d.innerHTML='<div class="matchtop"><div><b>'+esc(a.title)+'</b><p class="sub" style="margin:2px 0 0">'+esc(a.company)+' · '+esc(a.location)+' · Applied '+esc(a.date||"")+'</p></div>'+statusChip(a.status)+'</div><div class="det"><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub" style="margin:0">Possible final outcomes: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>. Employer interview threads live on the Applications screen.</p></div>';
+  d.onclick=()=>d.classList.toggle("open");
+  return d;
+}
+function renderHomeApps(){
+  const el=$("homeApps");if(!el)return;const apps=state.applications||[];
+  if(!apps.length){el.innerHTML='<p class="sub">No applications yet. When you apply to a matched job, it will appear here with its outcome — Selected, Waitlisted or Not Selected — so you\'re never left guessing.</p>';return}
+  el.innerHTML="";
+  (homeAppsExpanded?apps:apps.slice(0,3)).forEach(a=>el.appendChild(appRowEl(a)));
+  if(apps.length>3){
+    const r=document.createElement("div");r.className="btnrow";
+    const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=homeAppsExpanded?"Show less":"Show all "+apps.length+" applications";
+    b.onclick=()=>{homeAppsExpanded=!homeAppsExpanded;renderHomeApps()};
+    r.appendChild(b);el.appendChild(r);
+  }
+}
+function renderRail(){
+  const el=$("railMatch");if(!el)return;
+  if(!step4Complete()){
+    el.innerHTML='<p class="sub">Matching starts once your profile, CV and interview are complete.</p><p style="font-size:22px;font-weight:800;margin:6px 0">Almost there</p><div class="btnrow"><button type="button" class="btn" id="railGo">Finish Step 4</button></div>';
+    const b=$("railGo");if(b)b.onclick=()=>showAppScreen("profile");
+    return;
+  }
+  const ms=computeMatches();
+  if(!ms.length){
+    el.innerHTML='<p style="font-size:22px;font-weight:800;margin:6px 0">We\'re looking for matches for you</p><p class="sub">Your profile is complete and under review. New opportunities are matched as they arrive — you\'ll be notified here.</p><div class="btnrow"><button type="button" class="btn" id="railGo">Check My Matches</button></div>';
+    const b=$("railGo");if(b)b.onclick=()=>showAppScreen("matches");
+    return;
+  }
+  const m=ms[0];
+  el.innerHTML='<p class="sub" style="margin:0">Your best match right now</p><p style="font-size:21px;font-weight:800;margin:6px 0 2px">'+esc(m.job.title)+'</p><p class="sub">'+esc(m.job.company)+' · '+esc(m.job.location)+'</p><p style="font-size:30px;font-weight:800;margin:4px 0">'+m.score+'<span style="font-size:13px;opacity:.75">/100 match</span></p><div class="btnrow"><button type="button" class="btn" id="railGo">View my matches</button></div>';
+  const b=$("railGo");if(b)b.onclick=()=>showAppScreen("matches");
+}
+
+/* ---------- Profile page (card, badges, summary, data tab) ---------- */
+function memberSinceText(){const c=state.account&&state.account.created;if(c){const d=new Date(c);if(!isNaN(d))return "MatchWork · Member since "+d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}return "MatchWork member"}
+function renderProfileCard(){
+  const nm=$("pcName");if(!nm)return;const a=state.account||{};const p=state.profile||{};
+  nm.textContent=a.name||p.name||"Your name";
+  $("pcAvatar").textContent=initialsOf(a.name||p.name||"");
+  const line=(p.field||"")+(p.roles?" · "+p.roles:"");
+  $("pcLine").textContent=line||"Add your field and the roles you want in the profile form.";
+  $("pcSince").textContent=memberSinceText();
+  const badges=[
+    {icon:"🛡️",name:"Verified",on:isVerified(),hint:isVerified()?"Identity verified":"Verify your ID (Step 3)"},
+    {icon:"📋",name:"Profile complete",on:!!(p.name&&state.cv),hint:(p.name&&state.cv)?"Profile & CV in":"Save profile + add CV"},
+    {icon:"🎙️",name:"Interview done",on:!!(state.intro&&state.intro.done),hint:(state.intro&&state.intro.done)?("Score "+state.intro.score+"/100"):"Take the intro interview"},
+    {icon:"🎯",name:"First match",on:((state.lastMatches||[]).length>0||(state.applications||[]).length>0),hint:"Get your first match"},
+    {icon:"📨",name:"First application",on:(state.applications||[]).length>0,hint:"Apply to a matched job"}
+  ];
+  $("pcBadges").innerHTML=badges.map(b=>'<div class="seal'+(b.on?"":" off")+'"><div class="circ">'+b.icon+'</div><b>'+b.name+'</b><small>'+esc(b.hint)+'</small></div>').join("");
+  renderSummary();renderDataTab();
+}
+function renderSummary(){
+  const el=$("pcSummary");if(!el)return;const p=state.profile||{};
+  const bio=(p.experience||"").trim();
+  const introLine=(state.intro&&state.intro.done)?state.intro.summary:"";
+  const full=(bio||"No summary yet — add your experience in the profile form below, and it will appear here.")+(introLine?"\n\nFrom your Introduction Interview: "+introLine:"");
+  el.dataset.full=full;el.dataset.expanded="";
+  el.textContent=full.length>240?full.slice(0,240)+"…":full;
+  const t=$("pcSummaryToggle");if(t)t.textContent="Show all";
+}
+function renderDataTab(){
+  const el=$("pcDataList");if(!el)return;const a=state.account||{};const p=state.profile||{};
+  const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":(verifyStatus()==="pending_review"?"Pending Review":verifyStatus()==="try_again"?"Try Again — resubmit":"Not submitted")],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",(state.intro&&state.intro.done)?"Done (score "+state.intro.score+"/100)":"Not done"],["Applications",String((state.applications||[]).length)+" on record"]];
+  el.innerHTML=rows.map(r=>'<p class="sub" style="margin:6px 0"><strong>'+esc(r[0])+':</strong> '+esc(String(r[1]))+'</p>').join("");
+}
+
+/* ---------- Settings ---------- */
+function fillSettings(){
+  if(!state.account)return;
+  $("setName").value=state.account.name||"";
+  $("setEmail").value=state.account.email||"";
+  const wm=state.profile?seekerModes(state.profile):ALL_WORK_MODES.slice();
+  document.querySelectorAll(".setModeChk").forEach(c=>c.checked=wm.includes(c.value));
+}
+
+/* ---------- Navigation wiring ---------- */
+function initNav(){
+  const go=(id,fn)=>{const e=$(id);if(e)e.addEventListener("click",ev=>{ev.preventDefault();fn()})};
+  go("navHome",()=>{if(isLoggedIn()){showScreen("app");if(isVerified())showAppScreen("home")}else showScreen("landing")});
+  go("navRegister",()=>showScreen("register"));
+  go("navLogin",()=>showScreen("login"));
+  go("welLogin",()=>showScreen("login"));
+  go("welSignup",()=>showScreen("register"));
+  go("exReg",()=>showScreen("register"));
+  go("regToLogin",()=>showScreen("login"));
+  go("loginToReg",()=>showScreen("register"));
+  go("registerExistsLogin",()=>showScreen("login"));
+  go("continueBtn",()=>routeAfterAuth());
+  go("homeToMatches",()=>showAppScreen("matches"));
+  go("profileToMatches",()=>showAppScreen("matches"));
+  go("railUpdateCv",()=>showAppScreen("profile"));
+  const rr=$("railRetake");if(rr)rr.onclick=()=>retakeIntro();
+  document.querySelectorAll("#sideNav [data-screen]").forEach(b=>b.addEventListener("click",()=>showAppScreen(b.getAttribute("data-screen"))));
+  const chip=$("userChip");
+  if(chip)chip.addEventListener("click",e=>{e.stopPropagation();const m=$("userMenu");if(m)m.classList.toggle("hidden")});
+  document.addEventListener("click",e=>{const m=$("userMenu");if(m&&!m.classList.contains("hidden")){const foot=e.target.closest?e.target.closest(".sidefoot"):null;if(!foot)closeUserMenu()}});
+  go("menuSettings",()=>showAppScreen("settings"));
+  const ml=$("menuLogout");if(ml)ml.addEventListener("click",()=>doLogout());
+  const ts2=$("themeSelect2");if(ts2)ts2.addEventListener("change",e=>applyTheme(e.target.value));
+  const vc=$("verifyContinue");if(vc)vc.addEventListener("click",()=>{showScreen("app");showAppScreen("profile")});
+  const vr2=$("verifyRefreshBtn2");if(vr2)vr2.addEventListener("click",()=>{if(state.account){const snap=findSeekerSnapshot(state.account.email);if(snap&&snap.verify)state.verify=snap.verify}renderVerify();renderProgress();applyAuthUI()});
+  const bp=$("ptabBtnProfile"),bd=$("ptabBtnData");
+  if(bp&&bd){bp.addEventListener("click",()=>{bp.classList.add("on");bd.classList.remove("on");$("ptabProfile").classList.remove("hidden");$("ptabData").classList.add("hidden")});bd.addEventListener("click",()=>{bd.classList.add("on");bp.classList.remove("on");$("ptabData").classList.remove("hidden");$("ptabProfile").classList.add("hidden");renderDataTab()})}
+  const st=$("pcSummaryToggle");
+  if(st)st.addEventListener("click",()=>{const el=$("pcSummary");if(!el)return;const full=el.dataset.full||"";if(el.dataset.expanded){el.dataset.expanded="";el.textContent=full.length>240?full.slice(0,240)+"…":full;st.textContent="Show all"}else{el.dataset.expanded="1";el.textContent=full;st.textContent="Show less"}});
+  const eb=$("pcEditBtn");
+  if(eb)eb.addEventListener("click",()=>{const f=$("profile");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},80)});
+  const ss=$("setSave");
+  if(ss)ss.addEventListener("click",()=>{
+    const msg=$("setMsg");msg.className="formmsg err";const nm2=$("setName").value.trim();
+    if(!nm2){msg.textContent="Your name can't be empty.";return}
+    state.account.name=nm2;
+    if(state.profile){state.profile.name=nm2;state.profile.workModes=Array.from(document.querySelectorAll(".setModeChk")).filter(c=>c.checked).map(c=>c.value)}
+    save();applyAuthUI();fillProfile();renderProfileCard();
+    msg.className="formmsg ok";msg.textContent="Settings saved.";
+    if(state.intro&&state.intro.done)runMatching();
+  });
+  const spf=$("setPwForm");
+  if(spf)spf.addEventListener("submit",e=>{
+    e.preventDefault();const m=$("setPwMsg");m.className="formmsg err";
+    if(!state.account){m.textContent="No account found.";return}
+    if($("setPwCurrent").value!==state.account.password){m.textContent="Your current password isn't right.";return}
+    const np=$("setPwNew").value;
+    if(np.length<6){m.textContent="The new password must be at least 6 characters.";return}
+    if(np!==$("setPwNew2").value){m.textContent="The new passwords don't match.";return}
+    state.account.password=np;save();e.target.reset();
+    m.className="formmsg ok";m.textContent="Password changed — use it next time you log in.";
+  });
+}
+
 /* Init */
 (function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
-if(state.session&&!isVerified()){state.session=null;save()}
 prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
 updateMatchNotification();
 renderEmployerView();
+initNav();
+if(!PHONE_VIEW_ACTIVE&&!employerTokenFromHash()){if(isLoggedIn())routeAfterAuth();else showScreen("landing")}
 </script>
 </body>
 </html>
