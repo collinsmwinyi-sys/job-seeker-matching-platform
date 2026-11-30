@@ -43,6 +43,14 @@ pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);p
 .flagbox{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0}
 footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--muted);padding:24px 20px;text-align:center;font-size:13px;line-height:1.6;transition:background-color .35s ease,border-color .35s ease}
 @media(max-width:820px){.hero-in,.grid,.authgrid{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}}
+
+.logoutbtn{background:var(--bad)!important;color:#fff!important;box-shadow:0 4px 12px rgba(180,35,24,.35)}
+.logoutbtn:hover{background:var(--bad)!important;filter:brightness(1.1)}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;display:inline-block;line-height:0}
+.qrbox svg{width:180px;height:180px}
+.admintabpane{margin-top:4px}
+#phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
+.samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 </style>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("matchwork_theme")||"indigo")}catch(e){document.documentElement.setAttribute("data-theme","indigo")}})();</script>
 </head>
@@ -50,7 +58,7 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <header><div class="nav">
 <div class="logo">Match<span>Work</span></div>
 <nav class="navlinks"><a href="#auth">1. Register</a><a href="#verify">2. Verify</a><a href="#login">3. Log in</a><a class="ws-link" href="#profile">My Profile</a><a class="ws-link" href="#intro">Intro Interview</a><a class="ws-link" href="#matches">My Matches</a><a class="ws-link" href="#outcomes">My Outcomes</a></nav>
-<div class="userarea hidden" id="userArea"><span id="userGreeting"></span><button class="btn ghost" id="logoutBtn" type="button" style="padding:7px 12px">Log out</button></div>
+<div class="userarea hidden" id="userArea"><span id="userGreeting"></span><button class="btn logoutbtn" id="logoutBtn" type="button" style="padding:9px 16px">Log out</button></div>
 <div class="theme-picker"><label for="themeSelect">Theme</label><select id="themeSelect" aria-label="Choose a theme"><option value="indigo">Indigo — Modern</option><option value="emerald">Emerald</option><option value="purple">Royal Purple</option><option value="sunset">Sunset</option><option value="midnight">Midnight — Dark</option></select></div>
 </div></header>
 
@@ -115,31 +123,22 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 </section>
 
 <section class="card" id="verify">
-<h2>2. Verify your identity — live, before you log in</h2>
-<p class="sub">Do this <strong>immediately after registering (Step 1) and before logging in (Step 3)</strong> — unverified accounts cannot log in or open the workspace. No file uploads for verification. Step 1 is your face, live on camera. Step 2 is holding your National ID or Passport up to the camera. If your camera is unavailable or denied, you can use the fallback and continue — your status will show as fallback-submitted.</p><div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register first.</strong> Verification opens as soon as your account is created in Step 1 above.</div>
-
-<h3>Step 1 — Face capture</h3>
-<div class="frame"><video id="faceVideo" autoplay playsinline muted></video><div class="guide"></div></div>
-<img id="faceImg" class="capture" alt="Your captured face photo">
-<div class="btnrow">
-<button class="btn secondary" id="faceStart" type="button">Start camera</button>
-<button class="btn" id="faceCapture" type="button" disabled>Capture face</button>
-<button class="btn ghost" id="faceRetake" type="button" disabled>Retake</button>
-<button class="btn ghost" id="faceFallback" type="button">Camera won't work — continue with fallback</button>
-</div><p id="faceStatus" class="sub" style="margin-top:8px">Face: not captured yet.</p>
-
-<h3>Step 2 — ID capture</h3>
-<label for="idType">Document type</label><select id="idType"><option>National ID</option><option>Passport</option></select>
-<div class="frame" style="margin-top:10px"><video id="idVideo" autoplay playsinline muted></video><div class="guide doc"></div></div>
-<img id="idImg" class="capture" alt="Your captured ID photo">
-<div class="btnrow">
-<button class="btn secondary" id="idStart" type="button">Start camera for ID</button>
-<button class="btn" id="idCapture" type="button" disabled>Capture ID</button>
-<button class="btn ghost" id="idRetake" type="button" disabled>Retake</button>
-<button class="btn ghost" id="idFallback" type="button">Camera won't work — continue with fallback</button>
-</div><p id="idStatus" class="sub" style="margin-top:8px">ID: not captured yet.</p>
-<p id="verifyBadge"></p>
-<div id="verifyDonePrompt" class="oknote hidden" style="margin-top:12px"><strong>Verification done — now log in.</strong> Your identity verification is saved on your account. Go to Step 3 below and log in with your email and password to open your workspace, where you can upload your CV and answer the profile questions.<div class="btnrow"><a class="btn" href="#login">Go to Step 3 — Log in</a></div></div>
+<h2>2. Verify your identity</h2>
+<p class="sub">Verification is one compact step, done <strong>immediately after registering (Step 1) and before logging in (Step 3)</strong>. Scan the QR code with your phone and finish on your phone: a live selfie, then a photo of the <strong>front</strong> and the <strong>back</strong> of your National ID (for a Passport, photograph the details page as the front; the back cover is optional). Your selfie is compared with the photo on your ID during review — a clear match means you are Verified; if it cannot be approved you will be asked to try again. <strong>Taking the photos does not verify you by itself:</strong> submitting makes your status <strong>Pending Review</strong>, and login and matching stay locked until you are Verified.</p>
+<div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register first.</strong> Verification opens as soon as your account is created in Step 1 above. No camera, no photos and no verification content are shown before that.</div>
+<div id="verifyMain" class="hidden">
+<p id="verifyStatus" style="margin:0 0 6px"></p>
+<div id="qrPanel">
+<h3 style="margin-top:10px">Verify on your phone — scan this code</h3>
+<div class="qrbox" id="qrBox" aria-label="QR code for phone verification"></div>
+<p class="sub" style="margin-top:8px">No camera to scan with? Open this link on your phone instead:<br><strong id="qrLinkText" style="word-break:break-all"></strong></p>
+<p class="sub" id="qrExpiry"></p>
+<div class="btnrow"><button class="btn" id="qrGenBtn" type="button">Generate a new code</button><button class="btn ghost" id="qrRefreshBtn" type="button">I submitted on my phone — refresh my status</button></div>
+</div>
+<div class="btnrow"><button class="btn secondary" id="useDeviceBtn" type="button">Use this device's camera instead</button></div>
+<div id="inlineCapture" class="hidden"></div>
+</div>
+<div id="verifyDonePrompt" class="oknote hidden" style="margin-top:12px"><strong>Verification submitted — Pending Review.</strong> Your selfie and ID photos are being compared in review. Once you are approved as Verified, go to Step 3 below and log in with your email and password to open your workspace.<div class="btnrow"><a class="btn" href="#login">Go to Step 3 — Log in</a></div></div>
 </section>
 
 <section class="card" id="login">
@@ -154,6 +153,7 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <p class="formmsg" id="loginMsg"></p>
 <p class="sub">Use the email and password you registered with in this browser. Logging back in returns you to all your saved progress.</p>
 </form>
+<div id="demoLogins" class="note hidden" style="margin-top:12px"></div>
 </section>
 
 <div class="card hidden" id="lockedCard">
@@ -278,15 +278,34 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <form id="adminLoginForm" class="hidden">
 <h3 style="margin-top:0">Admin log in</h3>
 <p class="sub">Enter your owner admin password to open the admin panel. This log-in is separate from the job-seeker log-in.</p>
+<label for="adminLoginEmail">Staff email (staff only — the Overall Admin leaves this blank)</label>
+<input type="email" id="adminLoginEmail" autocomplete="username" placeholder="Staff sign in with their email; owner leaves blank">
 <label for="adminLoginPw">Admin password</label>
 <input type="password" id="adminLoginPw" autocomplete="current-password">
 <div class="btnrow"><button class="btn" type="submit">Log in as admin</button></div>
 <p class="formmsg" id="adminLoginMsg"></p>
 </form>
+<div id="adminDemoNote" class="note hidden" style="margin-top:12px"></div>
 </div>
 <div class="card hidden" id="adminPanel">
-<div class="matchtop"><h2 style="margin:0">Owner Admin Panel</h2><button class="btn ghost" id="adminLogout" type="button">Admin log out</button></div>
+<div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
 <div class="note" style="margin:12px 0"><strong>Demo admin:</strong> this standalone version is browser-local, so this panel shows and manages data stored in <em>this browser</em> only. In the full platform, the owner admin would show every employer, job, seeker and application across the whole system.</div>
+<div id="adminSampleSection" style="margin:14px 0">
+<h3>Sample data (demo)</h3>
+<p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
+<div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
+<p class="formmsg" id="sampleStatus"></p>
+</div>
+<div class="btnrow" id="adminTabBar" style="margin:12px 0">
+<button type="button" class="btn small" data-atab="tabJobs">Jobs</button>
+<button type="button" class="btn ghost small" data-atab="tabSeekers">Seekers</button>
+<button type="button" class="btn ghost small" data-atab="tabVerifications">Verifications</button>
+<button type="button" class="btn ghost small" data-atab="tabApps">Applications</button>
+<button type="button" class="btn ghost small" data-atab="tabInvites">Employer Links</button>
+<button type="button" class="btn ghost small" data-atab="tabPayments">Payments</button>
+<button type="button" class="btn ghost small" data-atab="tabTeam">Team</button>
+</div>
+<div class="admintabpane" id="tabJobs">
 <h3>Backend Jobs &amp; Employers</h3>
 <p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
 <div id="adminJobsList" style="overflow-x:auto"></div>
@@ -321,13 +340,33 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <p class="formmsg" id="adminJobMsg"></p>
 </form>
 <div class="btnrow"><button class="btn ghost" type="button" id="adminResetJobs">Reset backend jobs to defaults</button></div>
+<div id="staffPwBox" class="hidden" style="margin-top:22px">
+<h4>Change my password</h4>
+<form id="staffPwForm">
+<label for="staffNewPw">New password (at least 6 characters)</label>
+<input type="password" id="staffNewPw" autocomplete="new-password">
+<div class="btnrow"><button class="btn" type="submit">Change my password</button></div>
+<p class="formmsg" id="staffPwMsg"></p>
+</form>
+</div>
+</div>
+<div class="admintabpane hidden" id="tabSeekers">
 <h3 style="margin-top:26px">Seekers</h3>
 <p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to. <em>This demo admin shows data stored in this browser.</em></p>
 <div id="adminSeekers"></div>
+</div>
+<div class="admintabpane hidden" id="tabVerifications">
+<h3 style="margin-top:26px">Verifications</h3>
+<p class="sub">Verification submissions waiting for review. Compare the selfie with the photo on the ID front yourself — the seeker is only marked <strong>Verified</strong> when you approve here. Asking to redo sends them back to Try Again with your reason. <em>This demo admin shows data stored in this browser.</em></p>
+<div id="adminVerifications"></div>
+</div>
+<div class="admintabpane hidden" id="tabApps">
 <h3 style="margin-top:26px">Applications &amp; Outcomes</h3>
 <p class="sub">Set the outcome for each application. It is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
 <div id="adminApps"></div>
 <p class="formmsg" id="adminAppMsg"></p>
+</div>
+<div class="admintabpane hidden" id="tabInvites">
 <h3 style="margin-top:26px">Employer Invites</h3>
 <p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely.</p>
 <form id="adminInviteForm">
@@ -340,6 +379,62 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 </form>
 <div id="adminInvites"></div>
 </div>
+<div class="admintabpane hidden" id="tabPayments">
+<h3 style="margin-top:26px">Payments</h3>
+<p class="sub">The money ledger — every employer payment, recorded against the approved KES Money Plan. Confirming an interview fee in Employer Links adds a Confirmed record here automatically (once per candidate). <em>Demo: records live in this browser only.</em></p>
+<div id="payTotals" style="margin:10px 0"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">
+<label style="margin:0;flex:1;min-width:160px">Filter by employer<input type="text" id="apFilterEmployer" placeholder="Type part of an employer name"></label>
+<label style="margin:0;flex:1;min-width:160px">Filter by type<select id="apFilterType"><option value="">All types</option><option>Interview fee — Regular</option><option>Interview fee — Community Impact</option><option>Pay per hire — Entry</option><option>Pay per hire — Professional</option><option>Pay per hire — Specialist</option><option>Social Work hire</option><option>Internship placement — Paid</option><option>Internship placement — Unpaid</option><option>Subscription — Starter</option><option>Subscription — Growth</option><option>Subscription — Business</option><option>Verified candidate report</option><option>Priority boost</option><option>Detailed AI interview report</option><option>Other</option></select></label>
+<label style="margin:0;flex:1;min-width:140px">Filter by status<select id="apFilterStatus"><option value="">All statuses</option><option>Confirmed</option><option>Pending</option><option>Refunded</option></select></label>
+</div>
+<div id="adminPaymentsList" style="overflow-x:auto"></div>
+<div class="btnrow"><button class="btn ghost" type="button" id="payCsvBtn">Export filtered records as CSV</button></div>
+<h4 id="adminPayFormTitle">Add a payment record</h4>
+<form id="adminPayForm">
+<input type="hidden" id="apEditIdx">
+<label for="apPreset">Money Plan preset (fills the type and amount — the amount stays editable)</label>
+<select id="apPreset"><option value="">Choose a Money Plan preset…</option><option value="Interview fee — Regular|2500">Interview fee — Regular — KES 2,500</option><option value="Interview fee — Community Impact|1300">Interview fee — Community Impact — KES 1,300</option><option value="Pay per hire — Entry|12000">Pay per hire — Entry — KES 12,000</option><option value="Pay per hire — Professional|30000">Pay per hire — Professional — KES 30,000</option><option value="Pay per hire — Specialist|65000">Pay per hire — Specialist — KES 65,000</option><option value="Social Work hire|10000">Social Work hire — KES 10,000</option><option value="Internship placement — Paid|5000">Internship placement — Paid — KES 5,000</option><option value="Internship placement — Unpaid|2500">Internship placement — Unpaid — KES 2,500</option><option value="Subscription — Starter|6500">Subscription — Starter — KES 6,500</option><option value="Subscription — Growth|19500">Subscription — Growth — KES 19,500</option><option value="Subscription — Business|52000">Subscription — Business — KES 52,000</option><option value="Verified candidate report|2000">Verified candidate report — KES 2,000</option><option value="Priority boost|3800">Priority boost — KES 3,800</option><option value="Detailed AI interview report|2500">Detailed AI interview report — KES 2,500</option></select>
+<label for="apDate">Date</label>
+<input type="date" id="apDate" required>
+<label for="apEmployer">Employer</label>
+<input type="text" id="apEmployer" required placeholder="e.g. Nairobi retail chain">
+<label for="apJob">Job</label>
+<input type="text" id="apJob" placeholder="e.g. Retail Store Manager">
+<label for="apCandidate">Candidate (if relevant)</label>
+<input type="text" id="apCandidate" placeholder="e.g. Amina Njoroge">
+<label for="apType">Type</label>
+<select id="apType"><option>Interview fee — Regular</option><option>Interview fee — Community Impact</option><option>Pay per hire — Entry</option><option>Pay per hire — Professional</option><option>Pay per hire — Specialist</option><option>Social Work hire</option><option>Internship placement — Paid</option><option>Internship placement — Unpaid</option><option>Subscription — Starter</option><option>Subscription — Growth</option><option>Subscription — Business</option><option>Verified candidate report</option><option>Priority boost</option><option>Detailed AI interview report</option><option>Other</option></select>
+<label for="apAmount">Amount (KES)</label>
+<input type="number" id="apAmount" min="0" step="1" required placeholder="e.g. 2500">
+<label for="apMethod">Method</label>
+<select id="apMethod"><option>M-Pesa</option><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Other</option></select>
+<label for="apStatus">Status</label>
+<select id="apStatus"><option>Confirmed</option><option>Pending</option><option>Refunded</option></select>
+<label for="apRef">Reference (e.g. M-Pesa code)</label>
+<input type="text" id="apRef" placeholder="e.g. QK7X2P9LMN">
+<label for="apNotes">Notes</label>
+<input type="text" id="apNotes" placeholder="Optional">
+<div class="btnrow"><button class="btn" type="submit">Save payment record</button><button class="btn ghost hidden" type="button" id="adminPayCancel">Cancel edit</button></div>
+<p class="formmsg" id="adminPayMsg"></p>
+</form>
+</div>
+<div class="admintabpane hidden" id="tabTeam">
+<h3 style="margin-top:26px">Team</h3>
+<p class="sub">You are the <strong>Overall Admin</strong>. Staff accounts you create here sign in on the same admin login screen (their email + password) and only ever see a <strong>jobs-only workspace</strong> — no seekers, no verifications, no employer links, no payments, no team, no settings. Jobs they enter are labelled with their name.</p>
+<form id="adminStaffForm">
+<label for="asName">Staff name</label>
+<input type="text" id="asName" required placeholder="e.g. Kevin Maina">
+<label for="asEmail">Staff email (their sign-in)</label>
+<input type="email" id="asEmail" required placeholder="e.g. kevin@yourcompany.example">
+<label for="asPw">Temporary password (at least 6 characters — they can change it after signing in)</label>
+<input type="password" id="asPw" autocomplete="new-password">
+<div class="btnrow"><button class="btn" type="submit">Add staff member</button></div>
+<p class="formmsg" id="adminStaffMsg"></p>
+</form>
+<div id="adminTeamList"></div>
+</div>
+</div>
 </section>
 </main>
 <!-- Employer invite-link view — PRIVATE. Rendered ONLY when the page is opened with #employer=<token>. It replaces the whole seeker site for that visit and only ever shows that one employer's own invite record. -->
@@ -351,8 +446,19 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 <div id="empBody"></div>
 </div>
 </section>
+<!-- Phone verification view — PRIVATE. Rendered ONLY when the page is opened with #verify=<token> from the QR code. A valid single-use token shows the capture steps for that one seeker; anything else shows only an error. -->
+<section id="phoneVerifyView" class="hidden">
+<div class="card" style="margin-top:26px">
+<div class="logo">Match<span>Work</span></div>
+<h2 id="pvTitle">Verify your identity</h2>
+<div id="pvBody"></div>
+</div>
+</section>
 <footer>MatchWork — a job-seeker matching platform. Seekers only: there is no employer area and no public job board on this site.<br>This standalone version saves your data only in your own browser (localStorage) and never sends it anywhere.<br><a id="adminLink" href="#" style="color:inherit;font-size:12px;text-decoration:underline;opacity:.7">Admin</a></footer>
 
+<script>/* QR code generator (qrcode-generator 1.4.4, Kazuhiko Arase, MIT) — embedded so the verification QR code works offline with no CDN. */
+var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(l=4*u+17),e(0,0),e(l-7,0),e(0,l-7),i(),o(),v(t,r),7<=u&&h(t),null==n&&(n=w(u,f,c)),d(n,r)}var u=t,f=y[r],g=null,l=0,n=null,c=[],s={},e=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||l<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||l<=r+n||(g[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},o=function(){for(var t=8;t<l-8;t+=1)null==g[t][6]&&(g[t][6]=t%2==0);for(var r=8;r<l-8;r+=1)null==g[6][r]&&(g[6][r]=r%2==0)},i=function(){for(var t=B.getPatternPosition(u),r=0;r<t.length;r+=1)for(var e=0;e<t.length;e+=1){var n=t[r],o=t[e];if(null==g[n][o])for(var i=-2;i<=2;i+=1)for(var a=-2;a<=2;a+=1)g[n+i][o+a]=-2==i||2==i||-2==a||2==a||0==i&&0==a}},h=function(t){for(var r=B.getBCHTypeNumber(u),e=0;e<18;e+=1){var n=!t&&1==(r>>e&1);g[Math.floor(e/3)][e%3+l-8-3]=n}for(e=0;e<18;e+=1){n=!t&&1==(r>>e&1);g[e%3+l-8-3][Math.floor(e/3)]=n}},v=function(t,r){for(var e=f<<3|r,n=B.getBCHTypeInfo(e),o=0;o<15;o+=1){var i=!t&&1==(n>>o&1);o<6?g[o][8]=i:o<8?g[o+1][8]=i:g[l-15+o][8]=i}for(o=0;o<15;o+=1){i=!t&&1==(n>>o&1);o<8?g[8][l-o-1]=i:o<9?g[8][15-o-1+1]=i:g[8][15-o-1]=i}g[l-8][8]=!t},d=function(t,r){for(var e=-1,n=l-1,o=7,i=0,a=B.getMaskFunction(r),u=l-1;0<u;u-=2)for(6==u&&(u-=1);;){for(var f=0;f<2;f+=1)if(null==g[n][u-f]){var c=!1;i<t.length&&(c=1==(t[i]>>>o&1)),a(n,u-f)&&(c=!c),g[n][u-f]=c,-1==(o-=1)&&(i+=1,o=7)}if((n+=e)<0||l<=n){n-=e,e=-e;break}}},w=function(t,r,e){for(var n=b.getRSBlocks(t,r),o=M(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=C(i[u],l.getLength()-1).mod(l);a[u]=new Array(l.getLength()-1);for(g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=0<=s?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};s.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=x(t);break;case"Alphanumeric":e=m(t);break;case"Byte":e=L(t);break;case"Kanji":e=D(t);break;default:throw"mode:"+r}c.push(e),n=null},s.isDark=function(t,r){if(t<0||l<=t||r<0||l<=r)throw t+","+r;return g[t][r]},s.getModuleCount=function(){return l},s.make=function(){if(u<1){for(var t=1;t<40;t++){for(var r=b.getRSBlocks(t,f),e=M(),n=0;n<c.length;n++){var o=c[n];e.put(o.getMode(),4),e.put(o.getLength(),B.getLengthInBits(o.getMode(),t)),o.write(e)}var i=0;for(n=0;n<r.length;n++)i+=r[n].dataCount;if(e.getLengthInBits()<=8*i)break}u=t}a(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){a(!0,e);var n=B.getLostPoint(s);(0==e||n<t)&&(t=n,r=e)}return r}())},s.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<s.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<s.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=s.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},s.createSvgTag=function(t,r,e,n){var o={};"object"==typeof t&&(t=(o=t).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,f,c=s.getModuleCount()*t+2*r,g="";for(f="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",g+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',g+=o.scalable?"":' width="'+c+'px" height="'+c+'px"',g+=' viewBox="0 0 '+c+" "+c+'" ',g+=' preserveAspectRatio="xMinYMin meet"',g+=n.text||e.text?' role="img" aria-labelledby="'+p([n.id,e.id].join(" ").trim())+'"':"",g+=">",g+=n.text?'<title id="'+p(n.id)+'">'+p(n.text)+"</title>":"",g+=e.text?'<description id="'+p(e.id)+'">'+p(e.text)+"</description>":"",g+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',g+='<path d="',a=0;a<s.getModuleCount();a+=1)for(u=a*t+r,i=0;i<s.getModuleCount();i+=1)s.isDark(a,i)&&(g+="M"+(i*t+r)+","+u+f);return g+='" stroke="transparent" fill="black"/>',g+="</svg>"},s.createDataURL=function(o,t){o=o||2,t=void 0===t?4*o:t;var r=s.getModuleCount()*o+2*t,i=t,a=r-t;return I(r,r,function(t,r){if(i<=t&&t<a&&i<=r&&r<a){var e=Math.floor((t-i)/o),n=Math.floor((r-i)/o);return s.isDark(n,e)?0:1}return 1})},s.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=s.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=s.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=p(e),o+='"'),o+="/>"};var p=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return s.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*s.getModuleCount()+2*t,u=t,f=a-t,c={"██":"█","█ ":"▀"," █":"▄","  ":" "},g={"██":"▀","█ ":"▀"," █":" ","  ":" "},l="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<f&&u<=r&&r<f&&s.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<f&&u<=r+1&&r+1<f&&s.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",l+=t<1&&f<=r+1?g[i]:c[i];l+="\n"}return a%2&&0<t?l.substring(0,l.length-a-1)+Array(1+a).join("▀"):l.substring(0,l.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=s.getModuleCount()*t+2*r,u=r,f=a-r,c=Array(t+1).join("██"),g=Array(t+1).join("  "),l="",h="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),h="",n=0;n<a;n+=1)i=1,u<=n&&n<f&&u<=e&&e<f&&s.isDark(o,Math.floor((n-u)/t))&&(i=0),h+=i?c:g;for(o=0;o<t;o+=1)l+=h+"\n"}return l.substring(0,l.length-1)},s.renderTo2dContext=function(t,r){r=r||2;for(var e=s.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=s.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},s}i.stringToBytes=(i.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,i.createStringToBytes=function(u,f){var i=function(){function t(){var t=r.read();if(-1==t)throw"eof";return t}for(var r=S(u),e=0,n={};;){var o=r.read();if(-1==o)break;var i=t(),a=t()<<8|t();n[String.fromCharCode(o<<8|i)]=a,e+=1}if(e!=f)throw e+" != "+f;return n}(),a="?".charCodeAt(0);return function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);if(n<128)r.push(n);else{var o=i[t.charAt(e)];"number"==typeof o?(255&o)==o?r.push(o):(r.push(o>>>8),r.push(255&o)):r.push(a)}}return r}};var r,t,a=1,u=2,o=4,f=8,y={L:1,M:0,Q:3,H:2},e=0,n=1,c=2,g=3,l=4,h=5,s=6,v=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],(t={}).getBCHTypeInfo=function(t){for(var r=t<<10;0<=d(r)-d(1335);)r^=1335<<d(r)-d(1335);return 21522^(t<<10|r)},t.getBCHTypeNumber=function(t){for(var r=t<<12;0<=d(r)-d(7973);)r^=7973<<d(r)-d(7973);return t<<12|r},t.getPatternPosition=function(t){return r[t-1]},t.getMaskFunction=function(t){switch(t){case e:return function(t,r){return(t+r)%2==0};case n:return function(t,r){return t%2==0};case c:return function(t,r){return r%3==0};case g:return function(t,r){return(t+r)%3==0};case l:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case h:return function(t,r){return t*r%2+t*r%3==0};case s:return function(t,r){return(t*r%2+t*r%3)%2==0};case v:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},t.getErrorCorrectPolynomial=function(t){for(var r=C([1],0),e=0;e<t;e+=1)r=r.multiply(C([1,w.gexp(e)],0));return r},t.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case o:case f:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case o:return 16;case f:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case o:return 16;case f:return 12;default:throw"mode:"+t}}},t.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);5<i&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},t);function d(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r}var w=function(){for(var r=new Array(256),e=new Array(256),t=0;t<8;t+=1)r[t]=1<<t;for(t=8;t<256;t+=1)r[t]=r[t-4]^r[t-5]^r[t-6]^r[t-8];for(t=0;t<255;t+=1)e[r[t]]=t;var n={glog:function(t){if(t<1)throw"glog("+t+")";return e[t]},gexp:function(t){for(;t<0;)t+=255;for(;256<=t;)t-=255;return r[t]}};return n}();function C(n,o){if(void 0===n.length)throw n.length+"/"+o;var r=function(){for(var t=0;t<n.length&&0==n[t];)t+=1;for(var r=new Array(n.length-t+o),e=0;e<n.length-t;e+=1)r[e]=n[e+t];return r}(),i={getAt:function(t){return r[t]},getLength:function(){return r.length},multiply:function(t){for(var r=new Array(i.getLength()+t.getLength()-1),e=0;e<i.getLength();e+=1)for(var n=0;n<t.getLength();n+=1)r[e+n]^=w.gexp(w.glog(i.getAt(e))+w.glog(t.getAt(n)));return C(r,0)},mod:function(t){if(i.getLength()-t.getLength()<0)return i;for(var r=w.glog(i.getAt(0))-w.glog(t.getAt(0)),e=new Array(i.getLength()),n=0;n<i.getLength();n+=1)e[n]=i.getAt(n);for(n=0;n<t.getLength();n+=1)e[n]^=w.gexp(w.glog(t.getAt(n))+r);return C(e,0).mod(t)}};return i}function p(){var e=[],o={writeByte:function(t){e.push(255&t)},writeShort:function(t){o.writeByte(t),o.writeByte(t>>>8)},writeBytes:function(t,r,e){r=r||0,e=e||t.length;for(var n=0;n<e;n+=1)o.writeByte(t[n+r])},writeString:function(t){for(var r=0;r<t.length;r+=1)o.writeByte(t.charCodeAt(r))},toByteArray:function(){return e},toString:function(){var t="";t+="[";for(var r=0;r<e.length;r+=1)0<r&&(t+=","),t+=e[r];return t+="]"}};return o}var k,A,b=(k=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],(A={}).getRSBlocks=function(t,r){var e=function(t,r){switch(r){case y.L:return k[4*(t-1)+0];case y.M:return k[4*(t-1)+1];case y.Q:return k[4*(t-1)+2];case y.H:return k[4*(t-1)+3];default:return}}(t,r);if(void 0===e)throw"bad rs block @ typeNumber:"+t+"/errorCorrectionLevel:"+r;for(var n,o,i=e.length/3,a=[],u=0;u<i;u+=1)for(var f=e[3*u+0],c=e[3*u+1],g=e[3*u+2],l=0;l<f;l+=1)a.push((n=g,o=void 0,(o={}).totalCount=c,o.dataCount=n,o));return a},A),M=function(){var e=[],n=0,o={getBuffer:function(){return e},getAt:function(t){var r=Math.floor(t/8);return 1==(e[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e+=1)o.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return n},putBit:function(t){var r=Math.floor(n/8);e.length<=r&&e.push(0),t&&(e[r]|=128>>>n%8),n+=1}};return o},x=function(t){var r=a,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+2<r.length;)t.put(o(r.substring(e,e+3)),10),e+=3;e<r.length&&(r.length-e==1?t.put(o(r.substring(e,e+1)),4):r.length-e==2&&t.put(o(r.substring(e,e+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return e},m=function(t){var r=u,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+1<r.length;)t.put(45*o(r.charAt(e))+o(r.charAt(e+1)),11),e+=2;e<r.length&&t.put(o(r.charAt(e)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return e},L=function(t){var r=o,e=i.stringToBytes(t),n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=0;r<e.length;r+=1)t.put(e[r],8)}};return n},D=function(t){var r=f,e=i.stringToBytesFuncs.SJIS;if(!e)throw"sjis not supported.";!function(){var t=e("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=e(t),n={getMode:function(){return r},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return n},S=function(t){var e=t,n=0,o=0,i=0,r={read:function(){for(;i<8;){if(n>=e.length){if(0==i)return-1;throw"unexpected end of file./"+i}var t=e.charAt(n);if(n+=1,"="==t)return i=0,-1;t.match(/^\s$/)||(o=o<<6|a(t.charCodeAt(0)),i+=6)}var r=o>>>i-8&255;return i-=8,r}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return r},I=function(t,r,e){for(var n=function(t,r){var n=t,o=r,l=new Array(t*r),e={setPixel:function(t,r,e){l[r*n+t]=e},write:function(t){t.writeString("GIF87a"),t.writeShort(n),t.writeShort(o),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(n),t.writeShort(o),t.writeByte(0);var r=i(2);t.writeByte(2);for(var e=0;255<r.length-e;)t.writeByte(255),t.writeBytes(r,e,255),e+=255;t.writeByte(r.length-e),t.writeBytes(r,e,r.length-e),t.writeByte(0),t.writeString(";")}},i=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,o=h(),i=0;i<r;i+=1)o.add(String.fromCharCode(i));o.add(String.fromCharCode(r)),o.add(String.fromCharCode(e));var a=p(),u=function(t){var e=t,n=0,o=0,r={write:function(t,r){if(t>>>r!=0)throw"length over";for(;8<=n+r;)e.writeByte(255&(t<<n|o)),r-=8-n,t>>>=8-n,n=o=0;o|=t<<n,n+=r},flush:function(){0<n&&e.writeByte(o)}};return r}(a);u.write(r,n);var f=0,c=String.fromCharCode(l[f]);for(f+=1;f<l.length;){var g=String.fromCharCode(l[f]);f+=1,o.contains(c+g)?c+=g:(u.write(o.indexOf(c),n),o.size()<4095&&(o.size()==1<<n&&(n+=1),o.add(c+g)),c=g)}return u.write(o.indexOf(c),n),u.write(e,n),u.flush(),a.toByteArray()},h=function(){var r={},e=0,n={add:function(t){if(n.contains(t))throw"dup key:"+t;r[t]=e,e+=1},size:function(){return e},indexOf:function(t){return r[t]},contains:function(t){return void 0!==r[t]}};return n};return e}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=p();n.write(a);for(var u=function(){function e(t){a+=String.fromCharCode(r(63&t))}var n=0,o=0,i=0,a="",t={},r=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return t.writeByte=function(t){for(n=n<<8|255&t,o+=8,i+=1;6<=o;)e(n>>>o-6),o-=6},t.flush=function(){if(0<o&&(e(n<<6-o),o=n=0),i%3!=0)for(var t=3-i%3,r=0;r<t;r+=1)a+="="},t.toString=function(){return a},t}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return i}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||57344<=n?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
 <script>
 "use strict";
 const LS_KEY="matchwork_state_v1";
@@ -389,16 +495,16 @@ const BACKEND_JOBS=[
 ]
 let state=load();
 function load(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return{}}}
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}if(window.__syncPark)window.__syncPark()}
 function norm(s){return (s||"").toLowerCase()}
 function splitList(s){return norm(s).split(",").map(x=>x.trim()).filter(Boolean)}
 function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function addMsg(el,text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;el.appendChild(d);el.scrollTop=el.scrollHeight}
 
 /* ---------- Accounts: register, log in, session ---------- */
-function verifyDone(){const v=state.verify||{};return !!(v.face&&v.id)}
+function verifyDone(){const v=state.verify||{};return v.status==="pending_review"||v.status==="verified"}
 function needAccountFirst(){if(state.account)return false;alert("Register first — Step 1 creates your account, then you verify it here in Step 2.");const a=document.getElementById("auth");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}return true}
-function isVerified(){return !!(state.account&&(state.account.verified||verifyDone()))}
+function isVerified(){return !!(state.account&&state.account.verified)}
 function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session.email)===norm(state.account.email))}
 function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
 function applyAuthUI(){const li=isLoggedIn();const open=canAccessWorkspace();document.body.classList.toggle("logged-in",open);$("workspace").classList.toggle("hidden",!open);$("lockedCard").classList.toggle("hidden",open);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);$("authLoggedIn").classList.toggle("hidden",!li);const lt=$("lockedText");if(lt){if(!state.account)lt.textContent="Register first (Step 1), then verify your identity (Step 2), then log in (Step 3). Your workspace — CV, profile questions, interviews, matches and outcomes — stays locked until all three are done, in that order.";else if(!isVerified())lt.textContent="Verify your identity first (Step 2, above) — your account is registered but not verified yet, so the workspace stays locked and you cannot log in until verification is done.";else if(!li)lt.textContent="Log in to continue (Step 3, above) — you are verified, so logging in will open your workspace: CV, profile questions, Introduction Interview, matches and outcomes."}if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")"}}
@@ -406,7 +512,7 @@ function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("re
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
 function afterLogin(){if(!canAccessWorkspace()){applyAuthUI();return}save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}updateMatchNotification();const w=$("workspace");if(w&&w.scrollIntoView)try{w.scrollIntoView({behavior:"smooth"})}catch(e){}}
 $("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or use “Reset my data” in the workspace after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account created — you are NOT logged in yet. Next: Step 2 — verify your identity below (face first, then your ID). You can only log in after verification.";applyAuthUI();renderVerify();renderProgress();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}});
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first, on the left.";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isVerified()){state.session=null;save();msg.textContent="Verify your identity first — this account is not verified yet. Complete Step 2 (live face + ID verification) above, then log in. The workspace will not open before that.";applyAuthUI();renderVerify();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent="Welcome — you're logged in and verified. Your workspace is open below: CV and profile questions next, then your Introduction Interview, then matching.";afterLogin()});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;activateSeekerByEmail(email);const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first, on the left.";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isVerified()){state.session=null;save();msg.textContent="Verify your identity first — this account is not verified yet. Complete Step 2 (live face + ID verification) above, then log in. The workspace will not open before that.";applyAuthUI();renderVerify();const vf=document.getElementById("verify");if(vf&&vf.scrollIntoView)try{vf.scrollIntoView({behavior:"smooth"})}catch(e){}return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent="Welcome — you're logged in and verified. Your workspace is open below: CV and profile questions next, then your Introduction Interview, then matching.";afterLogin()});
 function doLogout(){state.session=null;save();applyAuthUI();renderProgress();window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
 
@@ -423,21 +529,168 @@ $("fField").addEventListener("change",togglePathways);
 $("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — the workspace only opens for logged-in, verified seekers.":"Log in to continue — the workspace only opens after you register, verify your identity, and log in.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
 $("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile();renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()});
 
-/* ---------- Camera verification ---------- */
-let streams={};
-async function startCam(videoId,btnId){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});streams[videoId]=s;$(videoId).srcObject=s;$(btnId).disabled=false;return true}catch(err){alert("Camera is unavailable or permission was denied. You can use the fallback button to continue — your verification will be marked as fallback-submitted.");return false}}
-function stopCam(videoId){if(streams[videoId]){streams[videoId].getTracks().forEach(t=>t.stop());delete streams[videoId]}}
-function capture(videoId,imgId){const v=$(videoId);if(!v.videoWidth){alert("Camera is not ready yet. Press Start camera first.");return null}const c=document.createElement("canvas");const scale=Math.min(1,640/v.videoWidth);c.width=v.videoWidth*scale;c.height=v.videoHeight*scale;c.getContext("2d").drawImage(v,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",0.72);$(imgId).src=url;$(imgId).style.display="block";stopCam(videoId);return url}
-$("faceStart").onclick=()=>{if(needAccountFirst())return;startCam("faceVideo","faceCapture")};
-$("faceCapture").onclick=()=>{if(needAccountFirst())return;const u=capture("faceVideo","faceImg");if(u){state.verify=state.verify||{};state.verify.face=u;state.verify.faceFallback=false;save();$("faceRetake").disabled=false;$("faceCapture").disabled=true;$("faceStatus").textContent="Face: captured live ✓";renderVerify();renderProgress()}};
-$("faceRetake").onclick=()=>{$("faceImg").style.display="none";state.verify.face=null;save();$("faceStatus").textContent="Face: not captured yet.";$("faceRetake").disabled=true;startCam("faceVideo","faceCapture");renderVerify()};
-$("faceFallback").onclick=()=>{if(needAccountFirst())return;state.verify=state.verify||{};state.verify.face="fallback";state.verify.faceFallback=true;save();$("faceStatus").textContent="Face: fallback submitted (no camera). A reviewer would check this in the full platform.";renderVerify();renderProgress()};
-$("idStart").onclick=()=>{if(needAccountFirst())return;startCam("idVideo","idCapture")};
-$("idCapture").onclick=()=>{if(needAccountFirst())return;const u=capture("idVideo","idImg");if(u){state.verify=state.verify||{};state.verify.id=u;state.verify.idType=$("idType").value;state.verify.idFallback=false;save();$("idRetake").disabled=false;$("idCapture").disabled=true;$("idStatus").textContent=$("idType").value+": captured live ✓";renderVerify();renderProgress()}};
-$("idRetake").onclick=()=>{$("idImg").style.display="none";state.verify.id=null;save();$("idStatus").textContent="ID: not captured yet.";$("idRetake").disabled=true;startCam("idVideo","idCapture");renderVerify()};
-$("idFallback").onclick=()=>{if(needAccountFirst())return;state.verify=state.verify||{};state.verify.id="fallback";state.verify.idType=$("idType").value;state.verify.idFallback=true;save();$("idStatus").textContent=$("idType").value+": fallback submitted (no camera).";renderVerify();renderProgress()};
-function renderVerify(){const v=state.verify||{};if(v.face){$("faceStatus").textContent=v.faceFallback?"Face: fallback submitted.":"Face: captured live ✓";if(!v.faceFallback&&v.face.startsWith("data:")){$("faceImg").src=v.face;$("faceImg").style.display="block";$("faceRetake").disabled=false}}if(v.id){$("idStatus").textContent=(v.idType||"ID")+": "+(v.idFallback?"fallback submitted.":"captured live ✓");if(!v.idFallback&&v.id.startsWith("data:")){$("idImg").src=v.id;$("idImg").style.display="block";$("idRetake").disabled=false;$("idType").value=v.idType||"National ID"}}
-$("verifyBadge").innerHTML=verifyDone()?'<span class="badge b-ok">Verification submitted — Pending Review</span> <span class="sub">In the full platform a reviewer approves this and your profile gets a Verified badge.</span>':'<span class="badge b-warn">Not verified yet</span>';if(verifyDone()&&state.account&&!state.account.verified){state.account.verified=true;save()}const vp=$("verifyDonePrompt");if(vp)vp.classList.toggle("hidden",!(verifyDone()&&!isLoggedIn()));const vl=$("verifyLocked");if(vl)vl.classList.toggle("hidden",!!state.account)}
+/* ---------- Verification: QR handoff to phone, ID front+back, review-gated ---------- */
+const VLINKS_KEY="matchwork_verify_links_v1";
+const VTOKEN_TTL=30*60*1000;
+let PHONE_VIEW_ACTIVE=false;
+function loadVLinks(){try{return JSON.parse(localStorage.getItem(VLINKS_KEY))||{}}catch(e){return{}}}
+function saveVLinks(m){try{localStorage.setItem(VLINKS_KEY,JSON.stringify(m))}catch(e){}}
+function newVerifyToken(){try{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){return "vt"+Date.now().toString(36)+Math.random().toString(36).slice(2,16)}}
+function verifyStatus(){const v=state.verify||{};return v.status||"none"}
+function createVerifyLink(){
+  if(!state.account)return null;
+  const links=loadVLinks();const email=norm(state.account.email);
+  Object.keys(links).forEach(t=>{if(links[t].email===email)delete links[t]});
+  const token=newVerifyToken();
+  links[token]={email:email,expires:Date.now()+VTOKEN_TTL,used:false};
+  saveVLinks(links);return token;
+}
+function verifyLinkUrl(token){return location.href.split("#")[0]+"#verify="+token}
+function validateVerifyToken(token){
+  const links=loadVLinks();const rec=token?links[token]:null;
+  if(!rec)return{ok:false,reason:"notfound"};
+  if(rec.used)return{ok:false,reason:"used"};
+  if(Date.now()>rec.expires)return{ok:false,reason:"expired"};
+  return{ok:true,email:rec.email,token:token};
+}
+function consumeVerifyToken(token){const links=loadVLinks();if(links[token]){links[token].used=true;saveVLinks(links)}}
+function drawQR(el,url){
+  if(!el)return;
+  try{const qr=qrcode(0,"M");qr.addData(url);qr.make();el.innerHTML=qr.createSvgTag({cellSize:4,margin:4,scalable:true});return}
+  catch(e){}
+  try{const qr2=qrcode(0,"M");qr2.addData(url);qr2.make();el.innerHTML=qr2.createSvgTag(4,4)}catch(e){el.innerHTML='<p class="sub" style="line-height:1.4">Could not draw the QR code — use the link below instead.</p>'}
+}
+/* ----- Seeker record store: every seeker (current, parked, sample) is a snapshot keyed by email, so the phone flow and the admin can reach the right record. ----- */
+const PARK_KEY="matchwork_parked_v1";
+function loadPark(){try{return JSON.parse(localStorage.getItem(PARK_KEY))||{}}catch(e){return{}}}
+function savePark(m){try{localStorage.setItem(PARK_KEY,JSON.stringify(m))}catch(e){}}
+function seekerSnapshot(){return{account:state.account||null,profile:state.profile||null,cv:state.cv||null,intro:state.intro||null,verify:state.verify||null,applications:state.applications||[],lastMatches:state.lastMatches||[],seenMatches:state.seenMatches||[],sample:!!(state.account&&state.account.sample)}}
+window.__syncPark=function(){try{if(!state.account)return;const m=loadPark();m[norm(state.account.email)]=seekerSnapshot();savePark(m)}catch(e){}};
+function allSeekerSnapshots(){const m=loadPark();const out={};Object.keys(m).forEach(k=>{if(m[k]&&m[k].account)out[k]=m[k]});if(state.account)out[norm(state.account.email)]=seekerSnapshot();return out}
+function findSeekerSnapshot(email){if(!email)return null;const all=allSeekerSnapshots();return all[norm(email)]||null}
+function applySnapshot(s){state.account=s.account||null;state.profile=s.profile||null;state.cv=s.cv||null;state.intro=s.intro||null;state.verify=s.verify||null;state.applications=s.applications||[];state.lastMatches=s.lastMatches||[];state.seenMatches=s.seenMatches||[];state.session=null;save()}
+function activateSeekerByEmail(email){
+  if(!email)return false;
+  if(state.account&&norm(state.account.email)===norm(email))return true;
+  const snap=findSeekerSnapshot(email);if(!snap)return false;
+  if(state.account){const m=loadPark();m[norm(state.account.email)]=seekerSnapshot();savePark(m)}
+  applySnapshot(snap);return true;
+}
+function setVerificationFor(email,patch){
+  const em=norm(email||"");
+  if(state.account&&norm(state.account.email)===em){state.verify=Object.assign({},state.verify||{},patch);save();return true}
+  const m=loadPark();const snap=m[em];if(!snap)return false;
+  snap.verify=Object.assign({},snap.verify||{},patch);savePark(m);return true;
+}
+function setAccountVerified(email,flag){
+  const em=norm(email||"");
+  if(state.account&&norm(state.account.email)===em){state.account.verified=flag;save();return}
+  const m=loadPark();if(m[em]&&m[em].account){m[em].account.verified=flag;savePark(m)}
+}
+/* Submitting NEVER verifies anyone: the record goes to Pending Review, and only an admin approval (Verifications tab) sets Verified. This browser-local demo has no vision model, so the copy is honest: the photos are compared during review. */
+function submitVerification(email,work){
+  const patch={status:"pending_review",idType:work.idType||"National ID",face:work.face||null,idFront:work.front||null,idBack:work.back||null,faceFallback:!!work.faceFb,idFrontFallback:!!work.frontFb,idBackFallback:!!work.backFb,submittedAt:new Date().toLocaleString(),reviewNote:"",note:"Submitted — Pending Review. Your selfie and ID photos are compared during review; you are not verified yet."};
+  return setVerificationFor(email,patch);
+}
+/* ----- Camera capture (element-based; used by the inline flow and the phone page) ----- */
+function startCamEl(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.resolve(false);return navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(s=>{video._stream=s;video.srcObject=s;return true}).catch(()=>{alert("Camera is unavailable or permission was denied. You can use the fallback button for a step — it is marked as fallback-submitted for the reviewer.");return false})}
+function stopCamEl(video){if(video&&video._stream){video._stream.getTracks().forEach(t=>t.stop());video._stream=null}}
+function captureEl(video,img){if(!video.videoWidth){alert("Camera is not ready yet. Press Start camera first.");return null}const c=document.createElement("canvas");const scale=Math.min(1,640/video.videoWidth);c.width=Math.round(video.videoWidth*scale);c.height=Math.round(video.videoHeight*scale);const ctx=c.getContext("2d");if(!ctx)return null;ctx.drawImage(video,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",0.72);img.src=url;img.style.display="block";stopCamEl(video);return url}
+function buildCaptureUI(container,opts){
+  container.innerHTML="";
+  const work={idType:"National ID",face:null,front:null,back:null,faceFb:false,frontFb:false,backFb:false};
+  const intro=document.createElement("div");
+  intro.innerHTML='<label>Document type <select class="capDocType"><option>National ID</option><option>Passport</option></select></label><p class="sub">For a National ID the BACK photo is required. For a Passport, photograph the details page as the front; the back (back cover) is optional.</p>';
+  container.appendChild(intro);
+  const sub1=document.createElement("button");sub1.type="button";sub1.className="btn";sub1.textContent="Submit for review";sub1.disabled=true;
+  function upd(){const needBack=work.idType!=="Passport";sub1.disabled=!(work.face&&work.front&&(!needBack||work.back))}
+  intro.querySelector(".capDocType").addEventListener("change",e=>{work.idType=e.target.value;upd()});
+  function step(title,guideCls,key){
+    const wrap=document.createElement("div");
+    const h=document.createElement("h4");h.style.margin="14px 0 6px";h.textContent=title;wrap.appendChild(h);
+    const frame=document.createElement("div");frame.className="frame";
+    const video=document.createElement("video");video.setAttribute("autoplay","");video.setAttribute("playsinline","");video.muted=true;
+    const guide=document.createElement("div");guide.className="guide"+(guideCls?" "+guideCls:"");
+    frame.appendChild(video);frame.appendChild(guide);wrap.appendChild(frame);
+    const img=document.createElement("img");img.className="capture";img.alt=title;wrap.appendChild(img);
+    const row=document.createElement("div");row.className="btnrow";
+    const bS=document.createElement("button");bS.type="button";bS.className="btn secondary";bS.textContent="Start camera";
+    const bC=document.createElement("button");bC.type="button";bC.className="btn";bC.textContent="Capture";bC.disabled=true;
+    const bR=document.createElement("button");bR.type="button";bR.className="btn ghost";bR.textContent="Retake";bR.disabled=true;
+    const bF=document.createElement("button");bF.type="button";bF.className="btn ghost";bF.textContent="Camera won\u2019t work — fallback";
+    row.appendChild(bS);row.appendChild(bC);row.appendChild(bR);row.appendChild(bF);wrap.appendChild(row);
+    const st=document.createElement("p");st.className="sub";st.style.marginTop="8px";st.textContent=title+": not captured yet.";wrap.appendChild(st);
+    bS.onclick=()=>{startCamEl(video).then(ok=>{if(ok)bC.disabled=false;else alert("Camera is unavailable or permission was denied. You can use the fallback button for this step.")})};
+    bC.onclick=()=>{const u=captureEl(video,img);if(u){work[key]=u;work[key+"Fb"]=false;bR.disabled=false;bC.disabled=true;st.textContent=title+": captured \u2713";upd()}};
+    bR.onclick=()=>{work[key]=null;work[key+"Fb"]=false;img.style.display="none";st.textContent=title+": not captured yet.";bR.disabled=true;startCamEl(video).then(ok=>{if(ok)bC.disabled=false});upd()};
+    bF.onclick=()=>{work[key]="fallback";work[key+"Fb"]=true;img.style.display="none";st.textContent=title+": fallback submitted (no camera) — the reviewer will see this was a fallback.";bR.disabled=false;upd()};
+    container.appendChild(wrap);
+  }
+  step("Step A — Live selfie","","face");
+  step("Step B — ID FRONT","doc","front");
+  step("Step C — ID BACK","doc","back");
+  const srow=document.createElement("div");srow.className="btnrow";srow.style.marginTop="16px";srow.appendChild(sub1);container.appendChild(srow);
+  const note=document.createElement("p");note.className="sub";note.textContent="Submitting sends your selfie and ID photos to review — it does NOT verify you by itself. Your status becomes Pending Review until the photos are compared and approved.";container.appendChild(note);
+  sub1.onclick=()=>{opts.onSubmit(work)};
+  upd();
+  return work;
+}
+function renderVerify(){
+  const locked=$("verifyLocked"),main=$("verifyMain"),status=$("verifyStatus"),done=$("verifyDonePrompt");
+  const hasAcc=!!state.account;const st=verifyStatus();
+  if(locked)locked.classList.toggle("hidden",hasAcc);
+  if(main)main.classList.toggle("hidden",!hasAcc);
+  if(done)done.classList.toggle("hidden",!(st==="pending_review"&&!isLoggedIn()));
+  if(!hasAcc||!status)return;
+  let h="";
+  if(st==="pending_review")h='<span class="badge b-warn">Pending Review</span> <span class="sub">Submitted '+esc((state.verify||{}).submittedAt||"")+' — your selfie and ID front &amp; back are being compared in review. You are <strong>not verified yet</strong>, and login stays locked until you are approved.</span>';
+  else if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your identity has been verified. You can log in at Step 3.</span>';
+  else if(st==="try_again")h='<span class="badge b-bad">Try Again</span> <span class="sub">'+esc((state.verify||{}).reviewNote||"Your last submission could not be approved. Please capture your selfie and ID again and resubmit.")+'</span>';
+  else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera.</span>';
+  status.innerHTML=h;
+  const showCapture=(st==="none"||st==="try_again");
+  const qrPanel=$("qrPanel");if(qrPanel)qrPanel.classList.toggle("hidden",!showCapture);
+  const devBtn=$("useDeviceBtn");if(devBtn)devBtn.classList.toggle("hidden",!showCapture);
+  if(!showCapture){const ic=$("inlineCapture");if(ic)ic.classList.add("hidden")}
+  if(showCapture){
+    const links=loadVLinks();let tok=state._vtoken;
+    if(!tok||!links[tok]||links[tok].used||Date.now()>links[tok].expires||norm(links[tok].email)!==norm(state.account.email)){tok=createVerifyLink();state._vtoken=tok;save()}
+    if(tok){const url=verifyLinkUrl(tok);drawQR($("qrBox"),url);const lt=$("qrLinkText");if(lt)lt.textContent=url;const qe=$("qrExpiry");if(qe)qe.textContent="This code is single-use and expires in about 30 minutes. If it expires or has been used, generate a new code — the old one stops working."}
+  }
+}
+function showPhoneVerify(token){
+  const hdr=document.querySelector("header"),hero=document.querySelector(".hero"),mn=document.querySelector("main"),ft=document.querySelector("footer");
+  if(hdr)hdr.classList.add("hidden");if(hero)hero.classList.add("hidden");if(mn)mn.classList.add("hidden");if(ft)ft.classList.add("hidden");
+  const view=$("phoneVerifyView");if(view)view.classList.remove("hidden");
+  const body=$("pvBody");if(!body)return;
+  const check=validateVerifyToken(token);
+  if(!check.ok){
+    body.innerHTML='<div class="note"><strong>This verification link is not active.</strong><br>'+(check.reason==="used"?"It has already been used. Go back to the verification step on MatchWork and generate a new code.":check.reason==="expired"?"It has expired. Go back to the verification step on MatchWork and generate a new code.":"It is not recognised. Check the link, or generate a new code from the verification step on MatchWork.")+'</div>';
+    return;
+  }
+  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph the <strong>front</strong> and the <strong>back</strong> of your ID. When you submit, your photos go to review — the selfie is compared with the photo on your ID during that review. Submitting does <strong>not</strong> verify you by itself: your status becomes Pending Review, and login stays locked until you are approved.</p><div id="pvCapture"></div>';
+  buildCaptureUI($("pvCapture"),{onSubmit:function(work){
+    if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>Submitted — Pending Review.</strong><br>Your selfie and ID photos were received and will be compared during review. You can close this page and return to MatchWork on your other device — once you are approved, you will be able to log in.</div>'}
+    else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
+  }});
+}
+function initVerification(){
+  const devBtn=$("useDeviceBtn");
+  if(devBtn)devBtn.onclick=()=>{
+    if(needAccountFirst())return;
+    const box=$("inlineCapture");if(!box)return;
+    box.classList.remove("hidden");
+    if(!box.dataset.built){box.dataset.built="1";buildCaptureUI(box,{onSubmit:function(work){
+      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("Verification submitted — Pending Review. Your photos are compared during review; you are not verified yet, and login stays locked until you are approved.")}
+    }})}
+  };
+  const g=$("qrGenBtn");if(g)g.onclick=()=>{state._vtoken=null;save();renderVerify()};
+  const r=$("qrRefreshBtn");if(r)r.onclick=()=>{if(state.account){const snap=findSeekerSnapshot(state.account.email);if(snap&&snap.verify)state.verify=snap.verify}renderVerify();renderProgress();applyAuthUI()};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.account){const snap=findSeekerSnapshot(state.account.email);if(snap&&snap.verify&&snap.verify.status!==verifyStatus()){state.verify=snap.verify;renderVerify();renderProgress();applyAuthUI()}}});
+  const m=(location.hash||"").match(/verify=([A-Za-z0-9_-]+)/);
+  if(m){PHONE_VIEW_ACTIVE=true;showPhoneVerify(m[1])}
+}
+
 
 /* ---------- Introduction interview ---------- */
 let introIdx=-1,introAnswers=[];
@@ -489,7 +742,8 @@ const ADMIN_KEY="matchwork_admin_v1";
 const JOBS_KEY="matchwork_jobs_override_v1";
 const ADMIN_SES_KEY="matchwork_admin_session";
 let adminAuthed=false;
-try{adminAuthed=sessionStorage.getItem(ADMIN_SES_KEY)==="1"}catch(e){}
+let adminRole=null,adminStaffEmail=null;
+try{const __ses=sessionStorage.getItem(ADMIN_SES_KEY);if(__ses==="1"){adminAuthed=true;adminRole="owner"}else if(__ses&&__ses.indexOf("staff:")===0){adminAuthed=true;adminRole="staff";adminStaffEmail=__ses.slice(6)}}catch(e){}
 async function sha256(text){
   try{
     if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
@@ -505,7 +759,10 @@ async function sha256(text){
   return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length;
 }
 function adminRecord(){try{return JSON.parse(localStorage.getItem(ADMIN_KEY))||null}catch(e){return null}}
-function setAdminSession(v){adminAuthed=v;try{if(v)sessionStorage.setItem(ADMIN_SES_KEY,"1");else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+function setAdminRole(role,email){adminRole=role;adminStaffEmail=email||null;adminAuthed=!!role;try{if(role==="owner")sessionStorage.setItem(ADMIN_SES_KEY,"1");else if(role==="staff")sessionStorage.setItem(ADMIN_SES_KEY,"staff:"+(email||""));else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+function setAdminSession(v){if(v)setAdminRole("owner");else setAdminRole(null)}
+function fallbackHash(text){let h1=0xdeadbeef,h2=0x41c6ce57;const s="mw-admin:"+text;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length}
+function currentAdminName(){if(adminRole==="staff"){const st=loadStaff().find(x=>norm(x.email)===norm(adminStaffEmail||""));return st?st.name+" (Staff)":"Staff"}return "Overall Admin"}
 /* Backend jobs: BACKEND_JOBS are the built-in defaults. Owner changes persist as a full override list in localStorage; matching uses the effective list, and Closed jobs never match. */
 function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.status||"open"}))}
 function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));if(!Array.isArray(o))return null;o.forEach(j=>{if(!j.work_mode){const d=BACKEND_JOBS.find(b=>b.id===j.id);if(d&&d.work_mode)j.work_mode=d.work_mode}});return o}catch(e){return null}}
@@ -516,6 +773,12 @@ function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIV
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
 function refreshSeekerMatches(){if(canAccessWorkspace()&&state.intro&&state.intro.done)runMatching()}
 function openAdmin(){const a=$("adminArea");if(a)a.classList.remove("hidden");renderAdmin();if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}}
+let adminTab="tabJobs";
+function showAdminTab(id){
+  adminTab=id;
+  ["tabJobs","tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.toggle("hidden",t!==id)});
+  document.querySelectorAll("[data-atab]").forEach(b=>{b.className=(b.getAttribute("data-atab")===id?"btn small":"btn ghost small")});
+}
 function renderAdmin(){
   const rec=adminRecord();
   const auth=$("adminAuthCard"),panel=$("adminPanel");if(!auth||!panel)return;
@@ -523,14 +786,26 @@ function renderAdmin(){
   panel.classList.toggle("hidden",!adminAuthed);
   $("adminSetupForm").classList.toggle("hidden",!!rec);
   $("adminLoginForm").classList.toggle("hidden",!rec);
-  if(adminAuthed){renderAdminJobs();renderAdminSeekers();renderAdminApps();renderAdminInvites()}
+  if(!adminAuthed)return;
+  const owner=adminRole==="owner";
+  const title=$("adminPanelTitle");if(title)title.textContent=owner?"Owner Admin Panel":"Staff Workspace — Jobs only";
+  const tabbar=$("adminTabBar");if(tabbar)tabbar.classList.toggle("hidden",!owner);
+  const sampleSec=$("adminSampleSection");if(sampleSec)sampleSec.classList.toggle("hidden",!owner);
+  const spw=$("staffPwBox");if(spw)spw.classList.toggle("hidden",owner);
+  if(owner){showAdminTab(adminTab||"tabJobs")}else{
+    ["tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.add("hidden")});
+    ["adminSeekers","adminVerifications","adminApps","adminInvites","adminPaymentsList","adminTeamList","payTotals"].forEach(id=>{const e=$(id);if(e)e.innerHTML=""});
+    const tj=$("tabJobs");if(tj)tj.classList.remove("hidden");adminTab="tabJobs";
+  }
+  renderAdminJobs();
+  if(owner){renderAdminSeekers();renderAdminVerifications();renderAdminApps();renderAdminInvites();renderAdminPayments();renderAdminTeam();renderSampleStatus()}
 }
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
   if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
-  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
-    h+='<tr><td><strong>'+esc(j.title)+'</strong></td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
+    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
   });
   h+='</tbody></table>';
   el.innerHTML=h;
@@ -548,11 +823,17 @@ function editAdminJob(id){
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
 }
 function renderAdminSeekers(){
-  const el=$("adminSeekers");if(!el)return;const a=state.account;
-  if(!a){el.innerHTML='<p class="sub">No job seeker has registered in this browser yet.</p>';return}
-  const matched=(state.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
-  const apps=(state.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
-  el.innerHTML='<div class="match"><p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+'<br>Verified: <strong>'+(isVerified()?"Yes":"No")+'</strong> · Profile done: <strong>'+((state.profile&&state.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(state.cv?("Yes ("+esc(state.cv.name)+")"):"No")+'</strong> · Introduction interview done: <strong>'+((state.intro&&state.intro.done)?("Yes (score "+state.intro.score+"/100)"):"No")+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p></div>';
+  const el=$("adminSeekers");if(!el)return;const all=allSeekerSnapshots();const keys=Object.keys(all);
+  if(!keys.length){el.innerHTML='<p class="sub">No job seekers have registered in this browser yet.</p>';return}
+  el.innerHTML="";
+  keys.forEach(k=>{
+    const snap=all[k];const a=snap.account;if(!a)return;
+    const matched=(snap.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
+    const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
+    const d=document.createElement("div");d.className="match";
+    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong> · Introduction interview done: <strong>'+((snap.intro&&snap.intro.done)?("Yes (score "+snap.intro.score+"/100)"):"No")+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
+    el.appendChild(d);
+  });
 }
 const ADMIN_OUTCOMES=["In Review","Shortlisted","Selected / Passed","Waitlisted","Not Selected","Closed"];
 function renderAdminApps(){
@@ -571,7 +852,7 @@ function renderAdminApps(){
     const n=$("adminAppMsg");if(n){n.className="formmsg ok";n.textContent='Outcome saved — the seeker now sees "'+s.value+'" in My matches & outcomes.'}
   }));
 }
-function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps()}}
+function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps();if(adminRole==="owner"){renderAdminVerifications();renderAdminPayments();renderAdminTeam()}}}
 function initAdmin(){
   const link=$("adminLink");if(link)link.addEventListener("click",e=>{e.preventDefault();openAdmin()});
   const invForm=$("adminInviteForm");
@@ -589,16 +870,24 @@ function initAdmin(){
     if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}
     const hash=await sha256(pw);
     try{localStorage.setItem(ADMIN_KEY,JSON.stringify({hash:hash,created:new Date().toISOString()}))}catch(err){}
-    setAdminSession(true);msg.textContent="";renderAdmin();
+    setAdminRole("owner");msg.textContent="";renderAdmin();
   });
   $("adminLoginForm").addEventListener("submit",async e=>{
     e.preventDefault();const msg=$("adminLoginMsg");msg.className="formmsg err";const rec=adminRecord();
+    const staffEmail=(($("adminLoginEmail")||{}).value||"").trim();
+    if(staffEmail){
+      const st=loadStaff().find(x=>norm(x.email)===norm(staffEmail));
+      if(!st){msg.textContent="No staff account with that email. Staff accounts are created by the Overall Admin in the Team tab.";return}
+      if(!st.active){msg.textContent="This staff account has been deactivated by the Overall Admin.";return}
+      if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
+      setAdminRole("staff",st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your jobs-only workspace is open below.";renderAdmin();return;
+    }
     if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
     const hash=await sha256($("adminLoginPw").value);
     if(hash!==rec.hash){msg.textContent="That admin password is not correct. Please check it and try again.";return}
-    setAdminSession(true);msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();
+    setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();
   });
-  $("adminLogout").addEventListener("click",()=>{setAdminSession(false);renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
+  $("adminLogout").addEventListener("click",()=>{setAdminRole(null);renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
   $("adminJobForm").addEventListener("submit",e=>{
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
@@ -606,6 +895,7 @@ function initAdmin(){
     const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),work_mode:$("ajWorkMode").value,field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
     const pw=$("ajPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
     const idx=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
+    job.enteredBy=(idx>=0&&EFFECTIVE_JOBS[idx].enteredBy)?EFFECTIVE_JOBS[idx].enteredBy:currentAdminName();
     if(idx>=0)EFFECTIVE_JOBS[idx]=job;else EFFECTIVE_JOBS.push(job);
     persistJobs();resetAdminJobForm();renderAdminJobs();refreshSeekerMatches();
     const m=$("adminJobMsg");m.className="formmsg ok";m.textContent="Saved — matching now uses the updated backend job list.";
@@ -811,7 +1101,7 @@ function bindEmployerActions(inv){
       inv.company=job.company;inv.contactPerson=$("empContact").value.trim();inv.contactEmail=$("empEmail").value.trim()||inv.contactEmail;
       inv.job=job;inv.stage="submitted";inv.submittedDate=new Date().toLocaleString();
       if(!EFFECTIVE_JOBS.some(j=>j.id===job.id)){EFFECTIVE_JOBS.push(job);persistJobs()}
-      syncAndSave(INVITES,inv);renderEmployerView();
+      syncAndSave(INVITES,inv);if(!PHONE_VIEW_ACTIVE)renderEmployerView();
       if(adminAuthed)renderAdminInvites();
     });
     return;
@@ -940,17 +1230,299 @@ function renderAdminInvites(){
     const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Approved — matching is now running for "+t.employerName+"."}
   });
   const pair=(attr,fn)=>{el.querySelectorAll("["+attr+"]").forEach(b=>b.onclick=()=>{const parts=b.getAttribute(attr).split("|");const t=INVITES.find(i=>i.token===parts[0]);if(!t)return;fn(t,parts[1]);saveInvites(INVITES);renderAdminInvites()})};
-  pair("data-inv-fee",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};t.releases[key].feePaid=true;t.releases[key].feeDate=new Date().toLocaleString()});
+  pair("data-inv-fee",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};t.releases[key].feePaid=true;t.releases[key].feeDate=new Date().toLocaleString();autoRecordInterviewFee(t,key)});
   pair("data-inv-release",(t,key)=>{t.releases=t.releases||{};t.releases[key]=t.releases[key]||{};if(!t.releases[key].feePaid){alert("Mark the interview fee PAID for this candidate first — candidates are only released after the interview fee is paid.");return}t.releases[key].released=true;t.releases[key].releasedDate=new Date().toLocaleString()});
   pair("data-inv-handover",(t,key)=>{t.handover=t.handover||{};t.handover[key]=true});
   pair("data-inv-unblock",(t,key)=>{const th=t.threads&&t.threads[key];if(th){th.paused=false;th.employerStrikes=0;th.candidateStrikes=0}t.flagged=Object.values(t.threads||{}).some(x=>x.paused)});
 }
 
+
+/* ---------- Staff accounts (Team) ---------- */
+const STAFF_KEY="matchwork_staff_v1";
+function loadStaff(){try{const v=JSON.parse(localStorage.getItem(STAFF_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
+function saveStaff(l){try{localStorage.setItem(STAFF_KEY,JSON.stringify(l))}catch(e){}}
+function renderAdminTeam(){
+  const el=$("adminTeamList");if(!el)return;const staff=loadStaff();
+  if(!staff.length){el.innerHTML='<p class="sub">No staff accounts yet. Add one with the form above — they sign in on this same admin login screen with their email and password, and only ever see the jobs workspace.</p>';return}
+  el.innerHTML="";
+  staff.forEach((s,i)=>{
+    const count=EFFECTIVE_JOBS.filter(j=>norm(j.enteredBy||"")===norm(s.name+" (Staff)")).length;
+    const d=document.createElement("div");d.className="match";
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong></p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    el.appendChild(d);
+  });
+  el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
+  el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 6 characters):");if(!np)return;if(np.length<6){alert("That password is too short.");return}s.hash=fallbackHash(np);saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password.")});
+}
+
+/* ---------- Admin: Verifications queue ---------- */
+function renderAdminVerifications(){
+  const el=$("adminVerifications");if(!el)return;
+  const all=allSeekerSnapshots();
+  const rows=Object.keys(all).map(k=>all[k]).filter(s=>s.verify&&(s.verify.status==="pending_review"||s.verify.status==="try_again"));
+  if(!rows.length){el.innerHTML='<p class="sub">No verification submissions are waiting for review. When a seeker submits their selfie and ID photos, they appear here with all three images for comparison.</p>';return}
+  el.innerHTML="";
+  rows.forEach(snap=>{
+    const v=snap.verify;const d=document.createElement("div");d.className="match";
+    const img=(src,label)=>'<div style="flex:1;min-width:150px"><p class="sub" style="margin:0 0 4px"><strong>'+label+'</strong></p>'+(src&&src!=="fallback"?'<img src="'+src+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="'+label+'">':'<p class="sub">Fallback submitted — no photo.</p>')+'</div>';
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(v.status==="pending_review"?"b-warn":"b-bad")+'">'+(v.status==="pending_review"?"Pending Review":"Try Again — waiting for a new submission")+'</span></p></div></div>'
+    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+'<br>Compare the selfie with the photo on the ID front yourself — this seeker is only marked Verified when you approve here. (This browser-local demo does not run an automatic face match; the comparison happens at this review.)</p>'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,"ID front")+img(v.idBack,"ID back")+'</div>'
+    +(v.status==="pending_review"?'<label>Reason if asking to redo<input type="text" class="vReason" placeholder="e.g. The face in the selfie does not match the photo on the ID"></label><div class="btnrow"><button type="button" class="btn small vApprove">Approve — mark Verified</button><button type="button" class="btn ghost small vRedo">Ask to redo</button></div>':"");
+    el.appendChild(d);
+    const em=snap.account.email;
+    const ap=d.querySelector(".vApprove");if(ap)ap.onclick=()=>{setVerificationFor(em,{status:"verified",reviewNote:""});setAccountVerified(em,true);renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
+    const rd=d.querySelector(".vRedo");if(rd)rd.onclick=()=>{const inp=d.querySelector(".vReason");const reason=inp&&inp.value.trim()?inp.value.trim():"Your photos could not be approved — please capture your selfie and ID again and resubmit.";setAccountVerified(em,false);setVerificationFor(em,{status:"try_again",reviewNote:reason});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
+  });
+}
+
+/* ---------- Payments ledger (owner only) ---------- */
+const PAY_KEY="matchwork_payments_v1";
+function loadPayments(){try{const v=JSON.parse(localStorage.getItem(PAY_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
+function savePayments(l){try{localStorage.setItem(PAY_KEY,JSON.stringify(l))}catch(e){}}
+function kes(n){return "KES "+Number(n||0).toLocaleString("en-KE")}
+function filteredPayments(){
+  let l=loadPayments();
+  const fe=$("apFilterEmployer")?norm($("apFilterEmployer").value||""):"";
+  const ft=$("apFilterType")?$("apFilterType").value:"";
+  const fs=$("apFilterStatus")?$("apFilterStatus").value:"";
+  if(fe)l=l.filter(p=>norm(p.employer||"").includes(fe));
+  if(ft)l=l.filter(p=>p.type===ft);
+  if(fs)l=l.filter(p=>p.status===fs);
+  return l;
+}
+function paymentsCSVText(list){
+  const rows=[["Date","Employer","Job","Candidate","Type","Amount (KES)","Method","Status","Reference","Notes"]];
+  (list||[]).forEach(p=>rows.push([p.date,p.employer,p.job,p.candidate,p.type,p.amount,p.method,p.status,p.reference,p.notes]));
+  return rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
+}
+function renderAdminPayments(){
+  const el=$("adminPaymentsList");if(!el)return;const all=loadPayments();
+  const conf=all.filter(p=>p.status==="Confirmed");
+  const total=conf.reduce((s,p)=>s+Number(p.amount||0),0);
+  const now=new Date();
+  const monthTotal=conf.filter(p=>{const d=new Date(p.date);return !isNaN(d)&&d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()}).reduce((s,p)=>s+Number(p.amount||0),0);
+  const pend=all.filter(p=>p.status==="Pending").reduce((s,p)=>s+Number(p.amount||0),0);
+  const ref=all.filter(p=>p.status==="Refunded").reduce((s,p)=>s+Number(p.amount||0),0);
+  const dash=$("payTotals");
+  if(dash)dash.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="badge b-ok">Total received (Confirmed): '+kes(total)+' (~$'+(total/130.14).toFixed(2)+')</span><span class="badge b-info">This month: '+kes(monthTotal)+' (~$'+(monthTotal/130.14).toFixed(2)+')</span><span class="badge b-warn">Pending: '+kes(pend)+'</span><span class="badge b-bad">Refunded: '+kes(ref)+'</span></div>';
+  const l=filteredPayments();
+  if(!l.length){el.innerHTML='<p class="sub">No payment records match the filters. Add one with the form below.</p>';return}
+  let h='<table class="admintable"><thead><tr><th>Date</th><th>Employer</th><th>Job / Candidate</th><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th><th>Actions</th></tr></thead><tbody>';
+  l.forEach(p=>{
+    const idx=all.indexOf(p);
+    h+='<tr><td>'+esc(p.date||"")+'</td><td>'+esc(p.employer||"")+(p.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(((p.job||"")+(p.candidate?" · "+p.candidate:""))||"—")+'</td><td>'+esc(p.type||"")+'</td><td>'+kes(p.amount)+'</td><td>'+esc(p.method||"")+'</td><td><span class="badge '+(p.status==="Confirmed"?"b-ok":p.status==="Refunded"?"b-bad":"b-warn")+'">'+esc(p.status||"")+'</span></td><td>'+esc(p.reference||"—")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-payedit="'+idx+'">Edit</button> <button type="button" class="btn ghost small" data-paydel="'+idx+'">Delete</button></td></tr>';
+  });
+  h+='</tbody></table>';el.innerHTML=h;
+  el.querySelectorAll("[data-payedit]").forEach(b=>b.onclick=()=>editPayment(+b.getAttribute("data-payedit")));
+  el.querySelectorAll("[data-paydel]").forEach(b=>b.onclick=()=>{if(!confirm("Delete this payment record?"))return;const l2=loadPayments();l2.splice(+b.getAttribute("data-paydel"),1);savePayments(l2);renderAdminPayments()});
+}
+function resetPayForm(){const f=$("adminPayForm");if(f)f.reset();$("apEditIdx").value="";$("adminPayFormTitle").textContent="Add a payment record";$("adminPayCancel").classList.add("hidden");const d=$("apDate");if(d)d.value=new Date().toISOString().slice(0,10)}
+function editPayment(idx){
+  const p=loadPayments()[idx];if(!p)return;
+  $("apEditIdx").value=idx;$("apDate").value=p.date||"";$("apEmployer").value=p.employer||"";$("apJob").value=p.job||"";$("apCandidate").value=p.candidate||"";$("apType").value=p.type||"Other";$("apAmount").value=p.amount||"";$("apMethod").value=p.method||"M-Pesa";$("apStatus").value=p.status||"Confirmed";$("apRef").value=p.reference||"";$("apNotes").value=p.notes||"";
+  $("adminPayFormTitle").textContent="Edit payment record";$("adminPayCancel").classList.remove("hidden");
+  const f=$("adminPayForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
+}
+function savePaymentFromForm(e){
+  e.preventDefault();
+  const idx=$("apEditIdx").value;
+  const rec={date:$("apDate").value||new Date().toISOString().slice(0,10),employer:$("apEmployer").value.trim(),job:$("apJob").value.trim(),candidate:$("apCandidate").value.trim(),type:$("apType").value,amount:Number($("apAmount").value||0),method:$("apMethod").value,status:$("apStatus").value,reference:$("apRef").value.trim(),notes:$("apNotes").value.trim(),sample:false};
+  const l=loadPayments();
+  if(idx!==""&&l[+idx]){rec.sample=!!l[+idx].sample;rec.releaseRef=l[+idx].releaseRef;l[+idx]=rec}else l.push(rec);
+  savePayments(l);resetPayForm();renderAdminPayments();
+  const m=$("adminPayMsg");if(m){m.className="formmsg ok";m.textContent="Payment record saved."}
+}
+function exportPaymentsCSV(){
+  const csv=paymentsCSVText(filteredPayments());
+  const blob=new Blob([csv],{type:"text/csv"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="matchwork-payments.csv";document.body.appendChild(a);a.click();a.remove();
+}
+/* Confirming an interview fee in Employer Links auto-creates ONE Confirmed payment record per release. */
+function autoRecordInterviewFee(inv,key){
+  const ref=inv.token+":"+key;const l=loadPayments();
+  if(l.some(p=>p.releaseRef===ref))return;
+  const isCI=!!(inv.job&&(inv.job.pathway||norm(inv.job.field||"").indexOf("community impact")===0));
+  l.push({date:new Date().toISOString().slice(0,10),employer:inv.employerName||(inv.job?inv.job.company:"")||"",job:inv.job?inv.job.title:"",candidate:candidateDisplay().name,type:isCI?"Interview fee — Community Impact":"Interview fee — Regular",amount:isCI?1300:2500,method:"M-Pesa",status:"Confirmed",reference:"",notes:"Auto-recorded when the interview fee was confirmed in Employer Links.",releaseRef:ref,sample:!!inv.sample});
+  savePayments(l);
+  if(adminAuthed&&adminRole==="owner")renderAdminPayments();
+}
+
+/* ---------- Sample data (demo dataset, tagged sample:true everywhere) ---------- */
+const SAMPLE_FLAG_KEY="matchwork_samples_v1";
+function sampleImage(label,bg,fg){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="'+bg+'"/><circle cx="240" cy="145" r="58" fill="'+fg+'" opacity="0.55"/><rect x="155" y="218" width="170" height="88" rx="16" fill="'+fg+'" opacity="0.55"/><text x="240" y="42" font-family="Arial,sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">SAMPLE</text><text x="240" y="338" font-family="Arial,sans-serif" font-size="17" fill="#ffffff" text-anchor="middle">'+label+'</text></svg>';
+  return "data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(svg)));
+}
+function daysAgoISO(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
+function sampleIntro(name,roles,skills,score){
+  return{answers:["I am "+name+", and I am looking for "+roles+".","I have solid experience behind me, and I am proud of the results I delivered for my team and my customers.","My strongest skills are "+skills+", and I use them every day at work.","I do my best work in a supportive team with a clear and fair manager.","My goal for my next job is to grow and take on more responsibility, and employers should know I am reliable and ready to start."],score:score,summary:"Introduction summary: "+name+" is looking for "+roles+". Key skills mentioned: "+skills+". Their answers were detailed and specific, showing clear experience and goals.",done:true};
+}
+function buildSampleSeekers(){
+  const modes=["remote","hybrid","onsite"];
+  const A={account:{name:"Amina Njoroge",email:"amina.demo@example.com",password:"demo1234",verified:true,sample:true},
+    profile:{name:"Amina Njoroge",email:"amina.demo@example.com",location:"Nairobi, Kenya",field:"Retail & Sales",skills:"sales, team leadership, customer service, inventory, merchandising, cash handling",experience:"8 years in retail, most recently a store manager leading a team of 12 in a busy Nairobi store.",roles:"Store Manager, Retail Manager",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
+    cv:{name:"Amina_Njoroge_CV.txt",size:"3 KB",text:"Amina Njoroge — Retail Store Manager\n8 years of retail experience: sales, team leadership, customer service, inventory and merchandising. Most recently Store Manager leading a team of 12."},
+    intro:sampleIntro("Amina Njoroge","Store Manager, Retail Manager","sales, team leadership, customer service, inventory, merchandising",88),
+    verify:{status:"verified",idType:"National ID"},
+    applications:[{jobId:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",status:"AI Interview Completed / In Review",answers:["Sample application"],date:daysAgoISO(2)},{jobId:"j5",title:"Digital Marketing Specialist",company:"Nairobi digital marketing agency",location:"Nairobi, Kenya",status:"Shortlisted",answers:["Sample application"],date:daysAgoISO(4)}],
+    lastMatches:["j1","j5"],seenMatches:["j1","j5"],sample:true};
+  const B={account:{name:"Brian Otieno",email:"brian.demo@example.com",password:"demo1234",verified:true,sample:true},
+    profile:{name:"Brian Otieno",email:"brian.demo@example.com",location:"Kisumu, Kenya",field:"Other",skills:"astrophotography, beekeeping, telescope repair",experience:"Hobbyist beekeeper and amateur astronomer looking for a first formal role.",roles:"Beekeeper, Astronomy Assistant",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
+    cv:{name:"Brian_Otieno_CV.txt",size:"1 KB",text:"Brian Otieno — beekeeping and astrophotography hobbyist."},
+    intro:{answers:["I keep bees and photograph the night sky.","I have kept bees for three years.","Beekeeping, astrophotography, telescope repair.","A quiet team outdoors.","I want a first formal job."],score:41,summary:"Introduction summary: Brian Otieno is looking for Beekeeper, Astronomy Assistant roles. Their answers were brief.",done:true},
+    verify:{status:"verified",idType:"Passport"},
+    applications:[],lastMatches:[],seenMatches:[],sample:true};
+  const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:false,sample:true},
+    profile:null,cv:null,intro:null,
+    verify:{status:"pending_review",idType:"National ID",face:sampleImage("Selfie — Catherine (sample)","#7c3aed","#ede9fe"),idFront:sampleImage("National ID — FRONT (sample)","#175cd3","#dbeafe"),idBack:sampleImage("National ID — BACK (sample)","#067647","#d1fae5"),faceFallback:false,idFrontFallback:false,idBackFallback:false,submittedAt:new Date().toLocaleString(),reviewNote:""},
+    applications:[],lastMatches:[],seenMatches:[],sample:true};
+  const D={account:{name:"David Kiprop",email:"david.demo@example.com",password:"demo1234",verified:false,sample:true},
+    profile:null,cv:null,intro:null,verify:null,applications:[],lastMatches:[],seenMatches:[],sample:true};
+  const E={account:{name:"Esther Muthoni",email:"esther.demo@example.com",password:"demo1234",verified:true,sample:true},
+    profile:{name:"Esther Muthoni",email:"esther.demo@example.com",location:"Nairobi, Kenya",field:"Healthcare",skills:"patient care, nursing, clinical, medication, empathy, triage",experience:"6 years as a registered nurse in medical wards.",roles:"Nurse, Registered Nurse",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
+    cv:{name:"Esther_Muthoni_CV.txt",size:"2 KB",text:"Esther Muthoni — Registered Nurse, 6 years of ward experience."},
+    intro:sampleIntro("Esther Muthoni","Nurse, Registered Nurse","patient care, nursing, empathy, triage",82),
+    verify:{status:"verified",idType:"National ID"},
+    applications:[{jobId:"j3",title:"Registered Nurse — Medical Ward",company:"Nairobi private hospital",location:"Nairobi, Kenya",status:"Selected / Passed",answers:["Sample application"],date:daysAgoISO(6)}],
+    lastMatches:["j3"],seenMatches:["j3"],sample:true};
+  const F={account:{name:"Faith Achieng",email:"faith.demo@example.com",password:"demo1234",verified:true,sample:true},
+    profile:{name:"Faith Achieng",email:"faith.demo@example.com",location:"Nairobi, Kenya",field:"Marketing",skills:"social media, content, analytics, copywriting, seo, advertising",experience:"2 years running social media accounts for small businesses.",roles:"Marketing Intern, Digital Marketer",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
+    cv:{name:"Faith_Achieng_CV.txt",size:"2 KB",text:"Faith Achieng — social media and content marketer."},
+    intro:sampleIntro("Faith Achieng","Marketing Intern, Digital Marketer","social media, content, analytics, copywriting",76),
+    verify:{status:"verified",idType:"National ID"},
+    applications:[{jobId:"j16",title:"Marketing Intern",company:"Nairobi marketing agency",location:"Nairobi, Kenya",status:"Waitlisted",answers:["Sample application"],date:daysAgoISO(3)},{jobId:"j5",title:"Digital Marketing Specialist",company:"Nairobi digital marketing agency",location:"Nairobi, Kenya",status:"Not Selected",answers:["Sample application"],date:daysAgoISO(5)}],
+    lastMatches:["j16","j5"],seenMatches:["j16","j5"],sample:true};
+  return [A,B,C,D,E,F];
+}
+const SAMPLE_JOBS=[
+{id:"sj1",title:"Community Health Worker",company:"Kisumu community health NGO",location:"Kisumu, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"social",skills:["community support","health education","communication","empathy","record keeping"],roles:["community health worker","community support worker"],keywords:["community","health","support","outreach"],status:"open",sample:true,enteredBy:"Kevin Maina (Staff)"},
+{id:"sj2",title:"Marketing Intern",company:"Nakuru digital agency",location:"Nakuru, Kenya",work_mode:"hybrid",field:"Marketing",pay:{kind:"paid",label:"Paid internship",detail:"KES 15,000/month stipend"},skills:["social media","content","copywriting","analytics"],roles:["intern","marketing intern","trainee"],keywords:["intern","internship","marketing","social media","trainee"],status:"open",sample:true,enteredBy:"Kevin Maina (Staff)"},
+{id:"sj3",title:"Programme Support Intern — NGO",company:"Nairobi relief NGO",location:"Nairobi, Kenya",work_mode:"onsite",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"intern",pay:{kind:"unpaid",label:"Unpaid internship",detail:"Training, mentoring & certificate — no salary"},skills:["programme support","data entry","report writing","community support"],roles:["intern","programme intern","trainee"],keywords:["intern","internship","ngo","programme","trainee"],status:"open",sample:true,enteredBy:"Overall Admin"},
+{id:"sj4",title:"Customer Support Specialist (Remote)",company:"Kenyan support centre",location:"Remote (Kenya)",work_mode:"remote",field:"Customer Service",skills:["customer service","communication","problem solving","crm","patience"],roles:["customer support","support specialist"],keywords:["support","customer","help","service"],status:"open",sample:true,enteredBy:"Overall Admin"},
+{id:"sj5",title:"Events Volunteer",company:"Eldoret community festival trust",location:"Eldoret, Kenya",work_mode:"hybrid",field:"Community Impact & Care — Social Work, Volunteering & Internships",pathway:"volunteer",skills:["event support","teamwork","communication","community outreach"],roles:["volunteer","events volunteer"],keywords:["volunteer","events","community","helping"],status:"open",sample:true,enteredBy:"Kevin Maina (Staff)"}
+];
+function buildSampleInvites(){
+  const keyA="amina.demo@example.com";
+  return [
+   {token:"sample-invite-one",employerName:"Mombasa beach hotel group",contactEmail:"hr@mombasa-hotel.example",status:"active",stage:"submitted",created:daysAgoISO(2),company:"Mombasa beach hotel group",contactPerson:"Sample HR Manager",job:{id:"esample1",title:"Hotel Front Office Supervisor",company:"Mombasa beach hotel group",location:"Mombasa, Kenya",work_mode:"onsite",field:"Hospitality",skills:["guest relations","front desk","hospitality","communication","bookings"],roles:["front office supervisor","receptionist"],keywords:["hotel","guest","hospitality"],status:"open",sample:true},releases:{},decisions:{},decisionDates:{},threads:{},handover:{},flagged:false,submittedDate:daysAgoISO(1),sample:true},
+   {token:"sample-invite-two",employerName:"Nairobi retail chain",contactEmail:"hr@nairobi-retail.example",status:"active",stage:"approved",created:daysAgoISO(5),company:"Nairobi retail chain",contactPerson:"Sample Store Director",job:{id:"esample2",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","merchandising"],roles:["store manager","retail manager"],keywords:["retail","store","sales","customers"],status:"open",sample:true},
+    releases:{},decisions:{},decisionDates:{},threads:{},handover:{},flagged:false,sample:true}
+  ].map(inv=>{
+    if(inv.token==="sample-invite-two"){
+      inv.releases[keyA]={feePaid:true,feeDate:daysAgoISO(1),released:true,releasedDate:daysAgoISO(1)};
+      inv.threads[keyA]={messages:[{side:"employer",text:"Hello Amina, thank you for your application. Can you tell us about your experience leading a retail team?",date:daysAgoISO(1)},{side:"candidate",text:"Hello, and thank you. I led a team of 12 as a store manager for three years, and I handled sales targets, stock and customer service.",date:daysAgoISO(1)},{side:"employer",text:"That sounds great. What is your notice period, and are you able to start this month?",date:daysAgoISO(0)}],blocked:[{side:"employer",kind:"an email address",redacted:"••••••••••••••••••••",date:daysAgoISO(1)}],employerStrikes:1,candidateStrikes:0,paused:false};
+    }
+    return inv;
+  });
+}
+function buildSamplePayments(){
+  return [
+   {date:daysAgoISO(1),employer:"Nairobi retail chain",job:"Retail Store Manager",candidate:"Amina Njoroge",type:"Interview fee — Regular",amount:2500,method:"M-Pesa",status:"Confirmed",reference:"QK7X2P9LMN",notes:"Sample record — interview fee for a released candidate.",sample:true},
+   {date:daysAgoISO(4),employer:"Nairobi private hospital",job:"Registered Nurse — Medical Ward",candidate:"Esther Muthoni",type:"Pay per hire — Professional",amount:30000,method:"Bank transfer",status:"Confirmed",reference:"BNK-2026-118",notes:"Sample record — hire confirmed.",sample:true},
+   {date:daysAgoISO(2),employer:"Kisumu community services organisation",job:"Community Social Work Assistant",candidate:"",type:"Interview fee — Community Impact",amount:1300,method:"M-Pesa",status:"Pending",reference:"",notes:"Sample record — awaiting confirmation.",sample:true},
+   {date:daysAgoISO(3),employer:"Nairobi marketing agency",job:"Marketing Intern",candidate:"Faith Achieng",type:"Internship placement — Paid",amount:5000,method:"M-Pesa",status:"Confirmed",reference:"QH3M8ZK2RT",notes:"Sample record.",sample:true},
+   {date:daysAgoISO(0),employer:"Mombasa beach hotel group",job:"",candidate:"",type:"Subscription — Growth",amount:19500,method:"Bank transfer",status:"Pending",reference:"",notes:"Sample record — monthly subscription, awaiting payment.",sample:true},
+   {date:daysAgoISO(5),employer:"Nairobi digital marketing agency",job:"Digital Marketing Specialist",candidate:"Faith Achieng",type:"Verified candidate report",amount:2000,method:"Cash",status:"Confirmed",reference:"",notes:"Sample record.",sample:true}
+  ];
+}
+function sampleDataPresent(){
+  return loadStaff().some(s=>s.sample)||loadPayments().some(p=>p.sample)||Object.keys(loadPark()).some(k=>{const s=loadPark()[k];return s&&s.sample});
+}
+function loadSampleData(){
+  const staff=loadStaff();
+  if(!staff.some(s=>s.sample)){staff.push({name:"Kevin Maina",email:"kevin.staff@matchwork.demo",hash:fallbackHash("demo1234"),active:true,sample:true});saveStaff(staff)}
+  SAMPLE_JOBS.forEach(j=>{if(!EFFECTIVE_JOBS.some(x=>x.id===j.id))EFFECTIVE_JOBS.push(JSON.parse(JSON.stringify(j)))});
+  const invs=loadInvites();
+  buildSampleInvites().forEach(inv=>{
+    if(!invs.some(x=>x.token===inv.token))invs.push(inv);
+    if(inv.job&&!EFFECTIVE_JOBS.some(x=>x.id===inv.job.id)){EFFECTIVE_JOBS.push(JSON.parse(JSON.stringify(inv.job)))}
+  });
+  saveInvites(invs);persistJobs();
+  const pays=loadPayments();
+  if(!pays.some(p=>p.sample)){buildSamplePayments().forEach(p=>pays.push(p));savePayments(pays)}
+  const park=loadPark();
+  buildSampleSeekers().forEach(s=>{park[norm(s.account.email)]=s});
+  savePark(park);
+  try{localStorage.setItem(SAMPLE_FLAG_KEY,"loaded")}catch(e){}
+  renderSampleStatus();
+}
+function removeSampleData(){
+  saveStaff(loadStaff().filter(s=>!s.sample));
+  EFFECTIVE_JOBS=EFFECTIVE_JOBS.filter(j=>!j.sample);persistJobs();
+  saveInvites(loadInvites().filter(i=>!i.sample));
+  savePayments(loadPayments().filter(p=>!p.sample));
+  const park=loadPark();Object.keys(park).forEach(k=>{if(park[k]&&park[k].sample)delete park[k]});savePark(park);
+  const links=loadVLinks();Object.keys(links).forEach(t=>{const s=findSeekerSnapshot(links[t].email);if(!s)delete links[t]});saveVLinks(links);
+  if(state.account&&state.account.sample){state.account=null;state.profile=null;state.cv=null;state.intro=null;state.verify=null;state.applications=[];state.lastMatches=[];state.seenMatches=[];state.session=null;save()}
+  try{localStorage.setItem(SAMPLE_FLAG_KEY,"removed")}catch(e){}
+  renderSampleStatus();
+}
+function renderSampleStatus(){
+  const el=$("sampleStatus");if(!el)return;
+  if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins: sample seekers use password demo1234 (emails are listed by the Log in form on the main site); sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
+  else{el.className="formmsg";el.textContent="No sample data is loaded right now."}
+}
+function renderDemoNotes(){
+  const has=sampleDataPresent();
+  const dn=$("demoLogins");
+  if(dn){dn.classList.toggle("hidden",!has);if(has)dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
+    +'amina.demo@example.com — fully set up, strong matches, applications In Review &amp; Shortlisted<br>'
+    +'brian.demo@example.com — verified, no matches yet (profile under review)<br>'
+    +'catherine.demo@example.com — verification in Pending Review (admin must approve before she can log in)<br>'
+    +'david.demo@example.com — registered, not yet verified<br>'
+    +'esther.demo@example.com — application Selected / Passed<br>'
+    +'faith.demo@example.com — applications Waitlisted &amp; Not Selected<br>'
+    +'Password for every sample seeker: <strong>demo1234</strong>'}
+  const an=$("adminDemoNote");
+  if(an){an.classList.toggle("hidden",!has);if(has)an.innerHTML='<strong>Demo logins:</strong> Overall Admin — the password <em>you</em> set on this screen (it is never known to anyone else). Sample staff — put <strong>kevin.staff@matchwork.demo</strong> in the Staff email field, password <strong>demo1234</strong> (jobs-only workspace). Sample job seekers are listed next to the Log in form on the main site, all with password <strong>demo1234</strong>.'}
+}
+function maybeAutoSeedSamples(){
+  try{
+    if(localStorage.getItem(SAMPLE_FLAG_KEY))return;
+    const empty=!adminRecord()&&!state.account&&!Object.keys(loadPark()).length&&!loadStaff().length&&!loadPayments().length&&!loadInvites().length;
+    if(empty)loadSampleData();
+  }catch(e){}
+}
+
+/* ---------- Extra wiring: tabs, team form, payments form, staff password, sample controls ---------- */
+function initAdminExtras(){
+  document.querySelectorAll("[data-atab]").forEach(b=>b.onclick=()=>showAdminTab(b.getAttribute("data-atab")));
+  const tf=$("adminStaffForm");
+  if(tf)tf.addEventListener("submit",e=>{
+    e.preventDefault();
+    const name=$("asName").value.trim(),email=$("asEmail").value.trim(),pw=$("asPw").value;const msg=$("adminStaffMsg");msg.className="formmsg err";
+    if(pw.length<6){msg.textContent="The temporary password must be at least 6 characters.";return}
+    const l=loadStaff();
+    if(l.some(x=>norm(x.email)===norm(email))){msg.textContent="A staff account with that email already exists.";return}
+    l.push({name:name,email:email,hash:fallbackHash(pw),active:true,sample:false});saveStaff(l);tf.reset();
+    msg.className="formmsg ok";msg.textContent="Staff account created for "+name+". They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.";
+    renderAdminTeam();
+  });
+  const pf=$("adminPayForm");if(pf)pf.addEventListener("submit",savePaymentFromForm);
+  const preset=$("apPreset");
+  if(preset)preset.addEventListener("change",()=>{if(!preset.value)return;const parts=preset.value.split("|");$("apType").value=parts[0];$("apAmount").value=parts[1]});
+  ["apFilterEmployer","apFilterType","apFilterStatus"].forEach(id=>{const f=$(id);if(f){f.addEventListener("change",renderAdminPayments);f.addEventListener("input",renderAdminPayments)}});
+  const csv=$("payCsvBtn");if(csv)csv.onclick=exportPaymentsCSV;
+  const pc=$("adminPayCancel");if(pc)pc.onclick=()=>resetPayForm();
+  resetPayForm();
+  const spw=$("staffPwForm");
+  if(spw)spw.addEventListener("submit",e=>{
+    e.preventDefault();const np=$("staffNewPw").value;const m=$("staffPwMsg");m.className="formmsg err";
+    if(np.length<6){m.textContent="The new password must be at least 6 characters.";return}
+    const l=loadStaff();const s=l.find(x=>norm(x.email)===norm(adminStaffEmail||""));
+    if(!s){m.textContent="Staff account not found.";return}
+    s.hash=fallbackHash(np);saveStaff(l);spw.reset();m.className="formmsg ok";m.textContent="Your password has been changed.";
+  });
+  const sl=$("sampleLoadBtn");if(sl)sl.onclick=()=>{loadSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress()};
+  const sr=$("sampleRemoveBtn");if(sr)sr.onclick=()=>{if(!confirm("Remove all sample data? Anything you created yourself stays."))return;removeSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress();fillProfile();renderApplications()};
+}
+
+
 /* Init */
 (function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
-if(state.account&&verifyDone()&&!state.account.verified){state.account.verified=true;save()}
 if(state.session&&!isVerified()){state.session=null;save()}
-prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();
+prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
 updateMatchNotification();
 renderEmployerView();
