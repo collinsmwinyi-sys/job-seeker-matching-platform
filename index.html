@@ -152,7 +152,7 @@ body.logged-in .pub-link{display:none}
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
 <div><span class="n">3</span><span><strong>Verify</strong> — scan a QR code and finish on your phone: a live selfie, then your ID front &amp; back.</span></div>
-<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (a conversational chat interview that follows up on your answers, then a video interview).</span></div>
+<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (a conversational chat interview that follows up on your answers and your CV, then a video interview).</span></div>
 <div><span class="n">5</span><span><strong>Home</strong> — matching runs automatically; your Home screen shows your matches, applications and outcomes.</span></div>
 </div>
 </div>
@@ -2097,7 +2097,7 @@ function renderDemoNotes(){
   const dn=$("demoLogins");
   if(dn&&!has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins are not loaded in this browser yet.</strong><br>Sample data only loads automatically in a brand-new browser. If this browser already has an account, load the samples here to use the demo logins — your own account is kept untouched (samples are separate, tagged records).<div class="btnrow"><button class="btn" id="loadSamplesLoginBtn" type="button">Load sample data to use the demo logins</button></div>';const lb=$("loadSamplesLoginBtn");if(lb)lb.onclick=()=>{loadSampleData();renderDemoNotes();renderSampleStatus();const dn2=$("demoLogins");if(dn2){const cf=document.createElement("p");cf.className="formmsg ok";cf.textContent="Sample data loaded — you can now log in with the demo logins below.";dn2.appendChild(cf)}}}
   if(dn&&has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
-    +'amina.demo@example.com — fully set up (written + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
+    +'amina.demo@example.com — fully set up (chat + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
     +'brian.demo@example.com — verified, no matches yet (profile under review)<br>'
     +'catherine.demo@example.com — verification in Pending Review (she can log in and sees the waiting screen; an admin approves her in Verifications)<br>'
     +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
@@ -2199,7 +2199,7 @@ function renderNeedsYou(){
   else if(!step4Complete()){
     if(!(state.profile&&state.profile.name))cards.push({t:"Complete your profile",d:"Answer the profile questions on the Profile & CV page so matching knows what you do.",b:"Open Profile & CV",fn:"profile",p:profilePct()});
     else if(!state.cv)cards.push({t:"Upload your CV",d:"Your profile is saved — matching also needs your CV.",b:"Upload my CV",fn:"profile",p:profilePct()});
-    else if(!introPart1Done())cards.push({t:"Take your Introduction Interview — Part 1",d:"Five short questions on the Profile & CV page — your answers feed your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
+    else if(!introPart1Done())cards.push({t:"Take your Introduction Interview — Part 1",d:"A short chat conversation on the Profile & CV page — the interviewer follows up on your answers and your CV, and it feeds your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
     else cards.push({t:"Record your Video AI Interview — Part 2",d:"Part 1 is done. Answer 4 questions on video (or audio only, or typed, if your camera won't work) to finish your interview and start matching.",b:"Open the video interview",fn:"video",p:profilePct()});
   }
   const unseen=unseenMatchIds();
