@@ -77,19 +77,20 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 .vtimer{font-weight:800;font-size:15px;color:var(--bad)}
 .vans{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
 .vans p{margin:4px 0}
-/* --- Video interview screen: small picture-in-picture self-view, top-right --- */
-.vstage{position:relative}
-.vpip{position:absolute;top:0;right:0;width:220px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#111;border:2px solid var(--line);box-shadow:0 10px 24px rgba(20,32,30,.28);z-index:3}
+/* --- Video interview screen: question + controls in the main column, camera panel beside them (in-flow two-column layout, like a video call) --- */
+.vstage{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"q cam" "ctrl cam";column-gap:24px;align-items:start}
+.vtop{grid-area:q;min-width:0}
+.vctrl{grid-area:ctrl;min-width:0}
+.vpip{grid-area:cam;position:relative;width:400px;max-width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#111;border:2px solid var(--line);box-shadow:0 10px 24px rgba(20,32,30,.28)}
 .vpip video{width:100%;height:100%;border-radius:0;aspect-ratio:auto;object-fit:cover}
 .vpip .guide{inset:9% 26%}
 .vpip .camph{height:100%;aspect-ratio:auto;border:0;border-radius:0;padding:8px;gap:3px}
 .vpip .camph .camico{font-size:20px}
 .vpip .camph p{font-size:10.5px;line-height:1.35;max-width:none}
 .vrec{position:absolute;left:6px;bottom:6px;z-index:4;background:rgba(180,35,24,.94);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;letter-spacing:.04em}
-.vtop{padding-right:244px;min-height:134px}
-#vReview video{width:220px;aspect-ratio:16/9}
-.vans video{width:220px;aspect-ratio:16/9}
-@media(max-width:640px){.vpip{width:138px}.vtop{padding-right:152px;min-height:90px}#vReview video,.vans video{width:150px}}
+#vReview video{width:400px;max-width:100%;aspect-ratio:16/9}
+.vans video{width:400px;max-width:100%;aspect-ratio:16/9}
+@media(max-width:640px){.vstage{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "cam" "ctrl";row-gap:14px}.vpip{width:320px}#vReview video,.vans video{width:320px}}
 .admintabpane{margin-top:4px}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -509,7 +510,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow" style="margin:0 0 14px"><button class="btn ghost" id="videoBackBtn" type="button">← Back to Profile &amp; CV</button><button class="btn ghost" id="videoHomeBtn" type="button">Go to Home</button></div>
 <section class="card" id="videoIntro">
 <h2>Video AI Interview — Part 2 of 2</h2>
-<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text in the main area — and you record a short video answer for each one. Your camera picture stays small, in the top-right corner, like a video-call self-view. You can review every answer and re-record it before moving on. Several of the questions pick up on the chat you just had in Part 1, so it should feel like one continuing conversation. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
+<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text in the main area — and you record a short video answer for each one. Your camera picture sits in a panel beside the question, like a video call, so you can see yourself while you answer. You can review every answer and re-record it before moving on. Several of the questions pick up on the chat you just had in Part 1, so it should feel like one continuing conversation. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
 <div id="videoBody"></div>
 </section>
 </div>
@@ -519,7 +520,7 @@ body.logged-in .pub-link{display:none}
 <div class="card">
 <h2 style="margin-top:0">Help</h2>
 <h3>How MatchWork works</h3>
-<p class="sub">Register (Step 1) → Log in (Step 2) → Verify your identity (Step 3) → Profile, CV &amp; Introduction Interview (Step 4 — the chat part sits with your profile; the video part has its own screen, with your camera picture kept small in the top-right corner) → Home (Step 5), where matching runs automatically and your matches, applications and outcomes live.</p>
+<p class="sub">Register (Step 1) → Log in (Step 2) → Verify your identity (Step 3) → Profile, CV &amp; Introduction Interview (Step 4 — the chat part sits with your profile; the video part has its own screen, with your camera picture in a panel beside each question) → Home (Step 5), where matching runs automatically and your matches, applications and outcomes live.</p>
 <h3>Why can't I browse jobs?</h3>
 <p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
 <h3>Verification</h3>
@@ -1366,18 +1367,18 @@ function buildVideoStage(speak){
   vStageFor=idx;vPending=null;
   const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
   body.innerHTML='<div class="vstage">'
-  +'<div class="vpip" id="vPip"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> below — your browser will ask permission first. Nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div><span class="vrec hidden" id="vRecBadge">● REC <span id="vTimer"></span></span></div>'
   +'<div class="vtop"><p class="vprog" id="vProg">Question '+(idx+1)+' of '+videoQuestions().length+'</p>'
   +'<p class="vidq">'+esc(videoQuestions()[idx])+'</p>'
   +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div></div>'
-  +'<p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off — it stays small, in the top-right corner, when it opens. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
+  +'<div class="vpip" id="vPip"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> below — your browser will ask permission first. Nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div><span class="vrec hidden" id="vRecBadge">● REC <span id="vTimer"></span></span></div>'
+  +'<div class="vctrl"><p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off — its panel sits beside the question. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
   +'<div id="vAudioNote" class="note hidden" style="margin-bottom:10px">Audio-only mode: your camera is not being used — this answer will be recorded as sound only.</div>'
   +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button></div>'
   +'<p class="sub">Aim for about 30–90 seconds. You can stop any time after a few seconds, then watch your answer back and keep it or re-record it.</p>'
   +'<div id="vReview" class="hidden"><h4 style="margin:12px 0 6px">Your answer — watch it back</h4><video id="vPlay" controls playsinline></video><audio id="vPlayAudio" controls style="width:100%" class="hidden"></audio><div class="btnrow"><button class="btn" id="vKeepBtn" type="button">Keep this answer</button><button class="btn ghost" id="vRedoBtn" type="button">Re-record</button></div></div>'
   +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
   +(kept?'<p style="margin-top:12px">'+kept+'</p>':"")
-  +'</div>';
+  +'</div></div>';
   $("vSpeakBtn").onclick=()=>speakVideoQ();
   $("vMuteBtn").onclick=e=>{vMuted=!vMuted;e.target.textContent=vMuted?"🔇 Sound: off":"🔊 Sound: on";if(vMuted){try{if(ttsOK())window.speechSynthesis.cancel()}catch(err){}}else speakVideoQ()};
   $("vRecBtn").onclick=()=>vStartRecording();
