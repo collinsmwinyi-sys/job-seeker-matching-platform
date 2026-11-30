@@ -77,6 +77,19 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 .vtimer{font-weight:800;font-size:15px;color:var(--bad)}
 .vans{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
 .vans p{margin:4px 0}
+/* --- Video interview screen: small picture-in-picture self-view, top-right --- */
+.vstage{position:relative}
+.vpip{position:absolute;top:0;right:0;width:220px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#111;border:2px solid var(--line);box-shadow:0 10px 24px rgba(20,32,30,.28);z-index:3}
+.vpip video{width:100%;height:100%;border-radius:0;aspect-ratio:auto;object-fit:cover}
+.vpip .guide{inset:9% 26%}
+.vpip .camph{height:100%;aspect-ratio:auto;border:0;border-radius:0;padding:8px;gap:3px}
+.vpip .camph .camico{font-size:20px}
+.vpip .camph p{font-size:10.5px;line-height:1.35;max-width:none}
+.vrec{position:absolute;left:6px;bottom:6px;z-index:4;background:rgba(180,35,24,.94);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;letter-spacing:.04em}
+.vtop{padding-right:244px;min-height:134px}
+#vReview video{width:220px;aspect-ratio:16/9}
+.vans video{width:220px;aspect-ratio:16/9}
+@media(max-width:640px){.vpip{width:138px}.vtop{padding-right:152px;min-height:90px}#vReview video,.vans video{width:150px}}
 .admintabpane{margin-top:4px}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -231,7 +244,7 @@ body.logged-in .pub-link{display:none}
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
 <div><span class="n">3</span><span><strong>Verify</strong> — scan a QR code and finish on your phone: a live selfie, then your ID front &amp; back.</span></div>
-<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (a conversational chat interview that follows up on your answers and your CV, then a video interview).</span></div>
+<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — your details and CV on one page, then a short introduction interview in two parts (a conversational chat interview that follows up on your answers and your CV, then a video interview on its own screen, with a small camera picture in the corner).</span></div>
 <div><span class="n">5</span><span><strong>Home</strong> — matching runs automatically; your Home screen shows your matches, applications and outcomes.</span></div>
 </div></section>
 </div>
@@ -476,7 +489,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <section class="card" id="intro">
 <h2>Introduction AI Interview — Part 1 of 2</h2>
-<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> have a short conversation in the chat below — the interviewer asks you a question, then follows up on what you say, and on your profile and CV, just like a real interview. <strong>Part 2</strong> (next card down) is a short <strong>video interview</strong>. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
+<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> have a short conversation in the chat below — the interviewer asks you a question, then follows up on what you say, and on your profile and CV, just like a real interview. <strong>Part 2</strong> is a short <strong>video interview</strong> on its own screen — it opens as soon as you finish Part 1. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
 <div class="chatpanel">
 <div class="chathead"><div class="cav">M</div><div><div class="cn">MatchWork Interviewer</div><div class="cs">Introduction interview · Part 1 — a conversation, not a test. Press Enter to send.</div></div></div>
 <div class="chat" id="introChat"></div>
@@ -488,9 +501,15 @@ body.logged-in .pub-link{display:none}
 </div>
 <div id="introResult" style="margin-top:14px"></div>
 </section>
+</div>
+
+<!-- VIDEO INTERVIEW SCREEN (Step 4, Part 2 — its own screen) -->
+<div id="screenVideo" class="appscreen hidden">
+<div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si done">3 · Verify</span><span class="si on">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
+<div class="btnrow" style="margin:0 0 14px"><button class="btn ghost" id="videoBackBtn" type="button">← Back to Profile &amp; CV</button><button class="btn ghost" id="videoHomeBtn" type="button">Go to Home</button></div>
 <section class="card" id="videoIntro">
 <h2>Video AI Interview — Part 2 of 2</h2>
-<p class="sub">The second half of your Introduction Interview. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text — and you record a short video answer for each one. You can review every answer and re-record it before moving on. Several of the questions pick up on the chat you just had in Part 1, so it should feel like one continuing conversation. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
+<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text in the main area — and you record a short video answer for each one. Your camera picture stays small, in the top-right corner, like a video-call self-view. You can review every answer and re-record it before moving on. Several of the questions pick up on the chat you just had in Part 1, so it should feel like one continuing conversation. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
 <div id="videoBody"></div>
 </section>
 </div>
@@ -500,7 +519,7 @@ body.logged-in .pub-link{display:none}
 <div class="card">
 <h2 style="margin-top:0">Help</h2>
 <h3>How MatchWork works</h3>
-<p class="sub">Register (Step 1) → Log in (Step 2) → Verify your identity (Step 3) → Profile, CV &amp; Introduction Interview on one page (Step 4) → Home (Step 5), where matching runs automatically and your matches, applications and outcomes live.</p>
+<p class="sub">Register (Step 1) → Log in (Step 2) → Verify your identity (Step 3) → Profile, CV &amp; Introduction Interview (Step 4 — the chat part sits with your profile; the video part has its own screen, with your camera picture kept small in the top-right corner) → Home (Step 5), where matching runs automatically and your matches, applications and outcomes live.</p>
 <h3>Why can't I browse jobs?</h3>
 <p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
 <h3>Verification</h3>
@@ -1199,16 +1218,18 @@ function finishIntro(){
   const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+"."+(labels.length?(" In conversation they spoke about: "+labels.join(", ")+"."):"")+" Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";
   state.intro={answers:introAnswers.slice(),questions:introQsAsked.slice(),topics:introCovered.slice(),score:score,summary:summary,done:true,video:null};
   introStage="done";save();
-  deliverAiTurn($("introChat"),["That was really helpful — thank you!","That's Part 1 complete. We covered "+introAnswers.length+" questions together, following on from your answers. Now Part 2: the Video AI Interview, in the next card down — some of its questions pick up on what you told me here, in the chat we just had. Matching starts once both parts are done."]);
-  showIntroResult();renderVideo();renderProgress();
-  const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}
+  deliverAiTurn($("introChat"),["That was really helpful — thank you!","That's Part 1 complete. We covered "+introAnswers.length+" questions together, following on from your answers. Now Part 2: the Video AI Interview, on its own screen — it opens next, and some of its questions pick up on what you told me here, in the chat we just had. Matching starts once both parts are done."]);
+  showIntroResult();renderProgress();
+  /* Part 2 lives on its own screen now: finishing Part 1 takes the seeker
+     straight there (renderVideo runs as part of showing that screen). */
+  showAppScreen("video");
 }
 function renderIntro(){
   const chat=$("introChat");if(!chat)return;chat.innerHTML="";
   if(state.intro&&state.intro.answers){
     const qs=(state.intro.questions&&state.intro.questions.length)?state.intro.questions:INTRO_QS;
     state.intro.answers.forEach(function(a,i){if(qs[i])addMsg(chat,qs[i],"ai");addMsg(chat,a,"me")});
-    if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, is in the next card down — matching starts once both parts are done.","ai");showIntroResult()}
+    if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");showIntroResult()}
     else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai");
     return;
   }
@@ -1219,7 +1240,7 @@ function renderIntro(){
   }
   addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and we'll have a short conversation — I'll ask you questions and follow up on your answers, and on your profile and CV, as we go. After that, Part 2 is a short video interview.","ai");
 }
-function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, is in the next card down. Matching starts once both parts are done.</div>'}$("introSend").disabled=true}
+function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, has its own screen. Matching starts once both parts are done.</div><div class="btnrow"><button class="btn" id="introGoVideo" type="button">Go to Part 2 — the video interview</button></div>';const gv=$("introGoVideo");if(gv)gv.onclick=()=>showAppScreen("video")}$("introSend").disabled=true}
 function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
 $("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}startIntroConversation()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
@@ -1308,7 +1329,7 @@ function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
 function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={}}
-function stopVideoStage(){stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
+function stopVideoStage(){stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
 function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
 function keepVideoAnswer(mode,duration,text){
   if(!introPart1Done())return false;
@@ -1322,11 +1343,11 @@ function afterVideoAnswer(){
   if(videoDone()){stopVideoStage();renderVideo();showIntroResult();renderProgress();updateMatchNotification();runMatching()}
   else{buildVideoStage(true);renderProgress()}
 }
-function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=true;renderVideo();renderProgress();updateMatchNotification();const s=$("videoIntro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=true;showAppScreen("video");renderProgress();updateMatchNotification()}
 function renderVideo(){
   const body=$("videoBody");if(!body)return;
   if(!introPart1Done()){
-    body.innerHTML='<div class="note"><strong>🔒 Part 2 is locked.</strong> Finish Part 1 first — the introduction conversation in the card above. The video interview unlocks as soon as Part 1 is done.</div>';
+    body.innerHTML='<div class="note"><strong>🔒 Part 2 is locked.</strong> Finish Part 1 first — the introduction conversation on the Profile &amp; CV screen. The video interview unlocks as soon as Part 1 is done.</div>';
     return;
   }
   if(videoDone()){renderVideoSummary(body);return}
@@ -1344,16 +1365,19 @@ function buildVideoStage(speak){
   if(idx>=videoQuestions().length){renderVideo();return}
   vStageFor=idx;vPending=null;
   const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
-  body.innerHTML='<p class="vprog" id="vProg">Question '+(idx+1)+' of '+videoQuestions().length+'</p>'
+  body.innerHTML='<div class="vstage">'
+  +'<div class="vpip" id="vPip"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> below — your browser will ask permission first. Nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div><span class="vrec hidden" id="vRecBadge">● REC <span id="vTimer"></span></span></div>'
+  +'<div class="vtop"><p class="vprog" id="vProg">Question '+(idx+1)+' of '+videoQuestions().length+'</p>'
   +'<p class="vidq">'+esc(videoQuestions()[idx])+'</p>'
-  +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div>'
-  +'<div id="vCamArea"><div class="frame"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>When you\u2019re ready, tap <strong>Open camera</strong>. Your browser will ask permission to use your camera and microphone \u2014 nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div></div><p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div></div>'
+  +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div></div>'
+  +'<p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off — it stays small, in the top-right corner, when it opens. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
   +'<div id="vAudioNote" class="note hidden" style="margin-bottom:10px">Audio-only mode: your camera is not being used — this answer will be recorded as sound only.</div>'
-  +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button><span class="vtimer" id="vTimer"></span></div>'
+  +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button></div>'
   +'<p class="sub">Aim for about 30–90 seconds. You can stop any time after a few seconds, then watch your answer back and keep it or re-record it.</p>'
   +'<div id="vReview" class="hidden"><h4 style="margin:12px 0 6px">Your answer — watch it back</h4><video id="vPlay" controls playsinline></video><audio id="vPlayAudio" controls style="width:100%" class="hidden"></audio><div class="btnrow"><button class="btn" id="vKeepBtn" type="button">Keep this answer</button><button class="btn ghost" id="vRedoBtn" type="button">Re-record</button></div></div>'
   +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
-  +(kept?'<p style="margin-top:12px">'+kept+'</p>':"");
+  +(kept?'<p style="margin-top:12px">'+kept+'</p>':"")
+  +'</div>';
   $("vSpeakBtn").onclick=()=>speakVideoQ();
   $("vMuteBtn").onclick=e=>{vMuted=!vMuted;e.target.textContent=vMuted?"🔇 Sound: off":"🔊 Sound: on";if(vMuted){try{if(ttsOK())window.speechSynthesis.cancel()}catch(err){}}else speakVideoQ()};
   $("vRecBtn").onclick=()=>vStartRecording();
@@ -1382,6 +1406,8 @@ function showVideoChoicesNeutral(){
 /* Return the video stage's camera area to its still, camera-off state:
    placeholder back, preview hidden, Record off, "Open camera" waiting. */
 function vCamStillUI(msg){
+  const pp=$("vPip");if(pp)pp.classList.remove("hidden");
+  const rb=$("vRecBadge");if(rb)rb.classList.add("hidden");
   const ph=$("vCamPh");if(ph)ph.style.display="";
   const pv=$("vPreview");if(pv){pv.style.display="none";try{pv.srcObject=null}catch(e){}}
   const gd=$("vGuide");if(gd)gd.style.display="none";
@@ -1400,6 +1426,7 @@ function vInitMedia(){
   navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true}).then(s=>{
     if(seq!==vInitSeq){try{s.getTracks().forEach(t=>t.stop())}catch(e){}return}
     vStream=s;vMediaKind="video";
+    const pp=$("vPip");if(pp)pp.classList.remove("hidden");
     const ph=$("vCamPh");if(ph)ph.style.display="none";
     const pv=$("vPreview");if(pv){pv.style.display="block";pv.srcObject=s}
     const gd=$("vGuide");if(gd)gd.style.display="";
@@ -1417,7 +1444,7 @@ function vInitAudio(){
   navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
     if(seq!==vInitSeq){try{s.getTracks().forEach(t=>t.stop())}catch(e){}return}
     vStream=s;vMediaKind="audio";
-    const ca=$("vCamArea");if(ca)ca.classList.add("hidden");
+    const pp=$("vPip");if(pp)pp.classList.add("hidden");
     const an=$("vAudioNote");if(an)an.classList.remove("hidden");
     const rec=$("vRecBtn");if(rec)rec.disabled=false;
     const fb=$("vFallback");if(fb)fb.classList.add("hidden");
@@ -1445,6 +1472,7 @@ function vStartRecording(){
   vRecStart=Date.now();
   const rec=$("vRecBtn"),stop=$("vStopBtn"),tm=$("vTimer");
   if(rec)rec.disabled=true;if(stop)stop.disabled=true;if(tm)tm.textContent="0:00";
+  const rbadge=$("vRecBadge");if(rbadge)rbadge.classList.remove("hidden");
   stopVideoTimer();
   vTimerInt=setInterval(()=>{const el=Math.floor((Date.now()-vRecStart)/1000);const t=$("vTimer");if(t)t.textContent=fmtDur(el);const s2=$("vStopBtn");if(s2&&el>=3)s2.disabled=false},250);
 }
@@ -1477,13 +1505,14 @@ function renderVideoSummary(body){
     if(vBlobs[i])h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vplay="'+i+'">▶ Play my answer</button></div><div id="vPlaySlot'+i+'" style="margin-top:8px"></div>';
     h+='</div>';
   });
-  h+='</div><p class="sub">Demo note: the recordings themselves stay in this browser session only (they are not uploaded and are not stored in localStorage); the record above — how each answer was given, and its length — is what is kept with your profile in this browser. Employers never see your contact details; in this demo they only see that your video interview is complete.</p><div class="btnrow"><button class="btn ghost" id="vRetakeBtn" type="button">Retake video interview</button></div>';
+  h+='</div><p class="sub">Demo note: the recordings themselves stay in this browser session only (they are not uploaded and are not stored in localStorage); the record above — how each answer was given, and its length — is what is kept with your profile in this browser. Employers never see your contact details; in this demo they only see that your video interview is complete.</p><div class="btnrow"><button class="btn" id="vDoneHomeBtn" type="button">Continue to Home</button><button class="btn ghost" id="vRetakeBtn" type="button">Retake video interview</button></div>';
   body.innerHTML=h;
   body.querySelectorAll("[data-vplay]").forEach(b=>b.onclick=()=>{
     const i=+b.getAttribute("data-vplay");const slot=$("vPlaySlot"+i);if(!slot||!vBlobs[i])return;
     slot.innerHTML=(vBlobs[i].kind==="video"?'<video controls playsinline src="'+vBlobs[i].url+'"></video>':'<audio controls style="width:100%" src="'+vBlobs[i].url+'"></audio>');
   });
   const rb=$("vRetakeBtn");if(rb)rb.onclick=()=>{if(confirm("Retake the video interview? Your new video answers will replace these, and matching pauses until you finish the retake."))retakeVideo()};
+  const hb=$("vDoneHomeBtn");if(hb)hb.onclick=()=>showAppScreen("home");
 }
 
 /* ---------- Matching ---------- */
@@ -1503,6 +1532,8 @@ function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p
 function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!introFullyDone())return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
 function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
 $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
+$("videoBackBtn").onclick=()=>showAppScreen("profile");
+$("videoHomeBtn").onclick=()=>showAppScreen("home");
 function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
@@ -1543,7 +1574,7 @@ function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on the Step 4 page.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on its own screen.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -2349,13 +2380,18 @@ function showScreen(name){
 }
 function showAppScreen(name){
   if(name==="interview"){showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}return}
+  /* Leaving the video screen always shuts the stage down (camera/mic off,
+     speech cancelled) — entering it only renders; media still starts solely
+     from the Open camera / Try audio only clicks inside the stage. */
+  if(currentAppScreen==="video"&&name!=="video")stopVideoStage();
   currentAppScreen=name;
-  ["home","matches","applications","profile","help","settings"].forEach(k=>{const el=$("screen"+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle("hidden",k!==name)});
-  document.querySelectorAll("#sideNav [data-screen]").forEach(b=>b.classList.toggle("on",b.getAttribute("data-screen")===name));
+  ["home","matches","applications","profile","video","help","settings"].forEach(k=>{const el=$("screen"+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.toggle("hidden",k!==name)});
+  document.querySelectorAll("#sideNav [data-screen]").forEach(b=>b.classList.toggle("on",b.getAttribute("data-screen")===(name==="video"?"interview":name)));
   closeUserMenu();
   if(name==="matches")runMatching();
   if(name==="applications")renderApplications();
   if(name==="profile"){fillProfile();renderProfileCard();renderVideo()}
+  if(name==="video")renderVideo();
   if(name==="settings")fillSettings();
   if(name==="home")renderHome();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -2393,7 +2429,7 @@ function renderNeedsYou(){
   cards.forEach(c=>{
     const d=document.createElement("div");d.className="needcard";
     d.innerHTML='<b>'+esc(c.t)+'</b><p class="sub" style="margin:4px 0 0">'+esc(c.d)+'</p>'+(c.p!=null?'<div class="progress" style="margin:10px 0 2px"><i style="width:'+c.p+'%"></i></div>':"")+'<div class="btnrow"><button type="button" class="btn">'+esc(c.b)+'</button></div>';
-    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else if(c.fn==="video"){showAppScreen("profile");const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}}else showAppScreen(c.fn)};
+    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else if(c.fn==="video"){showAppScreen("video")}else showAppScreen(c.fn)};
     el.appendChild(d);
   });
 }
