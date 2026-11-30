@@ -48,6 +48,11 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 .logoutbtn:hover{background:var(--bad)!important;filter:brightness(1.1)}
 .qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;display:inline-block;line-height:0}
 .qrbox svg{width:180px;height:180px}
+.vidq{font-size:21px;font-weight:800;line-height:1.4;margin:10px 0}
+.vprog{font-weight:800;color:var(--brand);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.vtimer{font-weight:800;font-size:15px;color:var(--bad)}
+.vans{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.vans p{margin:4px 0}
 .admintabpane{margin-top:4px}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -147,7 +152,7 @@ body.logged-in .pub-link{display:none}
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
 <div><span class="n">3</span><span><strong>Verify</strong> — scan a QR code and finish on your phone: a live selfie, then your ID front &amp; back.</span></div>
-<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview.</span></div>
+<div><span class="n">4</span><span><strong>Profile, CV &amp; interview</strong> — one page: your details, your CV, and a short introduction interview in two parts (5 written questions, then a video interview).</span></div>
 <div><span class="n">5</span><span><strong>Home</strong> — matching runs automatically; your Home screen shows your matches, applications and outcomes.</span></div>
 </div>
 </div>
@@ -399,8 +404,8 @@ body.logged-in .pub-link{display:none}
 </div>
 </div>
 <section class="card" id="intro">
-<h2>Introduction AI Interview</h2>
-<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. Answer 5 short questions, one by one. Your answers, together with your profile and CV, are used by the matching system to match you to specific jobs. You can <strong>retake it any time</strong> — a retake replaces your previous interview, and matching always re-runs from your latest one.</p>
+<h2>Introduction AI Interview — Part 1 of 2</h2>
+<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> answer 5 short questions, one by one, in the chat below. <strong>Part 2</strong> (next card down) is a short <strong>video interview</strong>. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
 <div class="chat" id="introChat"></div>
 <label for="introInput">Your answer</label>
 <textarea id="introInput" placeholder="Type your answer here…"></textarea>
@@ -410,6 +415,11 @@ body.logged-in .pub-link{display:none}
 <button class="btn ghost" id="introRestart" type="button">Restart interview</button>
 </div>
 <div id="introResult" style="margin-top:14px"></div>
+</section>
+<section class="card" id="videoIntro">
+<h2>Video AI Interview — Part 2 of 2</h2>
+<p class="sub">The second half of your Introduction Interview. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text — and you record a short video answer for each one. You can review every answer and re-record it before moving on.</p>
+<div id="videoBody"></div>
 </section>
 </div>
 
@@ -673,6 +683,13 @@ const INTRO_QS=[
 "What kind of team, manager, and working environment do you do your best work in?",
 "Finally, what are your goals for your next job, and what should a matching employer know about you?"
 ];
+/* Part 2 of the Introduction Interview: the video questions, asked one at a time and read aloud. */
+const VIDEO_QS=[
+"Tell us about yourself and the work you're looking for.",
+"What is your strongest skill, and how have you used it?",
+"Tell us about a challenge you handled well.",
+"Why should an employer choose you?"
+];
 /* Hidden backend sample jobs — Kenya-based samples for demonstration; never rendered as a list; only individual matches >=50 are revealed. */
 const BACKEND_JOBS=[
 {id:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
@@ -711,10 +728,10 @@ function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
 function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);const rex=$("registerExists");if(rex){rex.classList.toggle("hidden",!state.account);if(state.account)$("registerExistsEmail").textContent=state.account.email||""}$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")";$("chipName").textContent=state.account.name||"";$("chipAvatar").textContent=initialsOf(state.account.name||"");renderProfileCard();renderHome()}}
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
-function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderApplications();renderProgress();if(state.intro&&state.intro.done&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
+function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
 $("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;activateSeekerByEmail(email);const msg=$("loginMsg");msg.className="formmsg err";if(!state.account){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(norm(email)!==norm(state.account.email)||pw!==state.account.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin()});
-function doLogout(){state.session=null;save();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin()});
+function doLogout(){stopVideoStage();state.session=null;save();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
 
 /* ---------- Profile & CV ---------- */
@@ -727,8 +744,8 @@ function openPathways(p){return (p.pathways&&p.pathways.length)?p.pathways:ALL_P
 function selectedInternPayPref(){const r=document.querySelector('input[name="internPayPref"]:checked');return r?r.value:"any"}
 function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")";if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}}
 $("fField").addEventListener("change",togglePathways);
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
-$("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile();renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&state.intro&&state.intro.done)runMatching()});
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&introFullyDone())runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();fillProfile();renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()};r.readAsText(f)}else{state.cv=info;save();$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()});
 
 /* ---------- Verification: QR handoff to phone, ID front+back, review-gated ---------- */
 const VLINKS_KEY="matchwork_verify_links_v1";
@@ -895,14 +912,183 @@ function initVerification(){
 
 /* ---------- Introduction interview ---------- */
 let introIdx=-1,introAnswers=[];
+/* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the 5 chat questions) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
+function introPart1Done(){return !!(state.intro&&state.intro.done)}
+function videoPart(){return (state.intro&&state.intro.video)||null}
+function videoDone(){const v=videoPart();return !!(v&&v.done)}
+function videoAnswers(){const v=videoPart();return (v&&v.answers)||[]}
+function introFullyDone(){return introPart1Done()&&videoDone()}
+function ensureVideoState(){if(!state.intro)return null;if(!state.intro.video)state.intro.video={done:false,answers:[],completedAt:null};if(!Array.isArray(state.intro.video.answers))state.intro.video.answers=[];return state.intro.video}
+function videoModeSummary(){const a=videoAnswers();if(!a.length)return"";const modes=a.map(x=>x.mode);if(modes.every(m=>m==="video"))return"video";if(modes.every(m=>m==="audio"))return"audio";if(modes.every(m=>m==="typed"))return"typed";return"mixed"}
+function videoStatusText(){const n=videoAnswers().length;if(videoDone())return"Video: "+n+"/"+VIDEO_QS.length+" ("+videoModeSummary()+")";if(n)return"Video: "+n+"/"+VIDEO_QS.length+" so far";return"Video: 0/"+VIDEO_QS.length}
+function introStatusText(intro){if(!intro||!intro.done)return"Part 1 not done · Video: 0/"+VIDEO_QS.length;const v=intro.video;const n=(v&&v.answers)?v.answers.length:0;if(v&&v.done){const modes=v.answers.map(x=>x.mode);const ms=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"));return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" ("+ms+")"}return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" — not finished"}
 function introScore(ans){const text=norm(ans.join(" "));const p=state.profile||{};let s=35;s+=Math.min(25,Math.floor(text.length/28));splitList(p.skills).forEach(k=>{if(text.includes(k))s+=4});["team","goal","learn","customers","experience","proud","work"].forEach(k=>{if(text.includes(k))s+=2});return Math.max(20,Math.min(98,s))}
-function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,"Thank you — your Introduction Interview is complete. Scroll down to run your matching.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and I'll ask you 5 short questions, one at a time.","ai")}}
-function showIntroResult(){if(!state.intro||!state.intro.done)return;$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br>This summary is used, with your profile and CV, to match you to jobs. You can retake this interview at any time — your latest answers are the ones used for matching.</div>';$("introSend").disabled=true}
-function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview, and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderProgress();updateMatchNotification()}
-$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed your Introduction Interview. Retake it? Your new answers will replace the previous interview, and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
+function renderIntro(){const chat=$("introChat");chat.innerHTML="";if(state.intro&&state.intro.answers){state.intro.answers.forEach((a,i)=>{addMsg(chat,INTRO_QS[i],"ai");addMsg(chat,a,"me")});if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you \u2014 your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you \u2014 Part 1 is complete. Part 2, the video interview, is in the next card down \u2014 matching starts once both parts are done.","ai");showIntroResult()}else{addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai")}}else{addMsg(chat,"Hi! I'm your introduction interviewer. Press \u201cStart introduction interview\u201d and I'll ask you 5 short questions, one at a time. After that, Part 2 is a short video interview.","ai")}}
+function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete \u2014 Part 1 score: '+state.intro.score+'/100 \u00b7 '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time \u2014 your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete \u2014 score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, is in the next card down. Matching starts once both parts are done.</div>'}$("introSend").disabled=true}
+function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue \u2014 the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];introAnswers=[];introIdx=0;save();$("introResult").innerHTML="";$("introChat").innerHTML="";addMsg($("introChat"),"Let's retake your Introduction Interview. Your new answers will replace the previous interview \u2014 including the video part, which unlocks again once Part 1 is redone \u2014 and matching will re-run from the latest one when you finish.","ai");addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").value="";showAppScreen("profile");const s=$("intro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}$("introInput").focus();renderVideo();renderProgress();updateMatchNotification()}
+$("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue \u2014 the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first \u2014 complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}introAnswers=[];introIdx=0;$("introChat").innerHTML="";addMsg($("introChat"),INTRO_QS[0],"ai");$("introSend").disabled=false;$("introInput").focus();renderProgress()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
-$("introRestart").onclick=()=>{state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderProgress()};
-$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true};save();addMsg($("introChat"),"Thank you — that's your Introduction Interview complete. Your score and summary now feed your matching.","ai");showIntroResult();renderProgress();runMatching()}};
+$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introIdx=-1;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
+$("introSend").onclick=()=>{const val=$("introInput").value.trim();if(!val||introIdx<0)return;introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";introIdx++;if(introIdx<INTRO_QS.length){addMsg($("introChat"),INTRO_QS[introIdx],"ai");$("introInput").focus()}else{const score=introScore(introAnswers);const p=state.profile||{};const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+". Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief \u2014 adding more detail about experience and results would strengthen future matches")+".";;state.intro={answers:introAnswers.slice(),score:score,summary:summary,done:true,video:null};save();addMsg($("introChat"),"Thank you \u2014 that's Part 1 complete. Now Part 2: the Video AI Interview, in the next card down. Matching starts once both parts are done.","ai");showIntroResult();renderVideo();renderProgress();const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}}};
+
+/* ---------- Introduction interview, Part 2: Video AI interview ---------- */
+/* Recordings live only in this browser session (in-memory blobs + object URLs). Only per-answer metadata (question, mode, duration, timestamp, typed text) is stored with the seeker's record — video files are never put into localStorage. */
+let vStream=null,vRecorder=null,vChunks=[],vRecStart=0,vTimerInt=null;
+let vPending=null; /* {kind:"video"|"audio",blob,url,duration} awaiting Keep / Re-record */
+let vBlobs={}; /* question index -> {url,kind} for this session's playback */
+let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
+function mediaRecorderOK(){return typeof MediaRecorder!=="undefined"}
+function ttsOK(){try{return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}catch(e){return false}}
+function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(VIDEO_QS[videoCurrentIndex()]);u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
+function videoCurrentIndex(){return videoAnswers().length}
+function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
+function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
+function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={}}
+function stopVideoStage(){stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
+function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
+function keepVideoAnswer(mode,duration,text){
+  if(!introPart1Done())return false;
+  const v=ensureVideoState();if(!v)return false;
+  if(v.answers.length>=VIDEO_QS.length)return false;
+  v.answers.push({q:v.answers.length,mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||""});
+  if(v.answers.length>=VIDEO_QS.length){v.done=true;v.completedAt=new Date().toISOString()}
+  save();return true;
+}
+function afterVideoAnswer(){
+  if(videoDone()){stopVideoStage();renderVideo();showIntroResult();renderProgress();updateMatchNotification();runMatching()}
+  else{buildVideoStage(true);renderProgress()}
+}
+function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=true;renderVideo();renderProgress();updateMatchNotification();const s=$("videoIntro");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function renderVideo(){
+  const body=$("videoBody");if(!body)return;
+  if(!introPart1Done()){
+    body.innerHTML='<div class="note"><strong>🔒 Part 2 is locked.</strong> Finish Part 1 first — the 5 introduction questions in the card above. The video interview unlocks as soon as Part 1 is done.</div>';
+    return;
+  }
+  if(videoDone()){renderVideoSummary(body);return}
+  if(!vStarted&&!videoAnswers().length){
+    body.innerHTML='<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>How it works:</strong> you need your camera and microphone. The interviewer asks '+VIDEO_QS.length+' questions, one at a time, and reads each question aloud. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. If your camera or microphone won\'t work, you can answer with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.</div><div class="btnrow"><button class="btn" id="vStartBtn" type="button">Start video interview</button></div><p class="sub" style="margin-top:10px">Demo note: in this standalone version your recordings stay in this browser session only — they are not uploaded and are not saved to localStorage; only a record of each answer (how it was given, and how long it was) is kept with your profile in this browser.</p>';
+    $("vStartBtn").onclick=()=>{if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}vStarted=true;buildVideoStage(true)};
+    return;
+  }
+  if(vStageFor===videoCurrentIndex()&&$("vProg"))return; /* stage already built for this question */
+  buildVideoStage(false);
+}
+function buildVideoStage(speak){
+  const body=$("videoBody");if(!body)return;
+  const idx=videoCurrentIndex();
+  if(idx>=VIDEO_QS.length){renderVideo();return}
+  vStageFor=idx;vPending=null;
+  const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
+  body.innerHTML='<p class="vprog" id="vProg">Question '+(idx+1)+' of '+VIDEO_QS.length+'</p>'
+  +'<p class="vidq">'+esc(VIDEO_QS[idx])+'</p>'
+  +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div>'
+  +'<div id="vCamArea"><div class="frame"><video id="vPreview" autoplay muted playsinline></video><div class="guide"></div></div><p class="sub" id="vCamMsg" style="margin-top:8px">Starting your camera…</p></div>'
+  +'<div id="vAudioNote" class="note hidden" style="margin-bottom:10px">Audio-only mode: your camera is not being used — this answer will be recorded as sound only.</div>'
+  +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button><span class="vtimer" id="vTimer"></span></div>'
+  +'<p class="sub">Aim for about 30–90 seconds. You can stop any time after a few seconds, then watch your answer back and keep it or re-record it.</p>'
+  +'<div id="vReview" class="hidden"><h4 style="margin:12px 0 6px">Your answer — watch it back</h4><video id="vPlay" controls playsinline></video><audio id="vPlayAudio" controls style="width:100%" class="hidden"></audio><div class="btnrow"><button class="btn" id="vKeepBtn" type="button">Keep this answer</button><button class="btn ghost" id="vRedoBtn" type="button">Re-record</button></div></div>'
+  +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
+  +(kept?'<p style="margin-top:12px">'+kept+'</p>':"");
+  $("vSpeakBtn").onclick=()=>speakVideoQ();
+  $("vMuteBtn").onclick=e=>{vMuted=!vMuted;e.target.textContent=vMuted?"🔇 Sound: off":"🔊 Sound: on";if(vMuted){try{if(ttsOK())window.speechSynthesis.cancel()}catch(err){}}else speakVideoQ()};
+  $("vRecBtn").onclick=()=>vStartRecording();
+  $("vStopBtn").onclick=()=>{if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}};
+  vInitMedia();
+  if(speak)speakVideoQ();
+}
+function showVideoFallback(text){
+  const fb=$("vFallback");if(!fb)return;fb.classList.remove("hidden");
+  const m=$("vFallbackMsg");if(m)m.textContent=text;
+  const ab=$("vAudioBtn");if(ab){ab.disabled=!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&mediaRecorderOK());ab.onclick=()=>vInitAudio()}
+  const tb=$("vTypeBtn");if(tb)tb.onclick=()=>{const w=$("vTypeWrap");if(w)w.classList.remove("hidden");const ti=$("vTypeInput");if(ti)ti.focus()};
+  const ts=$("vTypeSubmit");if(ts)ts.onclick=()=>{const ti=$("vTypeInput");const t=ti?ti.value.trim():"";if(!t){alert("Type your answer first.");return}if(keepVideoAnswer("typed",null,t))afterVideoAnswer()};
+}
+function vInitMedia(){
+  const seq=++vInitSeq;
+  stopVideoStream();vMediaKind=null;
+  const fail=()=>{if(seq!==vInitSeq)return;vMediaKind=null;const rec=$("vRecBtn");if(rec)rec.disabled=true;showVideoFallback("Your camera or microphone is unavailable, blocked, or this browser can't record video. You can try audio only, or type your answer instead — the interview still counts, and the way you answered is recorded.")};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!mediaRecorderOK()){fail();return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true}).then(s=>{
+    if(seq!==vInitSeq){try{s.getTracks().forEach(t=>t.stop())}catch(e){}return}
+    vStream=s;vMediaKind="video";
+    const pv=$("vPreview");if(pv)pv.srcObject=s;
+    const msg=$("vCamMsg");if(msg)msg.textContent="Camera on — position your face inside the guide, then press Record.";
+    const rec=$("vRecBtn");if(rec)rec.disabled=false;
+    const fb=$("vFallback");if(fb)fb.classList.add("hidden");
+  }).catch(fail);
+}
+function vInitAudio(){
+  const seq=++vInitSeq;stopVideoStream();
+  const fail=()=>{if(seq!==vInitSeq)return;vMediaKind=null;showVideoFallback("Audio recording isn't available either. Type your answer instead — it still counts, and it is recorded as a typed answer.")};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!mediaRecorderOK()){fail();return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+    if(seq!==vInitSeq){try{s.getTracks().forEach(t=>t.stop())}catch(e){}return}
+    vStream=s;vMediaKind="audio";
+    const ca=$("vCamArea");if(ca)ca.classList.add("hidden");
+    const an=$("vAudioNote");if(an)an.classList.remove("hidden");
+    const rec=$("vRecBtn");if(rec)rec.disabled=false;
+    const fb=$("vFallback");if(fb)fb.classList.add("hidden");
+  }).catch(fail);
+}
+function vStartRecording(){
+  if(!vStream||!mediaRecorderOK()){showVideoFallback("Recording isn't available on this device or browser. Type your answer instead — it still counts, and it is recorded as a typed answer.");return}
+  vChunks=[];
+  try{vRecorder=new MediaRecorder(vStream)}catch(e){vRecorder=null}
+  if(!vRecorder){showVideoFallback("Recording isn't available on this device or browser. Type your answer instead — it still counts, and it is recorded as a typed answer.");return}
+  const kind=vMediaKind==="audio"?"audio":"video";
+  vRecorder.ondataavailable=e=>{if(e.data&&e.data.size)vChunks.push(e.data)};
+  vRecorder.onstop=()=>{
+    stopVideoTimer();
+    const dur=Math.max(1,Math.round((Date.now()-vRecStart)/1000));
+    let blob=null,url=null;
+    try{blob=new Blob(vChunks,{type:vRecorder.mimeType||(kind==="audio"?"audio/webm":"video/webm")});url=URL.createObjectURL(blob)}catch(e){}
+    vPending={kind:kind,blob:blob,url:url,duration:dur};
+    showVideoReview();
+  };
+  try{vRecorder.start()}catch(e){showVideoFallback("Recording couldn't start. Type your answer instead — it still counts, and it is recorded as a typed answer.");return}
+  vRecStart=Date.now();
+  const rec=$("vRecBtn"),stop=$("vStopBtn"),tm=$("vTimer");
+  if(rec)rec.disabled=true;if(stop)stop.disabled=true;if(tm)tm.textContent="0:00";
+  stopVideoTimer();
+  vTimerInt=setInterval(()=>{const el=Math.floor((Date.now()-vRecStart)/1000);const t=$("vTimer");if(t)t.textContent=fmtDur(el);const s2=$("vStopBtn");if(s2&&el>=3)s2.disabled=false},250);
+}
+function showVideoReview(){
+  const rv=$("vReview");if(!rv||!vPending)return;rv.classList.remove("hidden");
+  const pv=$("vPlay"),pa=$("vPlayAudio");
+  if(vPending.kind==="video"){if(pv){pv.classList.remove("hidden");if(vPending.url)pv.src=vPending.url}if(pa)pa.classList.add("hidden")}
+  else{if(pa){pa.classList.remove("hidden");if(vPending.url)pa.src=vPending.url}if(pv)pv.classList.add("hidden")}
+  const stop=$("vStopBtn");if(stop)stop.disabled=true;
+  const keep=$("vKeepBtn");if(keep)keep.onclick=()=>{
+    const idx=videoCurrentIndex();
+    if(vPending.url)vBlobs[idx]={url:vPending.url,kind:vPending.kind};
+    const kind=vPending.kind,dur=vPending.duration;vPending=null;
+    if(keepVideoAnswer(kind,dur,""))afterVideoAnswer();
+  };
+  const redo=$("vRedoBtn");if(redo)redo.onclick=()=>{
+    if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}
+    vPending=null;rv.classList.add("hidden");
+    const rec=$("vRecBtn");if(rec)rec.disabled=false;
+    const tm=$("vTimer");if(tm)tm.textContent="";
+  };
+}
+function renderVideoSummary(body){
+  const a=videoAnswers();
+  let h='<div class="oknote"><strong>Video interview complete ✓</strong> You answered all '+VIDEO_QS.length+' video questions ('+esc(videoModeSummary())+'). Together with Part 1 (score '+state.intro.score+'/100), your Introduction Interview is complete and your matching can run.</div><div style="margin-top:12px">';
+  a.forEach((ans,i)=>{
+    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+esc(VIDEO_QS[ans.q!=null?ans.q:i])+'</p><p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+(ans.at?' · '+esc(new Date(ans.at).toLocaleString()):'')+'</p>';
+    if(ans.mode==="typed"&&ans.text)h+='<p class="sub" style="margin:6px 0 0">“'+esc(ans.text)+'”</p>';
+    if(vBlobs[i])h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vplay="'+i+'">▶ Play my answer</button></div><div id="vPlaySlot'+i+'" style="margin-top:8px"></div>';
+    h+='</div>';
+  });
+  h+='</div><p class="sub">Demo note: the recordings themselves stay in this browser session only (they are not uploaded and are not stored in localStorage); the record above — how each answer was given, and its length — is what is kept with your profile in this browser. Employers never see your contact details; in this demo they only see that your video interview is complete.</p><div class="btnrow"><button class="btn ghost" id="vRetakeBtn" type="button">Retake video interview</button></div>';
+  body.innerHTML=h;
+  body.querySelectorAll("[data-vplay]").forEach(b=>b.onclick=()=>{
+    const i=+b.getAttribute("data-vplay");const slot=$("vPlaySlot"+i);if(!slot||!vBlobs[i])return;
+    slot.innerHTML=(vBlobs[i].kind==="video"?'<video controls playsinline src="'+vBlobs[i].url+'"></video>':'<audio controls style="width:100%" src="'+vBlobs[i].url+'"></audio>');
+  });
+  const rb=$("vRetakeBtn");if(rb)rb.onclick=()=>{if(confirm("Retake the video interview? Your new video answers will replace these, and matching pauses until you finish the retake."))retakeVideo()};
+}
 
 /* ---------- Matching ---------- */
 function isInternship(j){return !!(j.pay||j.pathway==="intern")}
@@ -917,11 +1103,11 @@ function modeBadge(j){const m=jobMode(j);return '<span class="badge '+(m==="remo
 function seekerModes(p){if(p&&Array.isArray(p.workModes))return p.workModes.filter(m=>ALL_WORK_MODES.includes(m));return ALL_WORK_MODES.slice()}
 function modeFits(p,j){return seekerModes(p).includes(jobMode(j))}
 function selectedWorkModes(){return Array.from(document.querySelectorAll(".modeChk")).filter(c=>c.checked).map(c=>c.value)}
-function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!state.intro||!state.intro.done)return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
-function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!state.intro||!state.intro.done)return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
+function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!introFullyDone())return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
+function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!introFullyDone())return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
 function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
 $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
-function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!state.intro||!state.intro.done){out.innerHTML='<p class="sub">Please complete your Introduction Interview first (Step 4) — it is used in matching.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the 5 introduction questions. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
@@ -934,7 +1120,7 @@ function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&!!(state.intro&&state.intro.done),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!(state.intro&&state.intro.done)?"CV in — now finish your Introduction Interview on the Step 4 page.":"Profile, CV and interview all done."))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (5 questions) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on the Step 4 page.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -972,7 +1158,7 @@ function effectiveJobs(){return EFFECTIVE_JOBS}
 function matchingJobs(){return EFFECTIVE_JOBS.filter(j=>j.status!=="closed")}
 function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIVE_JOBS))}catch(e){}}
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
-function refreshSeekerMatches(){if(canAccessWorkspace()&&state.intro&&state.intro.done)runMatching()}
+function refreshSeekerMatches(){if(canAccessWorkspace()&&introFullyDone())runMatching()}
 function openAdmin(){showScreen("admin");renderAdmin();window.scrollTo({top:0,behavior:"smooth"})}
 let adminTab="tabJobs";
 function showAdminTab(id){
@@ -1032,7 +1218,7 @@ function renderAdminSeekers(){
     const matched=(snap.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
     const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong> · Introduction interview done: <strong>'+((snap.intro&&snap.intro.done)?("Yes (score "+snap.intro.score+"/100)"):"No")+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
+    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong> · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
     el.appendChild(d);
   });
 }
@@ -1125,10 +1311,10 @@ function syncAndSave(invs,inv){const i=invs.findIndex(x=>x.token===inv.token);if
 function newInviteToken(){try{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){return "tok"+Date.now().toString(36)+Math.random().toString(36).slice(2,14)}}
 function employerTokenFromHash(){const m=(window.location.hash||"").match(/employer=([A-Za-z0-9_-]+)/);return m?m[1]:null}
 function candidateKey(){return norm((state.account&&state.account.email)||(state.profile&&state.profile.email)||"")}
-function candidateDisplay(){const p=state.profile||{};return{name:p.name||(state.account&&state.account.name)||"Candidate",email:(state.account&&state.account.email)||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:isVerified(),cvName:state.cv?state.cv.name:"",introSummary:(state.intro&&state.intro.summary)||""}}
+function candidateDisplay(){const p=state.profile||{};return{name:p.name||(state.account&&state.account.name)||"Candidate",email:(state.account&&state.account.email)||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:isVerified(),cvName:state.cv?state.cv.name:"",introSummary:(state.intro&&state.intro.summary)||"",videoSummary:videoDone()?("Video interview completed — "+videoAnswers().length+"/"+VIDEO_QS.length+" answers ("+videoModeSummary()+")"):(introPart1Done()?"Video interview not completed yet":"")}}
 /* Mirrors the scoring in computeMatches(), but reads the stored seeker state directly (no seeker session needed) so the employer/admin side can count matches for an invite job. Returns -1 when the seeker cannot match yet. */
 function scoreJobForSeeker(j){
-  const p=state.profile||{};if(!p.name||!state.intro||!state.intro.done)return -1;
+  const p=state.profile||{};if(!p.name||!introFullyDone())return -1;
   const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);
   const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));
   const matched=j.skills.filter(sk=>mySkills.some(ms=>ms.includes(sk)||sk.includes(ms))||introText.includes(sk));
@@ -1262,7 +1448,7 @@ function releasedCandidateHTML(inv,m,domId){
   +'<p class="sub" style="margin:4px 0">'+esc(c.field)+(c.location?" · "+esc(c.location):"")+'</p>'
   +'<p style="margin:4px 0">'+(c.verified?'<span class="badge b-ok">Identity verified</span> ':'<span class="badge b-warn">Verification pending</span> ')+'<span class="badge b-brand">Match '+m.score+'/100</span></p></div></div>'
   +'<p class="sub">Role: '+esc(inv.job.title)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>'
-  +'<p class="sub"><strong>Skills:</strong> '+esc(c.skills||"—")+'<br><strong>CV:</strong> '+(c.cvName?esc(c.cvName)+" (on file with the platform)":"No CV on file")+(c.introSummary?'<br><strong>Introduction summary:</strong> '+esc(c.introSummary):"")+'</p>';
+  +'<p class="sub"><strong>Skills:</strong> '+esc(c.skills||"—")+'<br><strong>CV:</strong> '+(c.cvName?esc(c.cvName)+" (on file with the platform)":"No CV on file")+(c.introSummary?'<br><strong>Introduction summary:</strong> '+esc(c.introSummary):"")+(c.videoSummary?'<br><strong>Video interview:</strong> '+esc(c.videoSummary):"")+'</p>';
   if(decision==="taking"&&handover){
     h+='<div class="oknote"><strong>Official handover confirmed by the admin.</strong><br>You confirmed you are taking this candidate, and the platform has now released their contact details for the official handover:<br><strong>Contact email: '+esc(c.email)+'</strong></div>';
   }else{
@@ -1557,8 +1743,9 @@ function sampleImage(label,bg,fg){
   return "data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(svg)));
 }
 function daysAgoISO(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
+function sampleVideoAnswers(mode){const durs=[62,48,55,41];return VIDEO_QS.map(function(q,i){return{q:i,mode:mode,duration:mode==="typed"?null:durs[i],at:new Date(Date.now()-(6-i)*86400000).toISOString(),text:mode==="typed"?"Sample typed answer (fallback).":""}})}
 function sampleIntro(name,roles,skills,score){
-  return{answers:["I am "+name+", and I am looking for "+roles+".","I have solid experience behind me, and I am proud of the results I delivered for my team and my customers.","My strongest skills are "+skills+", and I use them every day at work.","I do my best work in a supportive team with a clear and fair manager.","My goal for my next job is to grow and take on more responsibility, and employers should know I am reliable and ready to start."],score:score,summary:"Introduction summary: "+name+" is looking for "+roles+". Key skills mentioned: "+skills+". Their answers were detailed and specific, showing clear experience and goals.",done:true};
+  return{answers:["I am "+name+", and I am looking for "+roles+".","I have solid experience behind me, and I am proud of the results I delivered for my team and my customers.","My strongest skills are "+skills+", and I use them every day at work.","I do my best work in a supportive team with a clear and fair manager.","My goal for my next job is to grow and take on more responsibility, and employers should know I am reliable and ready to start."],score:score,summary:"Introduction summary: "+name+" is looking for "+roles+". Key skills mentioned: "+skills+". Their answers were detailed and specific, showing clear experience and goals.",done:true,video:{done:true,completedAt:new Date(Date.now()-6*86400000).toISOString(),answers:sampleVideoAnswers("video")}};
 }
 function buildSampleSeekers(){
   const modes=["remote","hybrid","onsite"];
@@ -1572,7 +1759,7 @@ function buildSampleSeekers(){
   const B={account:{name:"Brian Otieno",email:"brian.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-09-03"},
     profile:{name:"Brian Otieno",email:"brian.demo@example.com",location:"Kisumu, Kenya",field:"Other",skills:"astrophotography, beekeeping, telescope repair",experience:"Hobbyist beekeeper and amateur astronomer looking for a first formal role.",roles:"Beekeeper, Astronomy Assistant",pathways:["social","volunteer","intern"],internPayPref:"any",workModes:modes},
     cv:{name:"Brian_Otieno_CV.txt",size:"1 KB",text:"Brian Otieno — beekeeping and astrophotography hobbyist."},
-    intro:{answers:["I keep bees and photograph the night sky.","I have kept bees for three years.","Beekeeping, astrophotography, telescope repair.","A quiet team outdoors.","I want a first formal job."],score:41,summary:"Introduction summary: Brian Otieno is looking for Beekeeper, Astronomy Assistant roles. Their answers were brief.",done:true},
+    intro:{answers:["I keep bees and photograph the night sky.","I have kept bees for three years.","Beekeeping, astrophotography, telescope repair.","A quiet team outdoors.","I want a first formal job."],score:41,summary:"Introduction summary: Brian Otieno is looking for Beekeeper, Astronomy Assistant roles. Their answers were brief.",done:true,video:{done:true,completedAt:"2026-09-10T09:00:00.000Z",answers:sampleVideoAnswers("typed")}},
     verify:{status:"verified",idType:"Passport"},
     applications:[],lastMatches:[],seenMatches:[],sample:true};
   const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:false,sample:true,created:"2026-11-18"},
@@ -1668,8 +1855,9 @@ function renderSampleStatus(){
 function renderDemoNotes(){
   const has=sampleDataPresent();
   const dn=$("demoLogins");
-  if(dn){dn.classList.toggle("hidden",!has);if(has)dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
-    +'amina.demo@example.com — fully set up, strong matches, applications In Review &amp; Shortlisted<br>'
+  if(dn&&!has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins are not loaded in this browser yet.</strong><br>Sample data only loads automatically in a brand-new browser. If this browser already has an account, load the samples here to use the demo logins — your own account is kept untouched (samples are separate, tagged records).<div class="btnrow"><button class="btn" id="loadSamplesLoginBtn" type="button">Load sample data to use the demo logins</button></div>';const lb=$("loadSamplesLoginBtn");if(lb)lb.onclick=()=>{loadSampleData();renderDemoNotes();renderSampleStatus();const dn2=$("demoLogins");if(dn2){const cf=document.createElement("p");cf.className="formmsg ok";cf.textContent="Sample data loaded — you can now log in with the demo logins below.";dn2.appendChild(cf)}}}
+  if(dn&&has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
+    +'amina.demo@example.com — fully set up (written + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
     +'brian.demo@example.com — verified, no matches yet (profile under review)<br>'
     +'catherine.demo@example.com — verification in Pending Review (she can log in and sees the waiting screen; an admin approves her in Verifications)<br>'
     +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
@@ -1728,7 +1916,7 @@ let currentView="landing";
 let currentAppScreen="home";
 function initialsOf(n){const p=(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return"?";return ((p[0][0]||"")+(p.length>1?p[p.length-1][0]||"":"")).toUpperCase()}
 function firstNameOf(n){return (n||"").trim().split(/\s+/)[0]||"there"}
-function step4Complete(){return !!(state.profile&&state.profile.name&&state.cv&&state.intro&&state.intro.done)}
+function step4Complete(){return !!(state.profile&&state.profile.name&&state.cv&&introFullyDone())}
 function showScreen(name){
   if((name==="verify"||name==="app")&&!isLoggedIn())name="login";
   if(name==="app"&&!isVerified())name="verify";
@@ -1744,7 +1932,7 @@ function showAppScreen(name){
   closeUserMenu();
   if(name==="matches")runMatching();
   if(name==="applications")renderApplications();
-  if(name==="profile"){fillProfile();renderProfileCard()}
+  if(name==="profile"){fillProfile();renderProfileCard();renderVideo()}
   if(name==="settings")fillSettings();
   if(name==="home")renderHome();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1758,7 +1946,7 @@ function routeAfterAuth(){
 function closeUserMenu(){const m=$("userMenu");if(m)m.classList.add("hidden")}
 
 /* ---------- Home dashboard ---------- */
-function profilePct(){let n=0;if(state.profile&&state.profile.name)n++;if(state.cv)n++;if(state.intro&&state.intro.done)n++;return Math.round(n/3*100)}
+function profilePct(){let n=0;if(state.profile&&state.profile.name)n++;if(state.cv)n++;if(introPart1Done())n++;if(videoDone())n++;return Math.round(n/4*100)}
 function employerReplyPending(){try{const key=candidateKey();if(!key)return false;return loadInvites().some(inv=>{const th=inv.threads&&inv.threads[key];if(!th||!th.messages||!th.messages.length)return false;return th.messages[th.messages.length-1].side==="employer"})}catch(e){return false}}
 function renderHome(){
   const g=$("homeGreeting");if(!g||!isLoggedIn())return;
@@ -1771,7 +1959,8 @@ function renderNeedsYou(){
   else if(!step4Complete()){
     if(!(state.profile&&state.profile.name))cards.push({t:"Complete your profile",d:"Answer the profile questions on the Profile & CV page so matching knows what you do.",b:"Open Profile & CV",fn:"profile",p:profilePct()});
     else if(!state.cv)cards.push({t:"Upload your CV",d:"Your profile is saved — matching also needs your CV.",b:"Upload my CV",fn:"profile",p:profilePct()});
-    else cards.push({t:"Take your Introduction Interview",d:"Five short questions on the Profile & CV page — your answers feed your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
+    else if(!introPart1Done())cards.push({t:"Take your Introduction Interview — Part 1",d:"Five short questions on the Profile & CV page — your answers feed your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
+    else cards.push({t:"Record your Video AI Interview — Part 2",d:"Part 1 is done. Answer 4 questions on video (or audio only, or typed, if your camera won't work) to finish your interview and start matching.",b:"Open the video interview",fn:"video",p:profilePct()});
   }
   const unseen=unseenMatchIds();
   if(unseen.length)cards.push({t:"You have "+unseen.length+" new match"+(unseen.length===1?"":"es"),d:"A role matched your profile — take a look and apply if it fits.",b:"View my matches",fn:"matches",p:null});
@@ -1781,7 +1970,7 @@ function renderNeedsYou(){
   cards.forEach(c=>{
     const d=document.createElement("div");d.className="needcard";
     d.innerHTML='<b>'+esc(c.t)+'</b><p class="sub" style="margin:4px 0 0">'+esc(c.d)+'</p>'+(c.p!=null?'<div class="progress" style="margin:10px 0 2px"><i style="width:'+c.p+'%"></i></div>':"")+'<div class="btnrow"><button type="button" class="btn">'+esc(c.b)+'</button></div>';
-    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else showAppScreen(c.fn)};
+    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else if(c.fn==="video"){showAppScreen("profile");const vs=$("videoIntro");if(vs&&vs.scrollIntoView)try{vs.scrollIntoView({behavior:"smooth"})}catch(e){}}else showAppScreen(c.fn)};
     el.appendChild(d);
   });
 }
@@ -1796,7 +1985,7 @@ function renderHomeMatches(){
   const el=$("homeMatches");if(!el)return;
   if(!isVerified()){el.innerHTML='<p class="sub">Locked — verify your identity first (Step 3).</p>';return}
   if(!step4Complete()){
-    const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":"your Introduction Interview");
+    const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":(!introPart1Done()?"Part 1 of your Introduction Interview (the 5 questions)":"Part 2 of your Introduction Interview — the video interview"));
     el.innerHTML='<p class="sub">Locked — matching starts once Step 4 is complete. Still missing: <strong>'+missing+'</strong>. <a href="#" id="hmGo">Finish Step 4 →</a></p>';
     const a=$("hmGo");if(a)a.onclick=e=>{e.preventDefault();showAppScreen("profile")};
     return;
@@ -1859,7 +2048,7 @@ function renderProfileCard(){
   const badges=[
     {icon:"🛡️",name:"Verified",on:isVerified(),hint:isVerified()?"Identity verified":"Verify your ID (Step 3)"},
     {icon:"📋",name:"Profile complete",on:!!(p.name&&state.cv),hint:(p.name&&state.cv)?"Profile & CV in":"Save profile + add CV"},
-    {icon:"🎙️",name:"Interview done",on:!!(state.intro&&state.intro.done),hint:(state.intro&&state.intro.done)?("Score "+state.intro.score+"/100"):"Take the intro interview"},
+    {icon:"🎙️",name:"Interview done",on:introFullyDone(),hint:introFullyDone()?("Score "+state.intro.score+"/100 · video done"):(introPart1Done()?"Part 1 done — video interview still to do":"Take the intro interview (2 parts)")},
     {icon:"🎯",name:"First match",on:((state.lastMatches||[]).length>0||(state.applications||[]).length>0),hint:"Get your first match"},
     {icon:"📨",name:"First application",on:(state.applications||[]).length>0,hint:"Apply to a matched job"}
   ];
@@ -1869,7 +2058,7 @@ function renderProfileCard(){
 function renderSummary(){
   const el=$("pcSummary");if(!el)return;const p=state.profile||{};
   const bio=(p.experience||"").trim();
-  const introLine=(state.intro&&state.intro.done)?state.intro.summary:"";
+  const introLine=(state.intro&&state.intro.done)?state.intro.summary+(videoDone()?" (Video interview also completed.)":""):"";
   const full=(bio||"No summary yet — add your experience in the profile form below, and it will appear here.")+(introLine?"\n\nFrom your Introduction Interview: "+introLine:"");
   el.dataset.full=full;el.dataset.expanded="";
   el.textContent=full.length>240?full.slice(0,240)+"…":full;
@@ -1877,7 +2066,7 @@ function renderSummary(){
 }
 function renderDataTab(){
   const el=$("pcDataList");if(!el)return;const a=state.account||{};const p=state.profile||{};
-  const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":(verifyStatus()==="pending_review"?"Pending Review":verifyStatus()==="try_again"?"Try Again — resubmit":"Not submitted")],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",(state.intro&&state.intro.done)?"Done (score "+state.intro.score+"/100)":"Not done"],["Applications",String((state.applications||[]).length)+" on record"]];
+  const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":(verifyStatus()==="pending_review"?"Pending Review":verifyStatus()==="try_again"?"Try Again — resubmit":"Not submitted")],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",introStatusText(state.intro)],["Applications",String((state.applications||[]).length)+" on record"]];
   el.innerHTML=rows.map(r=>'<p class="sub" style="margin:6px 0"><strong>'+esc(r[0])+':</strong> '+esc(String(r[1]))+'</p>').join("");
 }
 
@@ -1930,7 +2119,7 @@ function initNav(){
     if(state.profile){state.profile.name=nm2;state.profile.workModes=Array.from(document.querySelectorAll(".setModeChk")).filter(c=>c.checked).map(c=>c.value)}
     save();applyAuthUI();fillProfile();renderProfileCard();
     msg.className="formmsg ok";msg.textContent="Settings saved.";
-    if(state.intro&&state.intro.done)runMatching();
+    if(introFullyDone())runMatching();
   });
   const spf=$("setPwForm");
   if(spf)spf.addEventListener("submit",e=>{
@@ -1947,8 +2136,8 @@ function initNav(){
 
 /* Init */
 (function initTheme(){let t="indigo";try{t=localStorage.getItem(THEME_KEY)||"indigo"}catch(e){}applyTheme(t);$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value))})();
-prefillAuth();fillProfile();renderVerify();renderIntro();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
-if(canAccessWorkspace()&&state.lastMatches&&state.intro&&state.intro.done){runMatching()}
+prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
+if(canAccessWorkspace()&&state.lastMatches&&introFullyDone()){runMatching()}
 updateMatchNotification();
 renderEmployerView();
 initNav();
