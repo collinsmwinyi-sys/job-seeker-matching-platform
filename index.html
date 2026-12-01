@@ -1516,7 +1516,60 @@ function startSpeechCapture(){
 }
 function stopSpeechCapture(){if(vSR){try{vSR.stop()}catch(e){}vSR=null}}
 function ttsOK(){try{return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}catch(e){return false}}
-function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const r=videoCurrentReaction();const u=new SpeechSynthesisUtterance((r?r+" ":"")+videoCurrentQuestion());u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
+/* Interviewer voice: never leave the choice to the platform default — on
+   most devices that is the robotic system voice. Deliberately pick a
+   natural, human-sounding FEMALE English voice instead. The browser's
+   voice list often arrives asynchronously (it fires "voiceschanged" once
+   ready), so the pick is refreshed whenever the list changes and again at
+   speak time. Picking a voice never starts speech by itself: speech still
+   begins only from the existing speakVideoQ() triggers. */
+let vVoice=null,vVoiceHooked=false;
+const VOICE_PREF_NAMES=["Aria","Jenny","Google UK English Female","Samantha","Karen","Moira","Tessa","Fiona","Google US English","Zira"];
+const VOICE_MALE_NAMES=["david","daniel","george","fred","guy","christopher","eric","roger","brian","arthur","alex","albert","bruce","ralph","junior","ryan","liam","stefan"];
+function voiceNameKey(v){return String((v&&v.name)||"").toLowerCase()}
+function voiceIsFemaleMarked(v){return /female|woman/.test(voiceNameKey(v))}
+function voiceIsMaleMarked(v){
+  const n=voiceNameKey(v);
+  if(/female|woman/.test(n))return false;
+  if(/(^|[^a-z])male([^a-z]|$)/.test(n))return true;
+  return VOICE_MALE_NAMES.some(function(m){return new RegExp("(^|[^a-z])"+m+"([^a-z]|$)").test(n)});
+}
+function voiceIsNatural(v){return /natural|neural|enhanced|premium/.test(voiceNameKey(v))}
+function voiceIsEnglish(v){return /^en([-_]|$)/.test(String((v&&v.lang)||"").toLowerCase())}
+function pickInterviewerVoice(){
+  if(!ttsOK())return null;
+  let voices=[];try{voices=window.speechSynthesis.getVoices()||[]}catch(e){voices=[]}
+  if(!voices.length)return null;
+  const byNaturalThenEnglish=function(a,b){return ((voiceIsNatural(b)?1:0)-(voiceIsNatural(a)?1:0))||((voiceIsEnglish(b)?1:0)-(voiceIsEnglish(a)?1:0))};
+  /* 1. Preferred named voices, in order; natural/neural variants first. */
+  for(let i=0;i<VOICE_PREF_NAMES.length;i++){
+    const pref=VOICE_PREF_NAMES[i].toLowerCase();
+    const cands=voices.filter(function(v){return voiceNameKey(v).indexOf(pref)>=0&&!voiceIsMaleMarked(v)});
+    if(cands.length){cands.sort(byNaturalThenEnglish);return cands[0]}
+  }
+  /* 2. Any natural/neural English voice: female-marked first, then any
+        that is not male-marked (e.g. "Microsoft Libby … (Natural)"). */
+  const natEn=voices.filter(function(v){return voiceIsEnglish(v)&&voiceIsNatural(v)});
+  const natFemale=natEn.filter(voiceIsFemaleMarked);if(natFemale.length)return natFemale[0];
+  const natNotMale=natEn.filter(function(v){return !voiceIsMaleMarked(v)});if(natNotMale.length)return natNotMale[0];
+  /* 3. Any English female-marked voice. */
+  const enFemale=voices.filter(function(v){return voiceIsEnglish(v)&&voiceIsFemaleMarked(v)});if(enFemale.length)return enFemale[0];
+  /* 4. The first English voice that is not male-marked. */
+  const enNotMale=voices.filter(function(v){return voiceIsEnglish(v)&&!voiceIsMaleMarked(v)});if(enNotMale.length)return enNotMale[0];
+  /* 5. Last resort only: the browser default. */
+  const def=voices.filter(function(v){return v&&v.default});return def.length?def[0]:voices[0];
+}
+function resolveInterviewerVoice(){const v=pickInterviewerVoice();if(v)vVoice=v;return vVoice}
+function hookInterviewerVoice(){
+  if(vVoiceHooked||!ttsOK())return;vVoiceHooked=true;
+  try{window.speechSynthesis.getVoices()}catch(e){}
+  try{
+    if(typeof window.speechSynthesis.addEventListener==="function")window.speechSynthesis.addEventListener("voiceschanged",function(){resolveInterviewerVoice()});
+    else if("onvoiceschanged" in window.speechSynthesis)window.speechSynthesis.onvoiceschanged=function(){resolveInterviewerVoice()};
+  }catch(e){}
+  resolveInterviewerVoice();
+}
+function speakVideoQ(){if(vMuted||!ttsOK())return;try{hookInterviewerVoice();window.speechSynthesis.cancel();const r=videoCurrentReaction();const u=new SpeechSynthesisUtterance((r?r+" ":"")+videoCurrentQuestion());const v=resolveInterviewerVoice();if(v)u.voice=v;u.rate=0.97;u.pitch=1.05;window.speechSynthesis.speak(u)}catch(e){}}
 function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
