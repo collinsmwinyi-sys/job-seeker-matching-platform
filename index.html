@@ -332,7 +332,7 @@ body.logged-in .pub-link{display:none}
 <div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si on">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="verify">
 <h2>Step 3 of 5 — Verify your identity</h2>
-<p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then a photo of the <strong>front</strong> and the <strong>back</strong> of your National ID (for a Passport, photograph the details page as the front; the back cover is optional). Your selfie is compared with the photo on your ID during review — a clear match means you are Verified; if it cannot be approved you will be asked to try again. <strong>Taking the photos does not verify you by itself:</strong> submitting makes your status <strong>Pending Review</strong>, and you can't continue to Step 4 until you are approved as Verified.</p>
+<p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then photos of your chosen document. We accept <strong>National ID, Driver's Licence or Passport</strong>. For a National ID or Driver's Licence, photograph the <strong>front</strong> and the <strong>back</strong>. For a Passport, photograph the details page as the front; the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. <strong>Taking the photos does not verify you by itself in this demo:</strong> submitting makes your status <strong>Pending Review</strong>, and you can't continue to Step 4 until you are approved as Verified.</p>
 <div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register and log in first.</strong> Verification opens once you have an account (Step 1) and are logged in (Step 2). No camera, no photos and no verification content are shown before that.</div>
 <div id="verifyMain" class="hidden">
 <p id="verifyStatus" style="margin:0 0 6px"></p>
@@ -491,7 +491,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <section class="card" id="intro">
 <h2>Introduction AI Interview — Part 1 of 2</h2>
-<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> have a short conversation in the chat below — the interviewer asks you a question, then follows up on what you say, and on your profile and CV, just like a real interview. <strong>Part 2</strong> is a short <strong>video interview</strong> on its own screen — it opens as soon as you finish Part 1. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
+<p class="sub">Part of Step 4, on this same page. A general introduction — not for a specific job. <strong>Part 1:</strong> have a short conversation in the chat below — the interviewer asks you a question, then follows up on what you say, and on your profile and CV, just like a real interview. <strong>Part 2</strong> is a short <strong>video interview</strong> on its own screen — when you finish Part 1, a “Continue to Part 2” button appears; Part 2 itself begins with a get-ready step and only starts when you tap start there. Both parts together are your Introduction Interview — your answers, together with your profile and CV, are used by the matching system to match you to specific jobs, and matching only starts once <strong>both</strong> parts are done. You can <strong>retake either part any time</strong> — a retake replaces your previous answers, and matching always re-runs from your latest ones.</p>
 <div class="chatpanel">
 <div class="chathead"><div class="cav">M</div><div><div class="cn">MatchWork Interviewer</div><div class="cs">Introduction interview · Part 1 — a conversation, not a test. Press Enter to send.</div></div></div>
 <div class="chat" id="introChat"></div>
@@ -525,7 +525,7 @@ body.logged-in .pub-link{display:none}
 <h3>Why can't I browse jobs?</h3>
 <p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
 <h3>Verification</h3>
-<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your ID front and back. Submitting puts you in <strong>Pending Review</strong> — taking the photos does not verify you by itself. Once an admin approves the comparison, you're Verified and Step 4 opens. If your camera won't work, each capture step has a fallback button, which the reviewer can see was used.</p>
+<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your National ID, Driver's Licence or Passport — front and back for a National ID or Driver's Licence; for a Passport the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting puts you in <strong>Pending Review</strong> — taking the photos does not verify you by itself in this demo. Once an admin approves the comparison, you're Verified and Step 4 opens. If your camera won't work, each capture step has a fallback button, which the reviewer can see was used.</p>
 <h3>Matching and outcomes</h3>
 <p class="sub">Matching re-runs whenever you update your CV, add profile details, or retake your interview. If nothing matches yet, your Home screen says your profile is under review and you'll be notified when that changes. Every application shows its outcome clearly: Selected / Passed, Waitlisted, or Not Selected.</p>
 <h3>Employers and your privacy</h3>
@@ -1004,10 +1004,10 @@ function buildCaptureUI(container,opts){
   container.innerHTML="";
   const work={idType:"National ID",face:null,front:null,back:null,faceFb:false,frontFb:false,backFb:false};
   const intro=document.createElement("div");
-  intro.innerHTML='<label>Document type <select class="capDocType"><option>National ID</option><option>Passport</option></select></label><p class="sub">For a National ID the BACK photo is required. For a Passport, photograph the details page as the front; the back (back cover) is optional.</p>';
+  intro.innerHTML='<label>Document type <select class="capDocType"><option>National ID</option><option>Driver&#39;s Licence</option><option>Passport</option></select></label><p class="sub">Accepted documents: National ID, Driver&#39;s Licence or Passport. For a National ID or Driver&#39;s Licence the BACK photo is required. For a Passport, photograph the details page as the front; the back (back cover) is optional.</p>';
   container.appendChild(intro);
   const sub1=document.createElement("button");sub1.type="button";sub1.className="btn";sub1.textContent="Submit for review";sub1.disabled=true;
-  function upd(){const needBack=work.idType!=="Passport";sub1.disabled=!(work.face&&work.front&&(!needBack||work.back))}
+  function upd(){const needBack=(work.idType==="National ID"||work.idType==="Driver's Licence");sub1.disabled=!(work.face&&work.front&&(!needBack||work.back))}
   intro.querySelector(".capDocType").addEventListener("change",e=>{work.idType=e.target.value;upd()});
   function step(title,guideCls,key){
     const wrap=document.createElement("div");
@@ -1040,7 +1040,7 @@ function buildCaptureUI(container,opts){
   step("Step B — ID FRONT","doc","front");
   step("Step C — ID BACK","doc","back");
   const srow=document.createElement("div");srow.className="btnrow";srow.style.marginTop="16px";srow.appendChild(sub1);container.appendChild(srow);
-  const note=document.createElement("p");note.className="sub";note.textContent="Submitting sends your selfie and ID photos to review — it does NOT verify you by itself. Your status becomes Pending Review until the photos are compared and approved.";container.appendChild(note);
+  const note=document.createElement("p");note.className="sub";note.textContent="On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting sends your selfie and ID photos to review — it does NOT verify you by itself. Your status becomes Pending Review until the photos are compared and approved.";container.appendChild(note);
   sub1.onclick=()=>{opts.onSubmit(work)};
   upd();
   return work;
@@ -1078,7 +1078,7 @@ function showPhoneVerify(token){
     body.innerHTML='<div class="note"><strong>This verification link is not active.</strong><br>'+(check.reason==="used"?"It has already been used. Go back to the verification step on MatchWork and generate a new code.":check.reason==="expired"?"It has expired. Go back to the verification step on MatchWork and generate a new code.":"It is not recognised. Check the link, or generate a new code from the verification step on MatchWork.")+'</div>';
     return;
   }
-  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph the <strong>front</strong> and the <strong>back</strong> of your ID. When you submit, your photos go to review — the selfie is compared with the photo on your ID during that review. Submitting does <strong>not</strong> verify you by itself: your status becomes Pending Review, and you cannot continue until you are approved.</p><div id="pvCapture"></div>';
+  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting does <strong>not</strong> verify you by itself in this demo: your status becomes Pending Review, and you cannot continue until you are approved.</p><div id="pvCapture"></div>';
   buildCaptureUI($("pvCapture"),{onSubmit:function(work){
     if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>Submitted — Pending Review.</strong><br>Your selfie and ID photos were received and will be compared during review. You can close this page and return to MatchWork on your other device — once you are approved, you will be able to log in.</div>'}
     else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
@@ -1106,8 +1106,19 @@ function initVerification(){
 let introIdx=-1,introAnswers=[];
 let introQsAsked=[],introCovered=[],introFollowUps=0,introProbes=0,introProbedLast=false,introGenericsUsed=0,introGoalsSeen=false,introStage="idle",introCvQueue=[],introChallengeAsked=false;
 let introLastTopicKey=null,introLastTopicLabel=null; /* topic area of the last follow-up — used for conversational bridges when the area changes */
+/* Nonsense-input handling: every seeker message is classified (greeting /
+   gibberish / deflection / short non-answer / substantive answer). Only
+   substantive answers are "counted" (introCounted, parallel to
+   introAnswers): greetings, mash and nudged non-answers never feed scoring,
+   topic planning or matching, and a question that never gets a substantive
+   answer is recorded in introUnansweredQs instead of being treated as
+   answered. Nudges are capped per question (introNudges) and never repeat a
+   probe text (introProbesUsed); after the cap the interviewer accepts and
+   moves on gracefully. */
+let introCounted=[],introNudges=0,introProbesUsed=[],introUnansweredQs=[],introCurrentAnswered=false;
+let introCurrentKind="opener",introCurrentSimple="Who are you, and what kind of work are you looking for?",introCurrentQText="";
 /* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the conversational chat interview) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
-function introPart1Done(){return !!(state.intro&&state.intro.done)}
+function introPart1Done(){return !!(state.intro&&state.intro.done&&state.intro.usable!==false)}
 function videoPart(){return (state.intro&&state.intro.video)||null}
 function videoDone(){const v=videoPart();return !!(v&&v.done)}
 function videoAnswers(){const v=videoPart();return (v&&v.answers)||[]}
@@ -1204,12 +1215,164 @@ function ciTopicQuestion(f){
 function ciInexperienced(text){
   return /(no experience|no work experience|never worked|never had a job|first job|fresh graduate|just graduated|recently graduated|new graduate|still a student|i'm a student|still studying|no job yet|not worked yet|entry[ -]level)/.test(norm(text||""));
 }
+/* ---------- Nonsense-input classification ----------
+   Real words, however short, are never gibberish: a small set of common
+   words (plus days, months, Kenyan towns, and a few pattern-lookalikes like
+   "noon" or "banana") is checked first, as is any topic/tool the scanner
+   recognises. Keyboard mash is what's left: tokens that merely repeat a
+   short pattern, use a couple of letters over and over, sit entirely on one
+   keyboard row, or run a home-row sequence — e.g. "dsadsdas", "asdsdsadda",
+   "AADA", "asdf". */
+const CI_REAL_WORDS=new Set("ok,okay,yes,no,yeah,yep,nope,sure,fine,good,great,well,hello,hi,hey,morning,afternoon,evening,noon,tree,pretty,poetry,deed,mama,dada,papa,nana,banana,thanks,thank,please,name,work,working,job,jobs,day,days,week,month,year,time,home,team,sales,sale,store,shop,nurse,driver,teacher,student,students,school,college,university,project,projects,study,studies,studying,learning,learn,learned,skills,skill,customer,customers,people,person,man,woman,monday,tuesday,wednesday,thursday,friday,saturday,sunday,january,february,march,april,may,june,july,august,september,october,november,december,nairobi,mombasa,kisumu,nakuru,eldoret,thika,kenya,immediately,now,today,tomorrow,weekends,weekend,nights,night,ready,start,started,experience,first,last,graduate,graduated,manager,assistant,intern,trainee,volunteer,none,nothing,just,like,want,wants,need,needs,know,think,happy,able,free,busy,new,old,big,small,part,full,cash,stock,data,care,health,office,field,area,town,city,road,house".split(","));
+function ciMashToken(tok){
+  if(!tok||tok.length<3)return false;
+  if(/^\d+$/.test(tok))return false;
+  if(CI_REAL_WORDS.has(tok))return false;
+  const distinct=new Set(tok).size;
+  for(let u=1;u<=3;u++){
+    if(tok.length>=u*2){
+      const unit=tok.slice(0,u);let cover=0;
+      for(let i=0;i<tok.length;i+=u){const seg=tok.slice(i,i+u);if(seg===unit.slice(0,seg.length))cover+=seg.length;else break}
+      if(cover/tok.length>=0.7)return true;
+    }
+  }
+  if(tok.length>=4&&distinct<=2)return true;
+  if(tok.length>=6&&distinct<=3)return true;
+  const rows=["qwertyuiop","asdfghjkl","zxcvbnm"];
+  const inOneRow=rows.some(function(r){return tok.split("").every(function(c){return r.indexOf(c)>=0})});
+  if(inOneRow&&tok.length>=5&&distinct<=4)return true;
+  if(inOneRow&&tok.length>=4&&tok.length<=6&&/(asdf|sdfg|dfgh|fghj|ghjk|qwer|wert|erty|rtyu|tyui|yuio|hjkl|zxcv|xcvb|cvbn)/.test(tok))return true;
+  const vowels=(tok.match(/[aeiou]/g)||[]).length;
+  if(tok.length>=5&&vowels===0)return true;
+  if(/(.)\1\1/.test(tok))return true;
+  return false;
+}
+function ciGibberish(text){
+  const raw=norm(text||"").replace(/[^a-z0-9\s]/g," ").trim();
+  if(!raw)return false;
+  if(ciScan(text).length)return false;
+  const toks=raw.split(/\s+/).filter(Boolean);
+  if(toks.some(function(t){return CI_REAL_WORDS.has(t)}))return false;
+  const long=toks.filter(function(t){return t.length>=3});
+  if(!long.length)return false;
+  return long.every(ciMashToken);
+}
+/* Greetings and small talk are not answers. Only short messages qualify —
+   a substantive answer that happens to start with "Hello, I am…" is an
+   answer. Returns "howru" when the seeker asks how the interviewer is,
+   "hello" for a plain greeting, null otherwise. */
+function ciGreetingKind(text){
+  const t=norm(text||"").replace(/[^a-z0-9'\s]/g," ").replace(/\s+/g," ").trim();
+  const wc=t?t.split(" ").length:0;
+  if(!wc||wc>7)return null;
+  if(/(how are you|how is your day|how's your day|how are you doing|how is it going|how are things|how was your day|what's up|whats up|how do you do)/.test(t))return "howru";
+  if(/^(hello|hi|hey|hiya|hallo|greetings|jambo|habari|good morning|good afternoon|good evening|good day|nice to meet you)\b/.test(t))return "hello";
+  return null;
+}
+function ciGreetingReply(text,n){
+  if(ciGreetingKind(text)==="howru")return ciPick(["I'm doing well, thanks for asking!","Very well, thank you for asking!","I'm great, thanks — kind of you to ask!"],n);
+  return ciPick(["Hello! Great to meet you.","Hi there! Lovely to chat with you.","Hello! Thanks for saying hi."],n);
+}
+/* "Just answer"-type deflections: the seeker is dodging the question, so
+   the nudge restates the question in simple words instead of probing. */
+function ciDeflection(text){
+  const t=norm(text||"").replace(/[^a-z'\s]/g," ").replace(/\s+/g," ").trim();
+  if(/^(just )?(answer|ask|say|tell)( me)?( it| that| this)?$/.test(t))return true;
+  if(/^(i )?(don'?t know|dunno|idk|no idea|not sure|no clue)$/.test(t))return true;
+  if(/^(skip|pass|whatever|anything|same)$/.test(t))return true;
+  const jm=t.match(/^just ([a-z]+)$/);
+  if(jm&&!CI_REAL_WORDS.has(jm[1]))return true;
+  return false;
+}
+/* An answer is substantive when it actually carries content: a fuller
+   reply, or a shorter one with a recognised topic, a number, or a concrete
+   claim. Praise/detail reactions may only fire for substantive answers. */
+function ciSubstantive(text){
+  const raw=String(text||"");
+  const wc=raw.split(/\s+/).filter(Boolean).length;
+  if(wc>=10)return true;
+  if(wc>=6&&(ciScan(raw).length||/\d/.test(raw)||/(proud|achieved|promoted|award|increased|improved|goal|available|start)/i.test(raw)))return true;
+  return false;
+}
+function introCountedAnswers(){return introAnswers.filter(function(a,i){return introCounted[i]})}
+function introLastCounted(){const c=introCountedAnswers();return c.length?c[c.length-1]:""}
+/* Tracking for the question currently on the table: its arc kind (which
+   decides which probes fit), a simple-words restatement (used by greeting
+   steer-backs and deflection/gibberish nudges), and whether it has received
+   a substantive answer yet. */
+function introSetCurrent(kind,simple,qtext){introCurrentKind=kind;introCurrentSimple=simple;introCurrentQText=qtext||""}
+function introKindForNext(nx){
+  if(nx.cover&&nx.cover.id==="challenge")return"challenge";
+  if(nx.src==="arc")return"challenge";
+  if(nx.src==="cv")return"experience";
+  if(nx.cover)return"skill";
+  return"general";
+}
+function introSimpleForNext(nx){
+  const k=introKindForNext(nx);
+  if(k==="challenge")return"Tell me about a hard moment — what happened, and how did you handle it?";
+  if(k==="experience")return"Tell me about the work you've done — what did you actually do, day to day?";
+  if(k==="skill"&&nx.cover)return"Tell me about "+nx.cover.label+" — how have you used it, with a real example?";
+  return"Tell me a little about yourself and the work you're looking for.";
+}
+/* The interviewer's reply to a non-answer. Gibberish gets the "didn't catch
+   that" line plus a plain restatement of the current question; deflections
+   get the simple-words restatement; plain short answers get a warm probe
+   that fits the current question's topic. */
+function introNudgeBubbles(val,cls){
+  if(cls==="gibberish")return[ciPick(["I didn't quite catch that — could you say it in your own words?","That didn't come through as words I can use — could you type it in your own words?","I want to understand you properly — could you say that in your own words?"],introAnswers.length),"The question is: "+introCurrentSimple];
+  if(ciDeflection(val))return["No problem — let me put the question in simple words.","In simple words: "+introCurrentSimple];
+  return[ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","No problem — a little more will really help me match you well."],introAnswers.length),ciProbeText(introCurrentKind,val,introProbesUsed,introCountedAnswers().join(" "))];
+}
+/* Probes must fit the question being asked, and a probe text is never used
+   twice in one conversation (usedArr is the conversation's probe ledger).
+   Story probes ("what happened…") belong to experience/skill/challenge
+   questions only — never to the opener, goals or availability. */
+function ciProbeText(kind,val,usedArr,contextText){
+  const f=ciScan(val||"")[0];
+  const inex=ciInexperienced((contextText||"")+" "+(val||""));
+  let pool;
+  if(kind==="opener")pool=[
+    "Could you tell me a bit more about that? In simple words: who are you, and what kind of work are you looking for?",
+    "Let's try again, simply: what's your name, and what job are you hoping for?",
+    "Take your time — even one sentence helps: who are you, and what work would you like to do?"
+  ];
+  else if(kind==="challenge")pool=[
+    "Could you tell me a bit more about that? What happened, and what was your part in it?",
+    "Tell me a bit more — what went wrong, and what did you do first?",
+    "Could you add a little more? How did it end, and what did you learn from it?"
+  ];
+  else if(kind==="goals")pool=[
+    "Could you tell me a bit more about that? What job would you love next, and why that one?",
+    "A little more helps: what are you hoping your next job gives you?"
+  ];
+  else if(kind==="availability")pool=[
+    "Could you tell me a bit more about that? When could you start, and which days could you work?",
+    "Just the practical bit: how soon could you start, and are weekends okay?"
+  ];
+  else if(kind==="closing")pool=[
+    "Could you tell me a bit more about that? Anything at all that helps an employer know you.",
+    "No pressure — one more sentence about yourself is plenty."
+  ];
+  else{
+    pool=[];
+    if(inex)pool.push("Could you tell me a bit more about that? For example — something you're learning, a project you worked on, or a responsibility you've had, even outside work.");
+    if(f)pool.push("Could you tell me a bit more about that? For example — what did you actually do with "+f.mention+", day to day?");
+    pool.push("Could you tell me a bit more about that? Give me one real example — what happened, and what did you do?");
+    pool.push("Tell me a bit more — what was your part in it, day to day?");
+    if(kind==="general")pool.push("Could you tell me a bit more about that? Even a sentence or two about yourself helps.");
+  }
+  for(let i=0;i<pool.length;i++){if(usedArr.indexOf(pool[i])<0){usedArr.push(pool[i]);return pool[i]}}
+  const fb="Could you tell me a bit more about that? A little more detail will really help me match you well.";
+  if(usedArr.indexOf(fb)<0){usedArr.push(fb);return fb}
+  return "Take your time — a sentence or two is plenty.";
+}
 function ciAck(answer,n){
   const raw=String(answer||"");
   /* Career-start guard — checked against this answer AND everything said
      earlier in the conversation, so a later answer can't accidentally earn
      an experience-praising reaction either. */
-  const context=(typeof introAnswers!=="undefined"?introAnswers.join(" "):"")+" "+((state.intro&&state.intro.answers)?state.intro.answers.join(" "):"");
+  const context=(typeof introAnswers!=="undefined"?introCountedAnswers().join(" "):"")+" "+((state.intro&&state.intro.answers)?state.intro.answers.join(" "):"");
   if(ciInexperienced(raw)||ciInexperienced(context))return ciPick([
     "Thanks — starting out is completely fine; what you've learned so far still counts.",
     "Good — everyone starts somewhere, and employers value honesty about that.",
@@ -1220,14 +1383,18 @@ function ciAck(answer,n){
   const team=raw.match(/team of\s*(\d+)/i);
   if(team&&/(led|lead|leading|managed|supervis|in charge|headed|ran)\b/i.test(raw))return "Leading a team of "+team[1]+" is real responsibility.";
   if(team)return "Being part of a team of "+team[1]+" gives you a good sense of how a workplace runs.";
+  /* Honesty gate: detail/specifics praise may ONLY fire when the answer is
+     actually substantive. Anything thinner gets a plain, truthful thanks —
+     never "thanks for the detail" for an answer that had none. */
   const found=ciScan(answer);
-  if(found.length)return ciPick([
+  if(found.length&&ciSubstantive(raw))return ciPick([
     "Thanks — the detail on "+found[0].mention+" is exactly what employers look for.",
     "Good, that gives me a clear picture of your "+found[0].label+".",
     "I appreciate the specifics — "+found[0].mention+" tells me a lot."
   ],n);
-  if(/(proud|achieved|promoted|award|increased|improved)/.test(norm(answer||"")))return "That sounds like a genuine achievement.";
-  return ciPick(["Thanks, that's helpful.","Good — that gives me a clearer picture.","Thanks for the detail."],n);
+  if(found.length)return ciPick(["Thanks — "+found[0].mention+" noted.","Got it — thanks.","Thanks, I've noted that."],n);
+  if(ciSubstantive(raw)&&/(proud|achieved|promoted|award|increased|improved)/.test(norm(answer||"")))return "That sounds like a genuine achievement.";
+  return ciPick(["Thanks.","Okay — noted.","Got it, thanks."],n);
 }
 /* Seed the follow-up pool from the seeker's profile/CV details (in this standalone
    the CV file itself is stored by name only, so the profile fields — experience,
@@ -1267,9 +1434,9 @@ function ciPlanNext(lastAnswer){
   /* The main topic of a substantive last answer was just told to us — asking
      that topic's question next would be a re-ask ("you just told me that"),
      so it is skipped for this turn (it can still come up later). */
-  const lastMainId=(function(){const la=introAnswers[introAnswers.length-1]||"";if(la.split(/\s+/).filter(Boolean).length<14)return null;const f=ciScan(la)[0];return f?f.id:null})();
+  const lastMainId=(function(){const la=introLastCounted();if(la.split(/\s+/).filter(Boolean).length<14)return null;const f=ciScan(la)[0];return f?f.id:null})();
   const recent=ciScan(lastAnswer).filter(function(f){return !ciCoveredHas(f.id)&&f.id!==lastMainId});
-  const earlier=ciScan(introAnswers.join(" ")).filter(function(f){return !ciCoveredHas(f.id)&&f.id!==lastMainId&&!recent.some(function(r){return r.id===f.id})});
+  const earlier=ciScan(introCountedAnswers().join(" ")).filter(function(f){return !ciCoveredHas(f.id)&&f.id!==lastMainId&&!recent.some(function(r){return r.id===f.id})});
   const fromFound=function(f){const q=ciTopicQuestion(f);return (q&&!ciAskedBefore(q))?{q:q,cover:{id:f.id,label:f.label,mention:f.mention},src:"topic"}:null};
   const fromList=function(list){for(let i=0;i<list.length;i++){const r=fromFound(list[i]);if(r)return r}return null};
   const fromCv=function(){while(introCvQueue.length){const it=introCvQueue.shift();if(it&&!ciAskedBefore(it.text)&&!(it.cover&&ciCoveredHas(it.cover.id))&&!(it.cover&&it.cover.id===lastMainId))return{q:it.text,cover:it.cover,src:"cv"}}return null};
@@ -1281,7 +1448,7 @@ function ciPlanNext(lastAnswer){
      wording that fits a seeker who has told us they are starting out. */
   if(introFollowUps>=2&&!introChallengeAsked&&!ciCoveredHas("challenge")){
     introChallengeAsked=true;
-    const inex=ciInexperienced(introAnswers.join(" "));
+    const inex=ciInexperienced(introCountedAnswers().join(" "));
     return{q:inex?"Tell me about a challenge you faced in your studies or daily life — something that didn't go to plan. How did you handle it?":"Tell me about a challenge in your work so far — a difficult day, a mistake, or a problem you had to solve. How did you handle it?",cover:{id:"challenge",label:"handling challenges",mention:"challenge"},src:"arc"};
   }
   const c2=fromCv();if(c2)return c2;
@@ -1304,6 +1471,7 @@ function introTurn(parts){
 }
 function startIntroConversation(firstNote){
   introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="opening";introCvQueue=ciSeedCvQueue();introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;
+  introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;introSetCurrent("opener","Who are you, and what kind of work are you looking for?",CI_FIRST_Q);
   const chat=$("introChat");chat.innerHTML="";$("introResult").innerHTML="";
   $("introInput").value="";
   const begin=function(){introTurn([ciGreeting(),CI_FIRST_Q])};
@@ -1311,24 +1479,37 @@ function startIntroConversation(firstNote){
   renderProgress();
 }
 function finishIntro(){
-  const score=introScore(introAnswers,introCovered);
+  if(!introCurrentAnswered&&introCurrentQText)introUnansweredQs.push(introCurrentQText);
+  /* Only substantive ("counted") answers feed the score and summary. If
+     literally nothing substantive was given, the interview still ends —
+     but honestly: it is marked unusable, it does not unlock Part 2 or
+     matching, and the closing says so instead of dressing it up as a
+     success. */
+  const countedAns=introCountedAnswers();
+  const usable=countedAns.length>0;
+  const score=usable?introScore(countedAns,introCovered):20;
   const p=state.profile||{};
   const labels=[];introCovered.forEach(function(c){if(c.label&&labels.indexOf(c.label)<0)labels.push(c.label)});
-  const summary="Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+"."+(labels.length?(" In conversation they spoke about: "+labels.join(", ")+"."):"")+" Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".";
-  state.intro={answers:introAnswers.slice(),questions:introQsAsked.slice(),topics:introCovered.slice(),score:score,summary:summary,done:true,video:null};
+  const summary=usable?("Introduction summary: "+(p.name||"This seeker")+" is looking for "+(p.roles||"new opportunities")+" in "+(p.field||"their field")+"."+(labels.length?(" In conversation they spoke about: "+labels.join(", ")+"."):"")+" Key skills mentioned: "+(p.skills||"see profile")+". Their answers were "+(score>=75?"detailed and specific, showing clear experience and goals":score>=55?"clear, with useful detail about experience and goals":"brief — adding more detail about experience and results would strengthen future matches")+".")
+    :"Introduction summary: this interview could not be used — none of the replies were substantive answers (they were greetings, very short replies, or text that did not come through as real words), so no experience, skills or goals could be taken from it for matching. Questions left unanswered are listed on the record. The seeker can retake Part 1 and answer in their own words.";
+  state.intro={answers:introAnswers.slice(),flags:introCounted.slice(),unanswered:introUnansweredQs.slice(),usable:usable,questions:introQsAsked.slice(),topics:introCovered.slice(),score:score,summary:summary,done:true,video:null};
   introStage="done";save();
-  deliverAiTurn($("introChat"),["That was really helpful — thank you!","That's Part 1 complete. We covered "+introAnswers.length+" questions together, following on from your answers. Now Part 2: the Video AI Interview, on its own screen — it opens next, and some of its questions pick up on what you told me here, in the chat we just had. Matching starts once both parts are done."]);
+  if(usable){
+    deliverAiTurn($("introChat"),["That was really helpful — thank you!","That's Part 1 complete. We covered "+countedAns.length+" questions together, following on from your answers. Now Part 2: the Video AI Interview, on its own screen — when you're ready, use the “Continue to Part 2” button below. Part 2 starts with a short get-ready step — what to expect, a chance to set up your camera and check your sound — and only begins when you tap start. Matching starts once both parts are done."]);
+  }else{
+    deliverAiTurn($("introChat"),["Thanks for your time.","I have to be honest: none of your replies came through as answers I can use — they were greetings, very short, or didn't come through as real words — so this Part 1 can't be used for matching, and Part 2 stays locked for now. Nothing is lost: retake Part 1 whenever you're ready and type your answers in your own words. Even short, simple sentences are fine, and we'll have a proper conversation."]);
+  }
   showIntroResult();renderProgress();
-  /* Part 2 lives on its own screen now: finishing Part 1 takes the seeker
-     straight there (renderVideo runs as part of showing that screen). */
-  showAppScreen("video");
+  /* Part 2 no longer opens by itself: the seeker continues deliberately
+     with the "Continue to Part 2" button in the result panel, and Part 2
+     itself opens on a get-ready stage, not on a question. */
 }
 function renderIntro(){
   const chat=$("introChat");if(!chat)return;chat.innerHTML="";
   if(state.intro&&state.intro.answers){
     const qs=(state.intro.questions&&state.intro.questions.length)?state.intro.questions:INTRO_QS;
     state.intro.answers.forEach(function(a,i){if(qs[i])addMsg(chat,qs[i],"ai");addMsg(chat,a,"me")});
-    if(state.intro.done){addMsg(chat,introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");showIntroResult()}
+    if(state.intro.done){addMsg(chat,state.intro.usable===false?"This Part 1 attempt couldn't be used — no usable answers were recorded. Retake it and answer in your own words, and we'll have a proper conversation.":introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");showIntroResult()}
     else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai");
     return;
   }
@@ -1339,40 +1520,28 @@ function renderIntro(){
   }
   addMsg(chat,"Hi! I'm your introduction interviewer. Press “Start introduction interview” and we'll have a short conversation — I'll ask you questions and follow up on your answers, and on your profile and CV, as we go. After that, Part 2 is a short video interview.","ai");
 }
-function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, has its own screen. Matching starts once both parts are done.</div><div class="btnrow"><button class="btn" id="introGoVideo" type="button">Go to Part 2 — the video interview</button></div>';const gv=$("introGoVideo");if(gv)gv.onclick=()=>showAppScreen("video")}$("introSend").disabled=true}
+function showIntroResult(){if(!state.intro||!state.intro.done)return;if(state.intro.usable===false){$("introResult").innerHTML='<div class="note"><strong>Part 1 couldn\'t be used.</strong><br>'+esc(state.intro.summary)+'</div>';$("introSend").disabled=true;return}if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, has its own screen, and it starts with a get-ready step — nothing begins until you tap start there. Matching starts once both parts are done.</div><div class="btnrow"><button class="btn" id="introGoVideo" type="button">Continue to Part 2 — the video interview</button></div>';const gv=$("introGoVideo");if(gv)gv.onclick=()=>showAppScreen("video")}$("introSend").disabled=true}
 function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
 $("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}startIntroConversation()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
-$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
-$("introSend").onclick=()=>{
-  const val=$("introInput").value.trim();if(!val||!introQsAsked.length||introStage==="idle"||introStage==="done")return;
-  if(state.intro&&state.intro.done)return;
-  introAnswers.push(val);addMsg($("introChat"),val,"me");$("introInput").value="";
-  ciNoteAnswer(val);
+$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
+/* Advance the conversation to the next question. With moveOn=true the
+   current question never received a substantive answer (its nudges are
+   used up): it is recorded as unanswered, and the interviewer accepts
+   gracefully — "No problem — let's move on." — instead of reacting to the
+   non-answer as if it were content. */
+function introAdvanceFrom(val,moveOn){
+  const firstParts=moveOn?["No problem — let's move on."]:[ciAck(val,introAnswers.length)];
   if(introStage==="closing"){finishIntro();return}
-  const wc=val.split(/\s+/).filter(Boolean).length;
-  if(wc<6&&introProbes<2&&!introProbedLast&&(introStage==="opening"||introStage==="followup")){
-    /* Very short replies — including plain acknowledgements like "ok" or "yes" —
-       don't advance the interview: the interviewer nudges warmly and probes for
-       a fuller answer to the same question instead of consuming a new one. */
-    introProbes++;introProbedLast=true;
-    const f=ciScan(val)[0];
-    const inex=ciInexperienced(introAnswers.join(" "));
-    introTurn([ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","Thanks — a little more detail will really help me match you well."],introAnswers.length),
-      inex?"Could you tell me a bit more about that? For example — something you're learning, a project you worked on, or a responsibility you've had, even outside work."
-      :"Could you tell me a bit more about that? "+(f?("For example — what did you actually do with "+f.mention+", day to day?"):"What happened, and what was your part in it?")]);
-    renderProgress();return;
-  }
-  introProbedLast=false;
   if(introStage!=="goals"&&introFollowUps<4){
-    const nx=ciPlanNext(val);
+    const nx=ciPlanNext(introLastCounted());
     if(nx){introFollowUps++;if(nx.cover)introCovered.push(nx.cover);introStage="followup";
       /* Conversational turn: a reaction to what they just said, then — when the
          topic area changes — a short bridge line, then the follow-up question,
          each as its own chat bubble. */
       const key=nx.cover?nx.cover.id:(nx.src==="cv"?"profile":"general");
       const label=nx.cover?nx.cover.label:(nx.src==="cv"?"your background":"what you've told me so far");
-      const parts=[ciAck(val,introAnswers.length)];
+      const parts=firstParts.slice();
       if(introLastTopicKey&&key!==introLastTopicKey)parts.push(ciPick([
         "That gives me a good picture of "+introLastTopicLabel+". Let me ask about something different…",
         "Thanks — I have a good sense of "+introLastTopicLabel+" now. Changing direction a little…",
@@ -1380,15 +1549,60 @@ $("introSend").onclick=()=>{
       ],introAnswers.length));
       parts.push(nx.q);
       introLastTopicKey=key;introLastTopicLabel=label;
-      introTurn(parts);renderProgress();return}
+      if(!introCurrentAnswered&&introCurrentQText)introUnansweredQs.push(introCurrentQText);
+      introSetCurrent(introKindForNext(nx),introSimpleForNext(nx),nx.q);
+      introNudges=0;introCurrentAnswered=false;
+      introTurn(parts);return}
   }
   if(introStage!=="goals"&&!introGoalsSeen){
     introStage="goals";
-    introTurn([ciAck(val,introAnswers.length),"Two practical things before we finish: what are your goals for your next job — and if you were matched, when could you start?"]);
-    renderProgress();return;
+    if(!introCurrentAnswered&&introCurrentQText)introUnansweredQs.push(introCurrentQText);
+    const gq="Two practical things before we finish: what are your goals for your next job — and if you were matched, when could you start?";
+    introSetCurrent("goals","What job do you want next — and if you were matched, when could you start?",gq);
+    introNudges=0;introCurrentAnswered=false;
+    introTurn(firstParts.concat([gq]));return;
   }
   introStage="closing";
-  introTurn([ciAck(val,introAnswers.length),"Last one from me: is there anything else you'd like employers to know about you?"]);
+  if(!introCurrentAnswered&&introCurrentQText)introUnansweredQs.push(introCurrentQText);
+  const cq="Last one from me: is there anything else you'd like employers to know about you?";
+  introSetCurrent("closing","Is there anything else you'd like employers to know about you?",cq);
+  introNudges=0;introCurrentAnswered=false;
+  introTurn(firstParts.concat([cq]));
+}
+$("introSend").onclick=()=>{
+  const val=$("introInput").value.trim();if(!val||!introQsAsked.length||introStage==="idle"||introStage==="done")return;
+  if(state.intro&&state.intro.done)return;
+  addMsg($("introChat"),val,"me");$("introInput").value="";
+  /* Classify BEFORE anything reacts. Greetings and small talk get a human
+     reply and a steer back to the current question; keyboard mash gets a
+     "didn't catch that" nudge. Neither is an answer: no praise, no counting,
+     no advancing. */
+  const cls=ciGibberish(val)?"gibberish":(ciGreetingKind(val)?"greeting":"answer");
+  introAnswers.push(val);
+  const wc=val.split(/\s+/).filter(Boolean).length;
+  const counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  introCounted.push(counted);
+  if(counted){introCurrentAnswered=true;ciNoteAnswer(val)}
+  if(cls==="greeting"){
+    introTurn([ciGreetingReply(val,introAnswers.length),"Back to my question — "+introCurrentSimple]);
+    renderProgress();return;
+  }
+  if(introStage==="closing"&&counted){finishIntro();return}
+  const nonAnswer=(cls!=="answer"||wc<6);
+  const probeStage=(introStage==="opening"||introStage==="followup");
+  if(nonAnswer&&(probeStage||cls!=="answer")){
+    /* A non-answer to the current question: nudge on the SAME question —
+       varied, topic-fitting probes, at most 2 per question — then accept
+       and move on gracefully rather than looping. */
+    if(introNudges<2){
+      introNudges++;introProbes++;
+      introTurn(introNudgeBubbles(val,cls));
+      renderProgress();return;
+    }
+    introAdvanceFrom(val,true);renderProgress();return;
+  }
+  if(introStage==="closing"){finishIntro();return}
+  introAdvanceFrom(val,false);
   renderProgress();
 };
 $("introInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$("introSend").disabled)$("introSend").click()}});
@@ -1443,7 +1657,7 @@ function generateVideoQuestion(idx){
   const lastText=last?String(last.transcript||last.text||"").trim():"";
   let reaction="";
   if(last){
-    reaction=lastText?ciAck(lastText,idx):ciPick(["Thanks for that — that gives me a good picture.","Thank you — that's clear.","Great, thanks for sharing that."],idx);
+    reaction=lastText?ciAck(lastText,idx):ciPick(["Thanks for that.","Thank you — that's clear.","Great, thanks for sharing that."],idx);
   }
   if(idx===0)return{q:videoOpenerQuestion(),reaction:""};
   /* Topics already explored on camera, from the answers before the last one:
@@ -1495,6 +1709,8 @@ let vPending=null; /* {kind:"video"|"audio",blob,url,duration} awaiting Keep / R
 let vBlobs={}; /* question index -> {url,kind} for this session's playback */
 let vBlobsKey=null; /* normalized email of the seeker whose recordings sit in vBlobs during this browser session — playback is only ever offered for that candidate */
 let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
+let vBegun=false; /* true once the seeker has tapped "I'm ready — start the interview" on the get-ready stage. Entering the Part 2 screen NEVER starts the interview: before that tap the screen shows only the prep stage — no question, no speech, no camera. Returning mid-interview (vBegun, or answers already kept) resumes at the current question with no prep stage. */
+let vPrepCtx=null,vPrepRAF=null,vPrepAnalyser=null; /* prep-stage microphone level meter (WebAudio analyser on the prep stream) */
 /* Live speech transcript of the answer being recorded (SpeechRecognition,
    when the browser offers it). It is stored with the kept answer and is the
    follow-up generator's first source — the interviewer follows up on what
@@ -1574,7 +1790,7 @@ function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
 function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={};vBlobsKey=null}
-function stopVideoStage(){stopSpeechCapture();stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
+function stopVideoStage(){prepMicStop();stopSpeechCapture();stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
 function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
 function keepVideoAnswer(mode,duration,text,transcript){
   if(!introPart1Done())return false;
@@ -1590,7 +1806,89 @@ function afterVideoAnswer(){
   if(videoDone()){stopVideoStage();renderVideo();showIntroResult();renderProgress();updateMatchNotification();runMatching()}
   else{buildVideoStage(true);renderProgress()}
 }
-function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=true;showAppScreen("video");renderProgress();updateMatchNotification()}
+function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=false;vBegun=false;showAppScreen("video");renderProgress();updateMatchNotification()}
+/* ---------- Part 2 get-ready (prep) stage ----------
+   Entering the Part 2 screen shows ONLY this stage: what to expect, an
+   optional camera setup with a live microphone level check, and the start
+   button. No question exists on this stage, nothing is spoken, and the
+   camera starts only from the prep "Open camera" tap. If the seeker sets
+   the camera up here, that same stream (held in vStream) carries into the
+   interview — starting does not ask permission a second time. */
+function prepMicStart(stream){
+  prepMicStop();
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    vPrepCtx=new AC();
+    const src=vPrepCtx.createMediaStreamSource(stream);
+    vPrepAnalyser=vPrepCtx.createAnalyser();vPrepAnalyser.fftSize=256;
+    src.connect(vPrepAnalyser);
+    const data=new Uint8Array(vPrepAnalyser.frequencyBinCount);
+    const loop=function(){
+      if(!vPrepAnalyser)return;
+      vPrepAnalyser.getByteTimeDomainData(data);
+      let peak=0;for(let i=0;i<data.length;i++){const d=Math.abs(data[i]-128)/128;if(d>peak)peak=d}
+      const fill=$("prepMicFill");if(fill)fill.style.width=Math.min(100,Math.round(peak*170))+"%";
+      vPrepRAF=requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){vPrepAnalyser=null}
+}
+function prepMicStop(){
+  if(vPrepRAF){try{cancelAnimationFrame(vPrepRAF)}catch(e){}vPrepRAF=null}
+  vPrepAnalyser=null;
+  if(vPrepCtx){try{vPrepCtx.close()}catch(e){}vPrepCtx=null}
+}
+function renderVideoPrep(body){
+  body.innerHTML='<div id="vPrep">'
+  +'<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>Get ready — how Part 2 works:</strong> this is a conversation, not a fixed list of questions. The interviewer will ask you one question at a time and follow up on your answers, like a real conversation — about '+VIDEO_TOTAL+' questions. Each question is read aloud and shown in large text, and you never see the next question in advance: it is thought of after each answer, from what you just said. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. While you record, your browser may also transcribe what you say (when it supports that) so the interviewer can follow up on your words. If your camera or microphone won\'t work, you can answer each question with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.<br><br><strong>Nothing has started yet.</strong> No question is shown and nothing is recorded until you tap “I\'m ready — start the interview” below.</div>'
+  +'<h4 style="margin:16px 0 6px">Set up your camera (optional)</h4>'
+  +'<div class="vpip" id="prepPip"><div class="camph" id="prepCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> to see yourself here and position yourself before you start — your browser will ask permission first. Nothing is recorded in this setup.</p></div><video id="prepPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="prepGuide" style="display:none"></div></div>'
+  +'<p class="sub" id="prepCamMsg" style="margin-top:8px">Your camera is off. You can set it up now, or skip this and open it when you reach a question.</p>'
+  +'<div class="btnrow"><button class="btn" id="prepOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="prepCloseCamBtn" type="button">Close camera</button></div>'
+  +'<h4 style="margin:16px 0 6px">Check your sound</h4>'
+  +'<p class="sub" style="margin:0 0 6px">With your camera open, speak out loud — this bar should move when your microphone hears you:</p>'
+  +'<div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden;max-width:420px"><div id="prepMicFill" style="height:100%;width:0%;background:#12A594"></div></div>'
+  +'<p class="sub" id="prepMicMsg" style="margin-top:6px">Open the camera above to check your microphone.</p>'
+  +'<div class="btnrow" style="margin-top:18px"><button class="btn" id="vStartBtn" type="button">I\'m ready — start the interview</button></div>'
+  +'<p class="sub" style="margin-top:10px">Starting without opening the camera is fine too — that\'s your choice. Each question will still wait for its own “Open camera” tap, and the audio-only and typed options stay available on every question.</p>'
+  +'<p class="sub" style="margin-top:10px">Demo note: in this standalone version your recordings stay in this browser session only — they are not uploaded and are not saved to localStorage; only a record of each answer (the question, how it was given, how long it was, and any transcript) is kept with your profile in this browser.</p>'
+  +'</div>';
+  const openBtn=$("prepOpenCamBtn"),closeBtn=$("prepCloseCamBtn");
+  if(openBtn)openBtn.onclick=()=>{
+    const msg=$("prepCamMsg");
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){if(msg)msg.textContent="This browser can't open a camera here. You can still start the interview — each question offers audio-only and typed options.";return}
+    openBtn.disabled=true;
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true}).then(s=>{
+      vStream=s;vMediaKind="video";
+      const ph=$("prepCamPh");if(ph)ph.style.display="none";
+      const pv=$("prepPreview");if(pv){pv.style.display="block";pv.srcObject=s}
+      const gd=$("prepGuide");if(gd)gd.style.display="";
+      openBtn.classList.add("hidden");if(closeBtn)closeBtn.classList.remove("hidden");
+      if(msg)msg.textContent="Camera on — position your face inside the guide. When you're happy, tap “I'm ready — start the interview” and this same camera carries straight into Question 1, with no second permission prompt.";
+      const mm=$("prepMicMsg");if(mm)mm.textContent="Now speak out loud — the bar above should move with your voice.";
+      prepMicStart(s);
+    }).catch(()=>{openBtn.disabled=false;if(msg)msg.textContent="The camera didn't start — permission may have been denied, or no camera is available. You can try again, or start without it and use the audio-only or typed options on each question."});
+  };
+  if(closeBtn)closeBtn.onclick=()=>{
+    prepMicStop();stopVideoStream();vMediaKind=null;
+    const ph=$("prepCamPh");if(ph)ph.style.display="";
+    const pv=$("prepPreview");if(pv){pv.style.display="none";try{pv.srcObject=null}catch(e){}}
+    const gd=$("prepGuide");if(gd)gd.style.display="none";
+    if(openBtn){openBtn.classList.remove("hidden");openBtn.disabled=false}
+    closeBtn.classList.add("hidden");
+    const msg=$("prepCamMsg");if(msg)msg.textContent="Camera closed — nothing is being captured. Open it again any time, or just start the interview.";
+    const mm=$("prepMicMsg");if(mm)mm.textContent="Open the camera above to check your microphone.";
+    const fill=$("prepMicFill");if(fill)fill.style.width="0%";
+  };
+  const startBtn=$("vStartBtn");
+  if(startBtn)startBtn.onclick=()=>{
+    if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}
+    prepMicStop(); /* the meter stops; the stream itself (if open) carries into the interview */
+    vStarted=true;vBegun=true;
+    buildVideoStage(true);
+  };
+}
 function renderVideo(){
   const body=$("videoBody");if(!body)return;
   if(!introPart1Done()){
@@ -1598,9 +1896,9 @@ function renderVideo(){
     return;
   }
   if(videoDone()){renderVideoSummary(body);return}
-  if(!vStarted&&!videoAnswers().length){
-    body.innerHTML='<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>How it works:</strong> this is a conversation, not a fixed list of questions. The interviewer will ask you one question at a time and follow up on your answers, like a real conversation. About '+VIDEO_TOTAL+' questions. Each question is read aloud, and you never see the next question in advance — it is thought of after each answer, from what you just said. We\u2019ll only ask for your camera when you reach a question \u2014 nothing starts by itself, and nothing is recorded until you tap Record. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. While you record, your browser may also transcribe what you say (when it supports that) so the interviewer can follow up on your words. If your camera or microphone won\'t work, you can answer with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.</div><div class="btnrow"><button class="btn" id="vStartBtn" type="button">Start video interview</button></div><p class="sub" style="margin-top:10px">Demo note: in this standalone version your recordings stay in this browser session only — they are not uploaded and are not saved to localStorage; only a record of each answer (the question, how it was given, how long it was, and any transcript) is kept with your profile in this browser.</p>';
-    $("vStartBtn").onclick=()=>{if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}vStarted=true;buildVideoStage(true)};
+  if(!vBegun&&!videoAnswers().length){
+    if($("vPrep"))return; /* prep stage already on screen — don't rebuild it (an open setup camera must survive re-renders) */
+    renderVideoPrep(body);
     return;
   }
   if(vStageFor===videoCurrentIndex()&&$("vProg"))return; /* stage already built for this question */
@@ -1638,14 +1936,38 @@ function buildVideoStage(speak){
   $("vOpenCamBtn").onclick=()=>vInitMedia();
   $("vCloseCamBtn").onclick=()=>vCloseCamera();
   showVideoChoicesNeutral();
+  /* A stream the seeker opened on the get-ready stage carries straight into
+     the interview: attach it to this stage's preview instead of asking for
+     camera permission a second time. */
+  if(vStream&&vMediaKind==="video")vAttachCarriedStream();
   if(speak)speakVideoQ();
+}
+/* Attach the already-open stream (from the prep stage) to the interview
+   stage's preview panel — same UI state as a fresh vInitMedia success, but
+   with no new getUserMedia call. */
+function vAttachCarriedStream(){
+  const pp=$("vPip");if(pp)pp.classList.remove("hidden");
+  const ph=$("vCamPh");if(ph)ph.style.display="none";
+  const pv=$("vPreview");if(pv){pv.style.display="block";pv.srcObject=vStream}
+  const gd=$("vGuide");if(gd)gd.style.display="";
+  const ob=$("vOpenCamBtn");if(ob)ob.classList.add("hidden");
+  const cb=$("vCloseCamBtn");if(cb)cb.classList.remove("hidden");
+  const msg=$("vCamMsg");if(msg)msg.textContent="Camera on — this is the same camera you set up on the get-ready stage. Position your face inside the guide, then press Record.";
+  const rec=$("vRecBtn");if(rec)rec.disabled=false;
+  const fb=$("vFallback");if(fb)fb.classList.add("hidden");
 }
 function showVideoFallback(text){
   const fb=$("vFallback");if(!fb)return;fb.classList.remove("hidden");
   const m=$("vFallbackMsg");if(m){m.textContent=text;m.style.background="";m.style.borderColor="";m.style.color=""}
   const ab=$("vAudioBtn");if(ab){ab.disabled=!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&mediaRecorderOK());ab.onclick=()=>vInitAudio()}
   const tb=$("vTypeBtn");if(tb)tb.onclick=()=>{const w=$("vTypeWrap");if(w)w.classList.remove("hidden");const ti=$("vTypeInput");if(ti)ti.focus()};
-  const ts=$("vTypeSubmit");if(ts)ts.onclick=()=>{const ti=$("vTypeInput");const t=ti?ti.value.trim():"";if(!t){alert("Type your answer first.");return}if(keepVideoAnswer("typed",null,t))afterVideoAnswer()};
+  const ts=$("vTypeSubmit");if(ts)ts.onclick=()=>{const ti=$("vTypeInput");const t=ti?ti.value.trim():"";if(!t){alert("Type your answer first.");return}
+    /* A typed reply that is keyboard mash or just a greeting is not an
+       answer: it is never kept, the same question stays current, and the
+       seeker is asked — gently, like a person — to say it in their own
+       words. */
+    if(ciGibberish(t)||ciGreetingKind(t)){const m=$("vFallbackMsg");if(m){m.textContent=(ciGreetingKind(t)?"Hello! Before we start on this one — ":"I didn't quite catch that — ")+"could you type your answer in your own words? The same question is still yours to answer: "+videoCurrentQuestion();m.style.background="";m.style.borderColor="";m.style.color=""}return}
+    if(keepVideoAnswer("typed",null,t))afterVideoAnswer()};
 }
 /* The audio/typed options shown neutrally while the camera is simply off
    (not an error): same buttons as the fallback, calmer styling. */
@@ -1793,6 +2115,29 @@ $("runMatch").onclick=runMatching;
 /* ---------- Job-specific interview & applications ---------- */
 let currentJob=null,jobIdx=-1,jobAnswers=[],jobQsList=[],jobFollowUpDone=false;
 let jobProbes=0,jobProbedLast=false,jobAskedQs=[]; /* coherence state: same-topic probes + the questions actually asked (the application record stores these, so skipped themes never appear in it) */
+let jobCounted=[],jobNudges=0,jobProbesUsed=[],jobUnansweredQs=[],jobCurrentAnswered=false,jobCurrentKind="experience",jobCurrentSimple="Why are you a good fit for this job — what makes you right for it?"; /* nonsense-input state, mirroring Part 1: only substantive answers are counted; greetings/mash never advance or earn praise; a question that never gets a substantive answer is recorded as unanswered */
+function jobKindFor(q){
+  if(!q)return"general";
+  if(q.indexOf("This interview is specifically")===0)return"experience";
+  if(q.indexOf("Tell us about a challenge")===0)return"challenge";
+  if(q.indexOf("This role is based in")===0)return"availability";
+  if(q.indexOf("Is there anything else")===0)return"closing";
+  return"skill"; /* the skills question and the adaptive follow-up both drill skills */
+}
+function jobSimpleFor(q){
+  const k=jobKindFor(q);
+  if(k==="challenge")return"Tell me about a hard moment in similar work — what happened, and how did you handle it?";
+  if(k==="availability")return"When could you start — and does the location and schedule work for you?";
+  if(k==="closing")return"Is there anything else you'd like the employer to know about you?";
+  if(k==="skill")return"Which of your skills fit this job best — and can you give an example?";
+  return"Why are you a good fit for this job — what makes you right for it?";
+}
+function jobSetCurrent(q){jobCurrentKind=jobKindFor(q);jobCurrentSimple=jobSimpleFor(q)}
+function jobNudgeBubbles(val,cls){
+  if(cls==="gibberish")return[ciPick(["I didn't quite catch that — could you say it in your own words?","That didn't come through as words I can use — could you type it in your own words?","I want to understand you properly — could you say that in your own words?"],jobAnswers.length),"The question is: "+jobCurrentSimple];
+  if(ciDeflection(val))return["No problem — let me put the question in simple words.","In simple words: "+jobCurrentSimple];
+  return[ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","No problem — a little more will really help the employer see your fit."],jobAnswers.length),ciProbeText(jobCurrentKind,val,jobProbesUsed,jobAnswers.filter(function(a,i){return jobCounted[i]}).join(" "))];
+}
 function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
 /* Job-interview turns use the same chat delivery as the Introduction interview:
    reaction bubble first, then the question bubble, with typing pacing live. */
@@ -1805,7 +2150,7 @@ function jobTurn(parts){
     if(currentJob){if(send)send.disabled=false;if(inp){inp.disabled=false;try{inp.focus()}catch(e){}}}
   });
 }
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;jobProbes=0;jobProbedLast=false;jobAskedQs=[jobQsList[0]];$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;jobProbes=0;jobProbedLast=false;jobAskedQs=[jobQsList[0]];jobCounted=[];jobNudges=0;jobProbesUsed=[];jobUnansweredQs=[];jobCurrentAnswered=false;jobSetCurrent(jobQsList[0]);$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
 /* A themed question is skipped when the seeker has already answered its
    theme — the skills theme is covered by the adaptive follow-up, which
    drills one role skill in depth with an example. */
@@ -1819,40 +2164,37 @@ function jobThemeCovered(q){
   if(q.indexOf("This role is based in")===0)return /(available|availability|notice period|start immediately|ready to start|can start|happy with weekends|work weekends)/.test(all);
   return false;
 }
-$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";
-  const wc=val.split(/\s+/).filter(Boolean).length;
-  if(wc<6&&jobProbes<2&&!jobProbedLast&&jobIdx<jobQsList.length-1){
-    /* Short answer: probe the SAME question a little more — never jump to a
-       new topic, and word the probe for a career-starter when they are one. */
-    jobProbes++;jobProbedLast=true;
-    const inex=ciInexperienced(jobAnswers.join(" "));
-    jobTurn([ciPick(["No rush — a little more will help.","Got it — and in a bit more detail?"],jobAnswers.length),
-      inex?"Could you tell me a bit more about that? For example — something you're learning, a project you worked on, or a responsibility you've had, even outside work."
-      :"Could you tell me a bit more about that? What happened, and what was your part in it?"]);
-    return;
-  }
-  jobProbedLast=false;
+/* Advance the job interview. moveOn=true means the current question never
+   got a substantive answer (nudges used up): it is recorded as unanswered
+   and the interviewer moves on gracefully instead of reacting to the
+   non-answer. */
+function jobAdvance(val,moveOn){
+  const firstAck=moveOn?"No problem — let's move on.":null;
+  if(!jobCurrentAnswered&&jobQsList[jobIdx])jobUnansweredQs.push(jobQsList[jobIdx]);
   if(jobIdx===0&&!jobFollowUpDone){
     /* Conversational touch: one adaptive follow-up grown from the seeker's first
-       answer — ideally a skill this role values that they actually mentioned. */
+       answer — ideally a skill this role values that they actually mentioned.
+       On a move-on there is nothing to grow from, so it falls back to the
+       role's lead skill. */
     jobFollowUpDone=true;
-    const found=ciScan(val);
+    const found=moveOn?[]:ciScan(val);
     const rel=found.find(f=>currentJob.skills.some(s=>{const ns=norm(s);return ns.indexOf(f.mention)>=0||f.mention.indexOf(ns)>=0}))||found[0];
     let fq;
     if(rel&&ciInexperienced(jobAnswers.join(" ")))fq="You mentioned "+rel.mention+" — have you come across it in your studies, or in any projects? Tell me what you've learned about it so far.";
     else if(rel)fq="You mentioned "+rel.mention+" — that's central to this role. Can you give me a specific example of using it, and what the result was?";
     else fq="Before we move on — this role leans heavily on "+currentJob.skills[0]+". Tell me about your experience with "+currentJob.skills[0]+", with an example if you can.";
     jobQsList.splice(1,0,fq);jobIdx++;jobAskedQs.push(fq);
-    jobTurn([ciAck(val,1),jobQsList[jobIdx]]);return;
+    jobSetCurrent(fq);jobNudges=0;jobCurrentAnswered=false;
+    jobTurn([firstAck||ciAck(val,1),jobQsList[jobIdx]]);return;
   }
   jobIdx++;
   /* Skip any themed question the seeker has already answered — no re-asks.
      The closing question (last in the list) is never skipped. */
   while(jobIdx<jobQsList.length-1&&jobThemeCovered(jobQsList[jobIdx]))jobIdx++;
   if(jobIdx<jobQsList.length){
-    const ack=ciAck(val,jobIdx);
+    const ack=firstAck||ciAck(val,jobIdx);
     const parts=[ack];
-    const lf=ciScan(val)[0];
+    const lf=moveOn?null:ciScan(val)[0];
     /* Bridge when the conversation changes area and the reaction didn't
        already name the topic we're leaving. */
     if(lf&&ack.indexOf(lf.mention)<0&&jobQsList[jobIdx].indexOf(lf.mention)<0)parts.push(ciPick([
@@ -1861,15 +2203,40 @@ $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!current
       "Good, that covers "+lf.label+". Something different now…"
     ],jobAnswers.length));
     parts.push(jobQsList[jobIdx]);jobAskedQs.push(jobQsList[jobIdx]);
+    jobSetCurrent(jobQsList[jobIdx]);jobNudges=0;jobCurrentAnswered=false;
     jobTurn(parts);
   }
-  else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),questions:jobAskedQs.slice(),date:new Date().toLocaleDateString()});save();deliverAiTurn($("jobChat"),["Thank you — your job-specific interview is complete and your application has been sent for review."]);$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
+  else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),flags:jobCounted.slice(),unanswered:jobUnansweredQs.slice(),questions:jobAskedQs.slice(),date:new Date().toLocaleDateString()});save();deliverAiTurn($("jobChat"),["Thank you — your job-specific interview is complete and your application has been sent for review."]);$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}
+}
+$("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;addMsg($("jobChat"),val,"me");$("jobInput").value="";
+  /* Classify first, exactly as in Part 1: greetings get a human reply and a
+     steer back; keyboard mash gets a "didn't catch that" nudge; neither is
+     counted as an answer or advances the interview. */
+  const cls=ciGibberish(val)?"gibberish":(ciGreetingKind(val)?"greeting":"answer");
+  jobAnswers.push(val);
+  const wc=val.split(/\s+/).filter(Boolean).length;
+  const counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  jobCounted.push(counted);
+  if(counted)jobCurrentAnswered=true;
+  if(cls==="greeting"){
+    jobTurn([ciGreetingReply(val,jobAnswers.length),"Back to my question — "+jobCurrentSimple]);
+    return;
+  }
+  const nonAnswer=(cls!=="answer"||wc<6);
+  if(nonAnswer&&jobIdx<jobQsList.length-1){
+    /* Nudge on the SAME question — varied, topic-fitting probes, at most 2
+       per question — then accept and move on rather than looping. */
+    if(jobNudges<2){jobNudges++;jobProbes++;jobTurn(jobNudgeBubbles(val,cls));return}
+    jobAdvance(val,true);return;
+  }
+  jobAdvance(val,false);
+};
 $("jobInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$("jobSend").disabled)$("jobSend").click()}});
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
-function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then National ID or Passport front and back."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on its own screen.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
+function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then your National ID, Driver's Licence or Passport."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on its own screen.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
 $("resetBtn").onclick=()=>{if(confirm("Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?")){localStorage.removeItem(LS_KEY);location.reload()}};
 
 
@@ -2639,7 +3006,7 @@ function renderAdminVerifications(){
     const img=(src,label)=>'<div style="flex:1;min-width:150px"><p class="sub" style="margin:0 0 4px"><strong>'+label+'</strong></p>'+(src&&src!=="fallback"?'<img src="'+src+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="'+label+'">':'<p class="sub">Fallback submitted — no photo.</p>')+'</div>';
     d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(v.status==="pending_review"?"b-warn":"b-bad")+'">'+(v.status==="pending_review"?"Pending Review":"Try Again — waiting for a new submission")+'</span></p></div></div>'
     +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+'<br>Compare the selfie with the photo on the ID front yourself — this seeker is only marked Verified when you approve here. (This browser-local demo does not run an automatic face match; the comparison happens at this review.)</p>'
-    +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,"ID front")+img(v.idBack,"ID back")+'</div>'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
     +(v.status==="pending_review"?'<label>Reason if asking to redo<input type="text" class="vReason" placeholder="e.g. The face in the selfie does not match the photo on the ID"></label><div class="btnrow"><button type="button" class="btn small vApprove">Approve — mark Verified</button><button type="button" class="btn ghost small vRedo">Ask to redo</button></div>':"");
     el.appendChild(d);
     const em=snap.account.email;
