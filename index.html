@@ -511,7 +511,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow" style="margin:0 0 14px"><button class="btn ghost" id="videoBackBtn" type="button">← Back to Profile &amp; CV</button><button class="btn ghost" id="videoHomeBtn" type="button">Go to Home</button></div>
 <section class="card" id="videoIntro">
 <h2>Video AI Interview — Part 2 of 2</h2>
-<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. The interviewer asks you questions one at a time — you'll hear each question read aloud and see it in large text in the main area — and you record a short video answer for each one. Your camera picture sits in a panel beside the question, like a video call, so you can see yourself while you answer. You can review every answer and re-record it before moving on. Several of the questions pick up on the chat you just had in Part 1, so it should feel like one continuing conversation. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
+<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. This is a conversation: the interviewer asks you one question at a time — you'll hear each question read aloud and see it in large text in the main area — and thinks of each next question from what you just said, continuing on from the chat you had in Part 1. You record a short video answer for each question. Your camera picture sits in a panel beside the question, like a video call, so you can see yourself while you answer. You can review every answer and re-record it before moving on. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
 <div id="videoBody"></div>
 </section>
 </div>
@@ -776,13 +776,23 @@ const INTRO_QS=[
 "What kind of team, manager, and working environment do you do your best work in?",
 "Finally, what are your goals for your next job, and what should a matching employer know about you?"
 ];
-/* Part 2 of the Introduction Interview: the video questions, asked one at a time and read aloud. */
+/* Part 2 of the Introduction Interview: a CONVERSATION, not a fixed list. The
+   interviewer asks one question at a time and generates each follow-up from
+   the conversation so far (see generateVideoQuestion). VIDEO_QS is now only
+   the standard fallback pool — and the question set legacy/sample records
+   were answered against — never a list shown or worked through in order. */
 const VIDEO_QS=[
 "Tell us about yourself and the work you're looking for.",
 "What is your strongest skill, and how have you used it?",
 "Tell us about a challenge you handled well.",
 "Why should an employer choose you?"
 ];
+/* A Part 2 conversation runs about this many exchanges (opener + follow-ups). */
+const VIDEO_TOTAL=5;
+/* Display denominator for a video record: a completed record reports against
+   its own answer count (legacy/sample records completed 4), an in-progress
+   one against the conversation length. */
+function videoGoal(v){return (v&&v.done&&v.answers&&v.answers.length)?v.answers.length:VIDEO_TOTAL}
 /* Hidden backend sample jobs — Kenya-based samples for demonstration; never rendered as a list; only individual matches >=50 are revealed. */
 const BACKEND_JOBS=[
 {id:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
@@ -1104,8 +1114,8 @@ function videoAnswers(){const v=videoPart();return (v&&v.answers)||[]}
 function introFullyDone(){return introPart1Done()&&videoDone()}
 function ensureVideoState(){if(!state.intro)return null;if(!state.intro.video)state.intro.video={done:false,answers:[],completedAt:null};if(!Array.isArray(state.intro.video.answers))state.intro.video.answers=[];return state.intro.video}
 function videoModeSummary(){const a=videoAnswers();if(!a.length)return"";const modes=a.map(x=>x.mode);if(modes.every(m=>m==="video"))return"video";if(modes.every(m=>m==="audio"))return"audio";if(modes.every(m=>m==="typed"))return"typed";return"mixed"}
-function videoStatusText(){const n=videoAnswers().length;if(videoDone())return"Video: "+n+"/"+VIDEO_QS.length+" ("+videoModeSummary()+")";if(n)return"Video: "+n+"/"+VIDEO_QS.length+" so far";return"Video: 0/"+VIDEO_QS.length}
-function introStatusText(intro){if(!intro||!intro.done)return"Part 1 not done · Video: 0/"+VIDEO_QS.length;const v=intro.video;const n=(v&&v.answers)?v.answers.length:0;if(v&&v.done){const modes=v.answers.map(x=>x.mode);const ms=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"));return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" ("+ms+")"}return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+VIDEO_QS.length+" — not finished"}
+function videoStatusText(){const n=videoAnswers().length;const g=videoGoal(videoPart());if(videoDone())return"Video: "+n+"/"+g+" ("+videoModeSummary()+")";if(n)return"Video: "+n+"/"+g+" so far";return"Video: 0/"+g}
+function introStatusText(intro){if(!intro||!intro.done)return"Part 1 not done · Video: 0/"+VIDEO_TOTAL;const v=intro.video;const n=(v&&v.answers)?v.answers.length:0;const g=videoGoal(v);if(v&&v.done){const modes=v.answers.map(x=>x.mode);const ms=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"));return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+g+" ("+ms+")"}return"Part 1 done (score "+intro.score+"/100) · Video: "+n+"/"+g+" — not finished"}
 function introScore(ans,topics){
   const text=norm(ans.join(" "));const p=state.profile||{};let s=35;
   s+=Math.min(25,Math.floor(text.length/28));
@@ -1375,6 +1385,65 @@ function videoQuestions(){
   return out;
 }
 
+/* ---------- Part 2 as a conversation ----------
+   There is no pre-written list. The opener is personalised from Part 1 and
+   the profile/CV. Each follow-up is generated AFTER the previous answer is
+   kept, from (in priority order): the words of that answer itself — its
+   speech transcript when the browser captured one, or its typed text — then
+   Part 1 topics and profile/CV items not yet covered, then general
+   interview questions, then the standard pool. A question is never repeated
+   within a conversation. The current question (and the interviewer's
+   reaction line) are generated once and stored on the video record, so a
+   re-render or a page reload mid-conversation never changes the question
+   the seeker is answering. Generation is the same local adaptive engine as
+   Part 1 (ciScan / ciAck / ciTopicQuestion) — this demo has no cloud AI. */
+function videoOpenerQuestion(){
+  const intro=state.intro||{};
+  if(Array.isArray(intro.topics)){for(let i=0;i<intro.topics.length;i++){const q=ciVideoQuestion(intro.topics[i]);if(q)return q}}
+  const skills=splitList((state.profile||{}).skills||"");
+  if(skills.length)return "Your profile/CV highlights "+skills[0]+" — on camera, tell us how you've used it, and what it helped you achieve.";
+  return VIDEO_QS[0];
+}
+function generateVideoQuestion(idx){
+  const answers=videoAnswers();
+  const asked=answers.map(function(a){return a.question});
+  const last=answers[answers.length-1];
+  const lastText=last?String(last.transcript||last.text||"").trim():"";
+  let reaction="";
+  if(last){
+    reaction=lastText?ciAck(lastText,idx):ciPick(["Thanks for that — that gives me a good picture.","Thank you — that's clear.","Great, thanks for sharing that."],idx);
+  }
+  if(idx===0)return{q:videoOpenerQuestion(),reaction:""};
+  /* 1. Follow up on what the seeker just said, in their own words. */
+  if(lastText){
+    const found=ciScan(lastText);
+    for(let i=0;i<found.length;i++){const q=ciTopicQuestion(found[i]);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction}}
+  }
+  /* 2. Part 1 topics not yet covered on camera. */
+  const intro=state.intro||{};
+  if(Array.isArray(intro.topics)){for(let i=0;i<intro.topics.length;i++){const q=ciVideoQuestion(intro.topics[i]);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction}}}
+  /* 3. Profile/CV skills not yet asked about. */
+  const skills=splitList((state.profile||{}).skills||"");
+  for(let i=0;i<skills.length;i++){const q="Your profile/CV highlights "+skills[i]+" — on camera, tell us how you've used it, and what it helped you achieve.";if(asked.indexOf(q)<0)return{q:q,reaction:reaction}}
+  /* 4. General interview questions, then the standard pool — never a repeat. */
+  for(let i=0;i<CI_GENERIC.length;i++){if(asked.indexOf(CI_GENERIC[i])<0)return{q:CI_GENERIC[i],reaction:reaction}}
+  for(let i=0;i<VIDEO_QS.length;i++){if(asked.indexOf(VIDEO_QS[i])<0)return{q:VIDEO_QS[i],reaction:reaction}}
+  return{q:"Is there anything else you'd like an employer to know about you?",reaction:reaction};
+}
+/* The question the seeker is currently answering (generating + storing it on
+   first need), and the interviewer reaction that precedes it. */
+function videoCurrentQuestion(){
+  const v=ensureVideoState();if(!v)return VIDEO_QS[0];
+  const idx=v.answers.length;
+  if(v.done)return"";
+  if(!v.pendingQ||v.pendingFor!==idx){const gen=generateVideoQuestion(idx);v.pendingQ=gen.q;v.pendingReaction=gen.reaction||"";v.pendingFor=idx;save()}
+  return v.pendingQ;
+}
+function videoCurrentReaction(){
+  const v=videoPart();if(!v||v.done||v.pendingFor!==v.answers.length)return"";
+  return v.pendingReaction||"";
+}
+
 /* ---------- Introduction interview, Part 2: Video AI interview ---------- */
 /* Recordings live only in this browser session (in-memory blobs + object URLs). Only per-answer metadata (question, mode, duration, timestamp, typed text) is stored with the seeker's record — video files are never put into localStorage. */
 let vStream=null,vRecorder=null,vChunks=[],vRecStart=0,vTimerInt=null;
@@ -1382,21 +1451,42 @@ let vPending=null; /* {kind:"video"|"audio",blob,url,duration} awaiting Keep / R
 let vBlobs={}; /* question index -> {url,kind} for this session's playback */
 let vBlobsKey=null; /* normalized email of the seeker whose recordings sit in vBlobs during this browser session — playback is only ever offered for that candidate */
 let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
+/* Live speech transcript of the answer being recorded (SpeechRecognition,
+   when the browser offers it). It is stored with the kept answer and is the
+   follow-up generator's first source — the interviewer follows up on what
+   the seeker actually said. Purely additive: no transcript, no problem. */
+let vSR=null,vTranscript="";
 function mediaRecorderOK(){return typeof MediaRecorder!=="undefined"}
+function speechRecognitionOK(){try{return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}catch(e){return false}}
+function startSpeechCapture(){
+  vTranscript="";
+  if(!speechRecognitionOK())return;
+  try{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const r=new SR();r.continuous=true;r.interimResults=true;
+    try{r.lang=navigator.language||"en-US"}catch(e){}
+    r.onresult=function(e){let fin="";for(let i=0;i<e.results.length;i++){const res=e.results[i];if(res&&res[0]&&res.isFinal!==false)fin+=res[0].transcript}vTranscript=fin.trim()};
+    r.onerror=function(){};r.onend=function(){};
+    r.start();vSR=r;
+  }catch(e){vSR=null}
+}
+function stopSpeechCapture(){if(vSR){try{vSR.stop()}catch(e){}vSR=null}}
 function ttsOK(){try{return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}catch(e){return false}}
-function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(videoQuestions()[videoCurrentIndex()]);u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
+function speakVideoQ(){if(vMuted||!ttsOK())return;try{window.speechSynthesis.cancel();const r=videoCurrentReaction();const u=new SpeechSynthesisUtterance((r?r+" ":"")+videoCurrentQuestion());u.rate=1;window.speechSynthesis.speak(u)}catch(e){}}
 function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
 function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={};vBlobsKey=null}
-function stopVideoStage(){stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
+function stopVideoStage(){stopSpeechCapture();stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
 function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
-function keepVideoAnswer(mode,duration,text){
+function keepVideoAnswer(mode,duration,text,transcript){
   if(!introPart1Done())return false;
   const v=ensureVideoState();if(!v)return false;
-  if(v.answers.length>=VIDEO_QS.length)return false;
-  v.answers.push({q:v.answers.length,question:videoQuestions()[v.answers.length]||"",mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||""});
-  if(v.answers.length>=VIDEO_QS.length){v.done=true;v.completedAt=new Date().toISOString()}
+  if(v.answers.length>=VIDEO_TOTAL)return false;
+  const q=videoCurrentQuestion();
+  v.answers.push({q:v.answers.length,question:q,mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||"",transcript:String(transcript||"").trim()});
+  v.pendingQ=null;v.pendingReaction="";v.pendingFor=-1;
+  if(v.answers.length>=VIDEO_TOTAL){v.done=true;v.completedAt=new Date().toISOString()}
   save();return true;
 }
 function afterVideoAnswer(){
@@ -1412,7 +1502,7 @@ function renderVideo(){
   }
   if(videoDone()){renderVideoSummary(body);return}
   if(!vStarted&&!videoAnswers().length){
-    body.innerHTML='<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>How it works:</strong> you need your camera and microphone. The interviewer asks '+VIDEO_QS.length+' questions, one at a time, and reads each question aloud. We\u2019ll only ask for your camera when you reach the video questions \u2014 nothing starts by itself, and nothing is recorded until you tap Record. Some of them follow on from the chat you just had in Part 1. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. If your camera or microphone won\'t work, you can answer with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.</div><div class="btnrow"><button class="btn" id="vStartBtn" type="button">Start video interview</button></div><p class="sub" style="margin-top:10px">Demo note: in this standalone version your recordings stay in this browser session only — they are not uploaded and are not saved to localStorage; only a record of each answer (how it was given, and how long it was) is kept with your profile in this browser.</p>';
+    body.innerHTML='<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>How it works:</strong> this is a conversation, not a fixed list of questions. The interviewer will ask you one question at a time and follow up on your answers, like a real conversation. About '+VIDEO_TOTAL+' questions. Each question is read aloud, and you never see the next question in advance — it is thought of after each answer, from what you just said. We\u2019ll only ask for your camera when you reach a question \u2014 nothing starts by itself, and nothing is recorded until you tap Record. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. While you record, your browser may also transcribe what you say (when it supports that) so the interviewer can follow up on your words. If your camera or microphone won\'t work, you can answer with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.</div><div class="btnrow"><button class="btn" id="vStartBtn" type="button">Start video interview</button></div><p class="sub" style="margin-top:10px">Demo note: in this standalone version your recordings stay in this browser session only — they are not uploaded and are not saved to localStorage; only a record of each answer (the question, how it was given, how long it was, and any transcript) is kept with your profile in this browser.</p>';
     $("vStartBtn").onclick=()=>{if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}vStarted=true;buildVideoStage(true)};
     return;
   }
@@ -1422,12 +1512,15 @@ function renderVideo(){
 function buildVideoStage(speak){
   const body=$("videoBody");if(!body)return;
   const idx=videoCurrentIndex();
-  if(idx>=videoQuestions().length){renderVideo();return}
+  if(idx>=VIDEO_TOTAL){renderVideo();return}
   vStageFor=idx;vPending=null;
+  const q=videoCurrentQuestion();
+  const reaction=videoCurrentReaction();
   const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
   body.innerHTML='<div class="vstage">'
-  +'<div class="vtop"><p class="vprog" id="vProg">Question '+(idx+1)+' of '+videoQuestions().length+'</p>'
-  +'<p class="vidq">'+esc(videoQuestions()[idx])+'</p>'
+  +'<div class="vtop"><p class="vprog" id="vProg">Question '+(idx+1)+' of about '+VIDEO_TOTAL+'</p>'
+  +(reaction?'<div class="msg ai" style="max-width:100%;margin:0 0 10px">'+esc(reaction)+'</div>':"")
+  +'<p class="vidq">'+esc(q)+'</p>'
   +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div></div>'
   +'<div class="vpip" id="vPip"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> below — your browser will ask permission first. Nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div><span class="vrec hidden" id="vRecBadge">● REC <span id="vTimer"></span></span></div>'
   +'<div class="vctrl"><p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off — its panel sits beside the question. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
@@ -1518,6 +1611,7 @@ function vStartRecording(){
   const kind=vMediaKind==="audio"?"audio":"video";
   vRecorder.ondataavailable=e=>{if(e.data&&e.data.size)vChunks.push(e.data)};
   vRecorder.onstop=()=>{
+    stopSpeechCapture(); /* flushes the final transcript into vTranscript */
     stopVideoTimer();
     /* Stopping the recording releases the camera/mic too — the stream ends with
        the answer. Re-recording means opening the camera again with a fresh tap. */
@@ -1525,10 +1619,11 @@ function vStartRecording(){
     const dur=Math.max(1,Math.round((Date.now()-vRecStart)/1000));
     let blob=null,url=null;
     try{blob=new Blob(vChunks,{type:vRecorder.mimeType||(kind==="audio"?"audio/webm":"video/webm")});url=URL.createObjectURL(blob)}catch(e){}
-    vPending={kind:kind,blob:blob,url:url,duration:dur};
+    vPending={kind:kind,blob:blob,url:url,duration:dur,transcript:vTranscript};
     showVideoReview();
   };
   try{vRecorder.start()}catch(e){showVideoFallback("Recording couldn't start. Type your answer instead — it still counts, and it is recorded as a typed answer.");return}
+  startSpeechCapture(); /* transcript capture rides along with the recording — it starts and stops with it, never on its own */
   vRecStart=Date.now();
   const rec=$("vRecBtn"),stop=$("vStopBtn"),tm=$("vTimer");
   if(rec)rec.disabled=true;if(stop)stop.disabled=true;if(tm)tm.textContent="0:00";
@@ -1546,8 +1641,8 @@ function showVideoReview(){
     stopVideoStream();vMediaKind=null;
     const idx=videoCurrentIndex();
     if(vPending.url){vBlobs[idx]={url:vPending.url,kind:vPending.kind};vBlobsKey=candidateKey()}
-    const kind=vPending.kind,dur=vPending.duration;vPending=null;
-    if(keepVideoAnswer(kind,dur,""))afterVideoAnswer();
+    const kind=vPending.kind,dur=vPending.duration,tr=vTranscript||vPending.transcript||"";vPending=null;
+    if(keepVideoAnswer(kind,dur,"",tr))afterVideoAnswer();
   };
   const redo=$("vRedoBtn");if(redo)redo.onclick=()=>{
     if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}
@@ -1558,9 +1653,9 @@ function showVideoReview(){
 }
 function renderVideoSummary(body){
   const a=videoAnswers();
-  let h='<div class="oknote"><strong>Video interview complete ✓</strong> You answered all '+VIDEO_QS.length+' video questions ('+esc(videoModeSummary())+'). Together with Part 1 (score '+state.intro.score+'/100), your Introduction Interview is complete and your matching can run.</div><div style="margin-top:12px">';
+  let h='<div class="oknote"><strong>That\u2019s everything — thank you for talking with me.</strong><br>Video interview complete ✓ — we had '+a.length+' exchanges ('+esc(videoModeSummary())+'), each question following on from your answers. Together with Part 1 (score '+state.intro.score+'/100), your Introduction Interview is complete and your matching can run.</div><div style="margin-top:12px">';
   a.forEach((ans,i)=>{
-    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+esc(videoQuestions()[ans.q!=null?ans.q:i])+'</p><p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+(ans.at?' · '+esc(new Date(ans.at).toLocaleString()):'')+'</p>';
+    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+esc(ans.question||"")+'</p><p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+(ans.at?' · '+esc(new Date(ans.at).toLocaleString()):'')+'</p>';
     if(ans.mode==="typed"&&ans.text)h+='<p class="sub" style="margin:6px 0 0">“'+esc(ans.text)+'”</p>';
     if(vBlobs[i])h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vplay="'+i+'">▶ Play my answer</button></div><div id="vPlaySlot'+i+'" style="margin-top:8px"></div>';
     h+='</div>';
@@ -1819,6 +1914,13 @@ let INVITES=[];
 let empFlash="";
 let empEditMode=false;
 let empEditNotice="";
+/* Employer-link routing state: whether the employer view is currently the
+   page on show, and which token it is showing. The hash router below keeps
+   the view in sync with location.hash at all times — on cold load, on
+   same-tab hash navigation (the employer pasting/clicking their link while
+   the site is already open), and when leaving back to the normal site. */
+let EMPLOYER_VIEW_ACTIVE=false;
+let EMPLOYER_VIEW_TOKEN=null;
 let EMP_KEYMAP={};
 function loadInvites(){try{const v=JSON.parse(localStorage.getItem(INVITES_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
 function saveInvites(list){try{localStorage.setItem(INVITES_KEY,JSON.stringify(list))}catch(e){}}
@@ -1826,14 +1928,39 @@ function saveInvites(list){try{localStorage.setItem(INVITES_KEY,JSON.stringify(l
 function syncAndSave(invs,inv){const i=invs.findIndex(x=>x.token===inv.token);if(i>=0&&invs[i]!==inv)invs[i]=inv;else if(i<0)invs.push(inv);saveInvites(invs)}
 function newInviteToken(){try{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,"0")).join("")}catch(e){return "tok"+Date.now().toString(36)+Math.random().toString(36).slice(2,14)}}
 function employerTokenFromHash(){const m=(window.location.hash||"").match(/employer=([A-Za-z0-9_-]+)/);return m?m[1]:null}
+/* Hash router for employer links. Employers receive their link cold and may
+   open it in a tab where the site is already loaded — a hash-only navigation
+   does NOT reload the page, so without this the employer view would never
+   render until a manual reload. routeFromHash() runs at boot, on every
+   hashchange, and on pageshow (back/forward cache restores), and keeps the
+   employer view and the normal site in sync with the hash. */
+function leaveEmployerView(){
+  EMPLOYER_VIEW_ACTIVE=false;EMPLOYER_VIEW_TOKEN=null;empEditMode=false;
+  const hdr=document.querySelector("header"),hero=document.querySelector(".hero"),mn=document.querySelector("main"),ft=document.querySelector("footer");
+  if(hdr)hdr.classList.remove("hidden");if(hero)hero.classList.remove("hidden");if(mn)mn.classList.remove("hidden");if(ft)ft.classList.remove("hidden");
+  const view=$("employerView");if(view)view.classList.add("hidden");
+  if(!PHONE_VIEW_ACTIVE){if(isLoggedIn())routeAfterAuth();else showScreen("landing")}
+}
+function routeFromHash(){
+  if(PHONE_VIEW_ACTIVE)return false;
+  const tok=employerTokenFromHash();
+  if(tok){
+    if(EMPLOYER_VIEW_ACTIVE&&EMPLOYER_VIEW_TOKEN!==tok){empEditMode=false;empEditNotice=""}
+    return renderEmployerView();
+  }
+  if(EMPLOYER_VIEW_ACTIVE)leaveEmployerView();
+  return false;
+}
+window.addEventListener("hashchange",routeFromHash);
+window.addEventListener("pageshow",routeFromHash);
 function candidateKey(){return norm((state.account&&state.account.email)||(state.profile&&state.profile.email)||"")}
-function candidateDisplay(){const p=state.profile||{};return{name:p.name||(state.account&&state.account.name)||"Candidate",email:(state.account&&state.account.email)||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:isVerified(),cvName:state.cv?state.cv.name:"",introSummary:(state.intro&&state.intro.summary)||"",videoSummary:videoDone()?("Video interview completed — "+videoAnswers().length+"/"+VIDEO_QS.length+" answers ("+videoModeSummary()+")"):(introPart1Done()?"Video interview not completed yet":"")}}
+function candidateDisplay(){const p=state.profile||{};return{name:p.name||(state.account&&state.account.name)||"Candidate",email:(state.account&&state.account.email)||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:isVerified(),cvName:state.cv?state.cv.name:"",introSummary:(state.intro&&state.intro.summary)||"",videoSummary:videoDone()?("Video interview completed — "+videoAnswers().length+"/"+videoGoal(videoPart())+" answers ("+videoModeSummary()+")"):(introPart1Done()?"Video interview not completed yet":"")}}
 /* The same display data as candidateDisplay(), but built from a stored seeker snapshot. The admin Employer Links tab and the employer's own link page have no candidate session, so they must render the CANDIDATE's record — never whoever happens to be signed in. The email is only ever rendered after an admin-confirmed handover (see releasedCandidateHTML). */
 function candidateDisplayFor(snap){
   if(!snap)return{name:"Candidate",email:"",location:"",field:"",skills:"",verified:false,cvName:"",introSummary:"",videoSummary:""};
   const p=snap.profile||{};const a=snap.account||{};const intro=snap.intro||null;const v=intro&&intro.video;const vAns=(v&&v.answers)||[];const vDone=!!(v&&v.done);
   let modeTxt="";if(vAns.length){const modes=vAns.map(x=>x.mode);modeTxt=modes.every(m=>m==="video")?"video":(modes.every(m=>m==="audio")?"audio":(modes.every(m=>m==="typed")?"typed":"mixed"))}
-  return{name:p.name||a.name||"Candidate",email:a.email||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:!!(a.verified||(snap.verify&&snap.verify.status==="verified")),cvName:snap.cv?snap.cv.name:"",introSummary:(intro&&intro.summary)||"",videoSummary:vDone?("Video interview completed — "+vAns.length+"/"+VIDEO_QS.length+" answers ("+modeTxt+")"):((intro&&intro.done)?"Video interview not completed yet":"")};
+  return{name:p.name||a.name||"Candidate",email:a.email||p.email||"",location:p.location||"",field:p.field||"",skills:p.skills||"",verified:!!(a.verified||(snap.verify&&snap.verify.status==="verified")),cvName:snap.cv?snap.cv.name:"",introSummary:(intro&&intro.summary)||"",videoSummary:vDone?("Video interview completed — "+vAns.length+"/"+videoGoal(intro.video)+" answers ("+modeTxt+")"):((intro&&intro.done)?"Video interview not completed yet":"")};
 }
 /* The Part 2 questions a stored seeker actually answered, resolved from their snapshot alone (pure — no session, no mutation). Mirrors videoQuestions(): a stored personalised list wins, then topics/profile-derived questions, then the standard VIDEO_QS. Answers recorded by the current build also carry their question text directly; this resolves it for older and sample records. */
 function videoQuestionsForSnapshot(snap){
@@ -1853,7 +1980,7 @@ function videoAnswersForSnapshot(snap){
   const intro=(snap&&snap.intro)||null;const v=intro&&intro.video;const ans=(v&&v.answers)||[];
   if(!ans.length)return[];
   const qs=videoQuestionsForSnapshot(snap);
-  return ans.map((a,i)=>({question:a.question||qs[a.q!=null?a.q:i]||VIDEO_QS[i]||"",mode:a.mode||"",duration:(a.duration!=null?a.duration:null),text:a.text||""}));
+  return ans.map((a,i)=>({question:a.question||qs[a.q!=null?a.q:i]||VIDEO_QS[i]||"",mode:a.mode||"",duration:(a.duration!=null?a.duration:null),text:a.text||"",transcript:a.transcript||""}));
 }
 /* The "Video interview answers" block on a RELEASED candidate's card (employer link page; the admin Employer Links view reuses releasedCandidateHTML). Lists every Part 2 answer with its question, mode and duration. A player is rendered ONLY when this browser session actually holds that candidate's recording (vBlobs, keyed to the candidate who recorded here) — never a fake player. Typed answers show their text. Sample candidates carry no recordings anywhere, and say so plainly. */
 function videoAnswersBlockHTML(snap,key){
@@ -2205,6 +2332,7 @@ function bindEmployerActions(inv){
 }
 function renderEmployerView(){
   const tok=employerTokenFromHash();if(!tok)return false;
+  EMPLOYER_VIEW_ACTIVE=true;EMPLOYER_VIEW_TOKEN=tok;
   INVITES=loadInvites();
   const inv=INVITES.find(i=>i.token===tok);
   const hdr=document.querySelector("header"),hero=document.querySelector(".hero"),mn=document.querySelector("main"),ft=document.querySelector("footer");
@@ -2681,7 +2809,7 @@ function renderNeedsYou(){
     if(!(state.profile&&state.profile.name))cards.push({t:"Complete your profile",d:"Answer the profile questions on the Profile & CV page so matching knows what you do.",b:"Open Profile & CV",fn:"profile",p:profilePct()});
     else if(!state.cv)cards.push({t:"Upload your CV",d:"Your profile is saved — matching also needs your CV.",b:"Upload my CV",fn:"profile",p:profilePct()});
     else if(!introPart1Done())cards.push({t:"Take your Introduction Interview — Part 1",d:"A short chat conversation on the Profile & CV page — the interviewer follows up on your answers and your CV, and it feeds your matching.",b:"Start the interview",fn:"interview",p:profilePct()});
-    else cards.push({t:"Record your Video AI Interview — Part 2",d:"Part 1 is done. Answer 4 questions on video (or audio only, or typed, if your camera won't work) to finish your interview and start matching.",b:"Open the video interview",fn:"video",p:profilePct()});
+    else cards.push({t:"Record your Video AI Interview — Part 2",d:"Part 1 is done. Have a short video conversation — the interviewer asks one question at a time and follows up on your answers (about 5 questions). Video, audio only, or typed, if your camera won't work.",b:"Open the video interview",fn:"video",p:profilePct()});
   }
   const unseen=unseenMatchIds();
   if(unseen.length)cards.push({t:"You have "+unseen.length+" new match"+(unseen.length===1?"":"es"),d:"A role matched your profile — take a look and apply if it fits.",b:"View my matches",fn:"matches",p:null});
