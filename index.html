@@ -795,7 +795,7 @@ const VIDEO_TOTAL=5;
 function videoGoal(v){return (v&&v.done&&v.answers&&v.answers.length)?v.answers.length:VIDEO_TOTAL}
 /* Hidden backend sample jobs — Kenya-based samples for demonstration; never rendered as a list; only individual matches >=50 are revealed. */
 const BACKEND_JOBS=[
-{id:"j1",title:"Retail Store Manager",company:"Nairobi retail chain",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
+{id:"j1",title:"Retail Store Manager",company:"Riverside Retail Group",location:"Nairobi, Kenya",work_mode:"onsite",field:"Retail & Sales",skills:["sales","team leadership","customer service","inventory","p&l","merchandising"],roles:["store manager","retail manager","general manager"],keywords:["retail","store","sales","customers","team"]},
 {id:"j2",title:"Software Engineer (Frontend)",company:"Kenyan fintech startup",location:"Remote (Kenya)",work_mode:"remote",field:"Technology",skills:["javascript","react","html","css","typescript","git"],roles:["software engineer","frontend developer","web developer"],keywords:["software","code","javascript","web","developer"]},
 {id:"j3",title:"Registered Nurse — Medical Ward",company:"Nairobi private hospital",location:"Nairobi, Kenya",work_mode:"onsite",field:"Healthcare",skills:["patient care","nursing","clinical","medication","empathy","triage"],roles:["nurse","registered nurse","healthcare assistant"],keywords:["nurse","patient","hospital","care","clinical"]},
 {id:"j4",title:"Hotel Front Office Supervisor",company:"Mombasa beach hotel",location:"Mombasa, Kenya",work_mode:"onsite",field:"Hospitality",skills:["guest relations","front desk","hospitality","communication","bookings","customer service"],roles:["front office supervisor","receptionist","hotel manager"],keywords:["hotel","guest","hospitality","front desk"]},
@@ -1104,7 +1104,7 @@ function initVerification(){
 
 /* ---------- Introduction interview ---------- */
 let introIdx=-1,introAnswers=[];
-let introQsAsked=[],introCovered=[],introFollowUps=0,introProbes=0,introProbedLast=false,introGenericsUsed=0,introGoalsSeen=false,introStage="idle",introCvQueue=[];
+let introQsAsked=[],introCovered=[],introFollowUps=0,introProbes=0,introProbedLast=false,introGenericsUsed=0,introGoalsSeen=false,introStage="idle",introCvQueue=[],introChallengeAsked=false;
 let introLastTopicKey=null,introLastTopicLabel=null; /* topic area of the last follow-up — used for conversational bridges when the area changes */
 /* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the conversational chat interview) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
 function introPart1Done(){return !!(state.intro&&state.intro.done)}
@@ -1149,9 +1149,9 @@ const CI_TOPICS=[
 {id:"sales",label:"sales",keys:["sales targets","selling","sales","sold","upselling","upsell","targets","target","revenue","quota"],qs:[
  function(m){return "You mentioned "+m+". Tell me about a time you hit — or nearly missed — a target. What made the difference?"},
  function(m){return "On "+m+": what do you do in a slow week to keep the numbers moving?"}]},
-{id:"care",label:"care and support work",keys:["patient care","patients","patient","elderly","children","support work","community","vulnerable","nursing","care","caring","health"],qs:[
+{id:"care",label:"care and support work",keys:["patient care","patients","elderly","children","support work","community","vulnerable","nursing","care work","healthcare","caring","health"],qs:[
  function(m){return "You spoke about "+m+". Tell me about a person, or a situation, where your support really made a difference."},
- function(m){return "In "+m+", trust matters. How do you build trust with the people you support?"}]},
+ function(m){return "You spoke about "+m+" — in that kind of work, trust matters. How do you build trust with the people you support?"}]},
 {id:"driving",label:"driving and logistics",keys:["driving","driver","deliveries","delivery","logistics","routes","route","vehicle","forklift","dispatch"],qs:[
  function(m){return "You mentioned "+m+". How do you handle a tight schedule, or a problem on the road? Give me an example."},
  function(m){return "With "+m+", what do you do to keep things safe and on time when the day doesn't go to plan?"}]},
@@ -1198,11 +1198,28 @@ function ciTopicQuestion(f){
   for(let i=0;i<CI_TOPICS.length;i++){if(CI_TOPICS[i].id===f.id)return ciPick(CI_TOPICS[i].qs,introAnswers.length+f.mention.length)(f.mention)}
   return null;
 }
+/* Signals that the seeker is at the start of their career. Reactions and
+   probes must never praise experience the seeker has told us they don't
+   have, so every generator checks this before reacting. */
+function ciInexperienced(text){
+  return /(no experience|no work experience|never worked|never had a job|first job|fresh graduate|just graduated|recently graduated|new graduate|still a student|i'm a student|still studying|no job yet|not worked yet|entry[ -]level)/.test(norm(text||""));
+}
 function ciAck(answer,n){
-  const yrs=String(answer||"").match(/(\d+)\s*(?:years?|yrs)/i);
-  if(yrs)return yrs[1]+" years of experience is a strong base to build on.";
-  const team=String(answer||"").match(/team of\s*(\d+)/i);
-  if(team)return "Leading a team of "+team[1]+" is real responsibility.";
+  const raw=String(answer||"");
+  /* Career-start guard — checked against this answer AND everything said
+     earlier in the conversation, so a later answer can't accidentally earn
+     an experience-praising reaction either. */
+  const context=(typeof introAnswers!=="undefined"?introAnswers.join(" "):"")+" "+((state.intro&&state.intro.answers)?state.intro.answers.join(" "):"");
+  if(ciInexperienced(raw)||ciInexperienced(context))return ciPick([
+    "Thanks — starting out is completely fine; what you've learned so far still counts.",
+    "Good — everyone starts somewhere, and employers value honesty about that.",
+    "Thanks for being upfront — let's talk about what you can bring."
+  ],n);
+  const yrs=raw.match(/(\d+)\s*(?:years?|yrs)/i);
+  if(yrs&&+yrs[1]>0&&!/of\s+(study|studying|school|college|university|course)/i.test(raw.slice(yrs.index,yrs.index+48)))return yrs[1]+" years of experience is a strong base to build on.";
+  const team=raw.match(/team of\s*(\d+)/i);
+  if(team&&/(led|lead|leading|managed|supervis|in charge|headed|ran)\b/i.test(raw))return "Leading a team of "+team[1]+" is real responsibility.";
+  if(team)return "Being part of a team of "+team[1]+" gives you a good sense of how a workplace runs.";
   const found=ciScan(answer);
   if(found.length)return ciPick([
     "Thanks — the detail on "+found[0].mention+" is exactly what employers look for.",
@@ -1245,15 +1262,28 @@ function ciSeedCvQueue(){
 function ciNoteAnswer(text){
   if(/(goal|looking for|i want|hope|grow|next job|available|notice|weekend|ready to start|start immediately)/.test(norm(text||"")))introGoalsSeen=true;
 }
+function ciAskedBefore(q){return !!q&&introQsAsked.some(function(t){return t.indexOf(q)>=0})}
 function ciPlanNext(lastAnswer){
-  const recent=ciScan(lastAnswer).filter(function(f){return !ciCoveredHas(f.id)});
-  const earlier=ciScan(introAnswers.join(" ")).filter(function(f){return !ciCoveredHas(f.id)&&!recent.some(function(r){return r.id===f.id})});
-  const fromFound=function(f){const q=ciTopicQuestion(f);return q?{q:q,cover:{id:f.id,label:f.label,mention:f.mention},src:"topic"}:null};
-  const fromCv=function(){const it=introCvQueue.shift();return it?{q:it.text,cover:it.cover,src:"cv"}:null};
+  /* The main topic of a substantive last answer was just told to us — asking
+     that topic's question next would be a re-ask ("you just told me that"),
+     so it is skipped for this turn (it can still come up later). */
+  const lastMainId=(function(){const la=introAnswers[introAnswers.length-1]||"";if(la.split(/\s+/).filter(Boolean).length<14)return null;const f=ciScan(la)[0];return f?f.id:null})();
+  const recent=ciScan(lastAnswer).filter(function(f){return !ciCoveredHas(f.id)&&f.id!==lastMainId});
+  const earlier=ciScan(introAnswers.join(" ")).filter(function(f){return !ciCoveredHas(f.id)&&f.id!==lastMainId&&!recent.some(function(r){return r.id===f.id})});
+  const fromFound=function(f){const q=ciTopicQuestion(f);return (q&&!ciAskedBefore(q))?{q:q,cover:{id:f.id,label:f.label,mention:f.mention},src:"topic"}:null};
+  const fromList=function(list){for(let i=0;i<list.length;i++){const r=fromFound(list[i]);if(r)return r}return null};
+  const fromCv=function(){while(introCvQueue.length){const it=introCvQueue.shift();if(it&&!ciAskedBefore(it.text)&&!(it.cover&&ciCoveredHas(it.cover.id))&&!(it.cover&&it.cover.id===lastMainId))return{q:it.text,cover:it.cover,src:"cv"}}return null};
   if(introFollowUps===1){const c=fromCv();if(c)return c} /* 2nd follow-up: a profile/CV item */
   if(introFollowUps===3){const c=fromCv();if(c)return c} /* 4th follow-up: another profile/CV item if one remains */
-  if(recent.length){const r=fromFound(recent[0]);if(r)return r}
-  if(earlier.length){const r=fromFound(earlier[0]);if(r)return r}
+  const r1=fromList(recent);if(r1)return r1;
+  const r2=fromList(earlier);if(r2)return r2;
+  /* Arc step: every conversation visits a challenge before it closes, with
+     wording that fits a seeker who has told us they are starting out. */
+  if(introFollowUps>=2&&!introChallengeAsked&&!ciCoveredHas("challenge")){
+    introChallengeAsked=true;
+    const inex=ciInexperienced(introAnswers.join(" "));
+    return{q:inex?"Tell me about a challenge you faced in your studies or daily life — something that didn't go to plan. How did you handle it?":"Tell me about a challenge in your work so far — a difficult day, a mistake, or a problem you had to solve. How did you handle it?",cover:{id:"challenge",label:"handling challenges",mention:"challenge"},src:"arc"};
+  }
   const c2=fromCv();if(c2)return c2;
   if(introGenericsUsed<2&&introGenericsUsed<CI_GENERIC.length){const q=CI_GENERIC[introGenericsUsed];introGenericsUsed++;return{q:q,cover:null,src:"generic"}}
   return null;
@@ -1273,7 +1303,7 @@ function introTurn(parts){
   });
 }
 function startIntroConversation(firstNote){
-  introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="opening";introCvQueue=ciSeedCvQueue();introLastTopicKey=null;introLastTopicLabel=null;
+  introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="opening";introCvQueue=ciSeedCvQueue();introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;
   const chat=$("introChat");chat.innerHTML="";$("introResult").innerHTML="";
   $("introInput").value="";
   const begin=function(){introTurn([ciGreeting(),CI_FIRST_Q])};
@@ -1313,7 +1343,7 @@ function showIntroResult(){if(!state.intro||!state.intro.done)return;if(introFul
 function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
 $("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}startIntroConversation()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
-$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
+$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
 $("introSend").onclick=()=>{
   const val=$("introInput").value.trim();if(!val||!introQsAsked.length||introStage==="idle"||introStage==="done")return;
   if(state.intro&&state.intro.done)return;
@@ -1327,8 +1357,10 @@ $("introSend").onclick=()=>{
        a fuller answer to the same question instead of consuming a new one. */
     introProbes++;introProbedLast=true;
     const f=ciScan(val)[0];
+    const inex=ciInexperienced(introAnswers.join(" "));
     introTurn([ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","Thanks — a little more detail will really help me match you well."],introAnswers.length),
-      "Could you tell me a bit more about that? "+(f?("For example — what did you actually do with "+f.mention+", day to day?"):"What happened, and what was your part in it?")]);
+      inex?"Could you tell me a bit more about that? For example — something you're learning, a project you worked on, or a responsibility you've had, even outside work."
+      :"Could you tell me a bit more about that? "+(f?("For example — what did you actually do with "+f.mention+", day to day?"):"What happened, and what was your part in it?")]);
     renderProgress();return;
   }
   introProbedLast=false;
@@ -1339,7 +1371,7 @@ $("introSend").onclick=()=>{
          topic area changes — a short bridge line, then the follow-up question,
          each as its own chat bubble. */
       const key=nx.cover?nx.cover.id:(nx.src==="cv"?"profile":"general");
-      const label=nx.cover?nx.cover.label:(nx.src==="cv"?"your profile and CV":"that");
+      const label=nx.cover?nx.cover.label:(nx.src==="cv"?"your background":"what you've told me so far");
       const parts=[ciAck(val,introAnswers.length)];
       if(introLastTopicKey&&key!==introLastTopicKey)parts.push(ciPick([
         "That gives me a good picture of "+introLastTopicLabel+". Let me ask about something different…",
@@ -1414,20 +1446,32 @@ function generateVideoQuestion(idx){
     reaction=lastText?ciAck(lastText,idx):ciPick(["Thanks for that — that gives me a good picture.","Thank you — that's clear.","Great, thanks for sharing that."],idx);
   }
   if(idx===0)return{q:videoOpenerQuestion(),reaction:""};
-  /* 1. Follow up on what the seeker just said, in their own words. */
+  /* Topics already explored on camera, from the answers before the last one:
+     a topic the seeker has already answered about is never re-asked. */
+  const covered={};
+  answers.slice(0,-1).forEach(function(a){ciScan(String(a.transcript||a.text||"")).forEach(function(f){covered[f.id]=true})});
+  const lastTopics=lastText?ciScan(lastText):[];
+  const lastLabel=lastTopics.length?lastTopics[0].label:null;
+  /* When the next question does NOT grow out of the last answer, the
+     interviewer bridges to it instead of jumping topics silently. */
+  const bridge=lastLabel?(" That gives me a good picture of "+lastLabel+" — let me ask about something different."):"";
+  /* 1. Follow up on something NEW the seeker just said, in their own words.
+     Exception: if the answer already told a specific story about its main
+     topic (an incident, with an outcome), that topic counts as answered —
+     asking for an example of it again would be a re-ask. */
   if(lastText){
-    const found=ciScan(lastText);
-    for(let i=0;i<found.length;i++){const q=ciTopicQuestion(found[i]);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction}}
+    const storyTold=/(once|one time|one day|a time when|for example|an example|left happy|in the end|apologis|apologiz|replaced|ended up)/i.test(lastText)&&lastText.split(/\s+/).filter(Boolean).length>=14;
+    for(let i=0;i<lastTopics.length;i++){const f=lastTopics[i];if(covered[f.id])continue;if(storyTold&&i===0)continue;const q=ciTopicQuestion(f);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction}}
   }
   /* 2. Part 1 topics not yet covered on camera. */
   const intro=state.intro||{};
-  if(Array.isArray(intro.topics)){for(let i=0;i<intro.topics.length;i++){const q=ciVideoQuestion(intro.topics[i]);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction}}}
+  if(Array.isArray(intro.topics)){for(let i=0;i<intro.topics.length;i++){const t=intro.topics[i];if(t&&covered[t.id])continue;const q=ciVideoQuestion(t);if(q&&asked.indexOf(q)<0)return{q:q,reaction:reaction+bridge}}}
   /* 3. Profile/CV skills not yet asked about. */
   const skills=splitList((state.profile||{}).skills||"");
-  for(let i=0;i<skills.length;i++){const q="Your profile/CV highlights "+skills[i]+" — on camera, tell us how you've used it, and what it helped you achieve.";if(asked.indexOf(q)<0)return{q:q,reaction:reaction}}
+  for(let i=0;i<skills.length;i++){const q="Your profile/CV highlights "+skills[i]+" — on camera, tell us how you've used it, and what it helped you achieve.";if(asked.indexOf(q)<0)return{q:q,reaction:reaction+bridge}}
   /* 4. General interview questions, then the standard pool — never a repeat. */
-  for(let i=0;i<CI_GENERIC.length;i++){if(asked.indexOf(CI_GENERIC[i])<0)return{q:CI_GENERIC[i],reaction:reaction}}
-  for(let i=0;i<VIDEO_QS.length;i++){if(asked.indexOf(VIDEO_QS[i])<0)return{q:VIDEO_QS[i],reaction:reaction}}
+  for(let i=0;i<CI_GENERIC.length;i++){if(asked.indexOf(CI_GENERIC[i])<0)return{q:CI_GENERIC[i],reaction:reaction+bridge}}
+  for(let i=0;i<VIDEO_QS.length;i++){if(asked.indexOf(VIDEO_QS[i])<0)return{q:VIDEO_QS[i],reaction:reaction+bridge}}
   return{q:"Is there anything else you'd like an employer to know about you?",reaction:reaction};
 }
 /* The question the seeker is currently answering (generating + storing it on
@@ -1679,7 +1723,7 @@ const ALL_WORK_MODES=["remote","hybrid","onsite"];
 function jobMode(j){const m=j&&j.work_mode;return (m==="remote"||m==="hybrid"||m==="onsite")?m:"onsite"}
 function modeLabel(m){return m==="remote"?"Remote":m==="hybrid"?"Hybrid":"On-site"}
 function modeIcon(m){return m==="remote"?"\u{1F310}":m==="hybrid"?"\u{1F500}":"\u{1F3E2}"}
-function modeBadge(j){const m=jobMode(j);return '<span class="badge '+(m==="remote"?"b-info":m==="hybrid"?"b-brand":"b-gray")+'">'+modeIcon(m)+" "+modeLabel(m)+'</span>'}
+function modeBadge(j){const m=jobMode(j);return '<span class="badge '+(m==="remote"?"b-info":m==="hybrid"?"b-brand":"b-gray")+'" style="margin-left:6px">'+modeIcon(m)+" "+modeLabel(m)+'</span>'}
 function seekerModes(p){if(p&&Array.isArray(p.workModes))return p.workModes.filter(m=>ALL_WORK_MODES.includes(m));return ALL_WORK_MODES.slice()}
 function modeFits(p,j){return seekerModes(p).includes(jobMode(j))}
 function selectedWorkModes(){return Array.from(document.querySelectorAll(".modeChk")).filter(c=>c.checked).map(c=>c.value)}
@@ -1695,6 +1739,7 @@ $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
 let currentJob=null,jobIdx=-1,jobAnswers=[],jobQsList=[],jobFollowUpDone=false;
+let jobProbes=0,jobProbedLast=false,jobAskedQs=[]; /* coherence state: same-topic probes + the questions actually asked (the application record stores these, so skipped themes never appear in it) */
 function jobQuestions(j){return ["This interview is specifically for the "+j.title+" role at "+j.company+". Why are you a good fit for this particular job?","Which of your skills are most relevant to this role? The role values: "+j.skills.slice(0,4).join(", ")+". Give an example of using one of them.","Tell us about a challenge in similar work and how you handled it.","This role is based in "+j.location+". What is your availability, and is there anything about the location or schedule we should know?","Is there anything else you'd like "+j.company+" to know before they review your application for this role?"]}
 /* Job-interview turns use the same chat delivery as the Introduction interview:
    reaction bubble first, then the question bubble, with typing pacing live. */
@@ -1707,8 +1752,33 @@ function jobTurn(parts){
     if(currentJob){if(send)send.disabled=false;if(inp){inp.disabled=false;try{inp.focus()}catch(e){}}}
   });
 }
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;jobProbes=0;jobProbedLast=false;jobAskedQs=[jobQsList[0]];$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
+/* A themed question is skipped when the seeker has already answered its
+   theme — the skills theme is covered by the adaptive follow-up, which
+   drills one role skill in depth with an example. */
+function jobThemeCovered(q){
+  const all=norm(jobAnswers.join(" "));
+  if(q.indexOf("Which of your skills")===0)return jobFollowUpDone;
+  /* A challenge counts as answered only when the seeker actually narrated
+     one — a passing word like "difficult customers" is a skills mention,
+     not a challenge story. */
+  if(q.indexOf("Tell us about a challenge")===0)return /(challenge|went wrong|mistake)/.test(all)||jobAnswers.some(function(a){return /(once|one time|a time when|for example)/.test(norm(a))&&ciScan(a).some(function(f){return f.id==="challenge"})});
+  if(q.indexOf("This role is based in")===0)return /(available|availability|notice period|start immediately|ready to start|can start|happy with weekends|work weekends)/.test(all);
+  return false;
+}
 $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!currentJob||jobIdx<0)return;jobAnswers.push(val);addMsg($("jobChat"),val,"me");$("jobInput").value="";
+  const wc=val.split(/\s+/).filter(Boolean).length;
+  if(wc<6&&jobProbes<2&&!jobProbedLast&&jobIdx<jobQsList.length-1){
+    /* Short answer: probe the SAME question a little more — never jump to a
+       new topic, and word the probe for a career-starter when they are one. */
+    jobProbes++;jobProbedLast=true;
+    const inex=ciInexperienced(jobAnswers.join(" "));
+    jobTurn([ciPick(["No rush — a little more will help.","Got it — and in a bit more detail?"],jobAnswers.length),
+      inex?"Could you tell me a bit more about that? For example — something you're learning, a project you worked on, or a responsibility you've had, even outside work."
+      :"Could you tell me a bit more about that? What happened, and what was your part in it?"]);
+    return;
+  }
+  jobProbedLast=false;
   if(jobIdx===0&&!jobFollowUpDone){
     /* Conversational touch: one adaptive follow-up grown from the seeker's first
        answer — ideally a skill this role values that they actually mentioned. */
@@ -1716,14 +1786,31 @@ $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!current
     const found=ciScan(val);
     const rel=found.find(f=>currentJob.skills.some(s=>{const ns=norm(s);return ns.indexOf(f.mention)>=0||f.mention.indexOf(ns)>=0}))||found[0];
     let fq;
-    if(rel)fq="You mentioned "+rel.mention+" — that's central to this role. Can you give me a specific example of using it, and what the result was?";
+    if(rel&&ciInexperienced(jobAnswers.join(" ")))fq="You mentioned "+rel.mention+" — have you come across it in your studies, or in any projects? Tell me what you've learned about it so far.";
+    else if(rel)fq="You mentioned "+rel.mention+" — that's central to this role. Can you give me a specific example of using it, and what the result was?";
     else fq="Before we move on — this role leans heavily on "+currentJob.skills[0]+". Tell me about your experience with "+currentJob.skills[0]+", with an example if you can.";
-    jobQsList.splice(1,0,fq);jobIdx++;
+    jobQsList.splice(1,0,fq);jobIdx++;jobAskedQs.push(fq);
     jobTurn([ciAck(val,1),jobQsList[jobIdx]]);return;
   }
   jobIdx++;
-  if(jobIdx<jobQsList.length){if(jobIdx>=2)jobTurn([ciAck(val,jobIdx),jobQsList[jobIdx]]);else jobTurn([jobQsList[jobIdx]])}
-  else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),questions:jobQsList.slice(),date:new Date().toLocaleDateString()});save();deliverAiTurn($("jobChat"),["Thank you — your job-specific interview is complete and your application has been sent for review."]);$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
+  /* Skip any themed question the seeker has already answered — no re-asks.
+     The closing question (last in the list) is never skipped. */
+  while(jobIdx<jobQsList.length-1&&jobThemeCovered(jobQsList[jobIdx]))jobIdx++;
+  if(jobIdx<jobQsList.length){
+    const ack=ciAck(val,jobIdx);
+    const parts=[ack];
+    const lf=ciScan(val)[0];
+    /* Bridge when the conversation changes area and the reaction didn't
+       already name the topic we're leaving. */
+    if(lf&&ack.indexOf(lf.mention)<0&&jobQsList[jobIdx].indexOf(lf.mention)<0)parts.push(ciPick([
+      "That gives me a good picture of "+lf.label+". Let me ask about something different…",
+      "Thanks — I have a good sense of "+lf.label+" now. Changing direction a little…",
+      "Good, that covers "+lf.label+". Something different now…"
+    ],jobAnswers.length));
+    parts.push(jobQsList[jobIdx]);jobAskedQs.push(jobQsList[jobIdx]);
+    jobTurn(parts);
+  }
+  else{state.applications=state.applications||[];state.applications=state.applications.filter(a=>a.jobId!==currentJob.id);state.applications.push({jobId:currentJob.id,title:currentJob.title,company:currentJob.company,location:currentJob.location,status:"AI Interview Completed / In Review",answers:jobAnswers.slice(),questions:jobAskedQs.slice(),date:new Date().toLocaleDateString()});save();deliverAiTurn($("jobChat"),["Thank you — your job-specific interview is complete and your application has been sent for review."]);$("jobResult").innerHTML='<div class="oknote"><strong>Application submitted for '+esc(currentJob.title)+'.</strong> Its status is now <strong>AI Interview Completed / In Review</strong>. See it under “My matches &amp; outcomes” below.</div>';$("jobSend").disabled=true;currentJob=null;renderApplications();renderProgress();runMatching();refreshAdminData()}};
 $("jobInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$("jobSend").disabled)$("jobSend").click()}});
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
 function renderApplications(){const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
