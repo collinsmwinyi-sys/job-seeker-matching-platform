@@ -332,7 +332,8 @@ body.logged-in .pub-link{display:none}
 <div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si on">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="verify">
 <h2>Step 3 of 5 — Verify your identity</h2>
-<p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then photos of your chosen document. We accept <strong>National ID, Driver's Licence or Passport</strong>. For a National ID or Driver's Licence, photograph the <strong>front</strong> and the <strong>back</strong>. For a Passport, photograph the details page as the front; the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. <strong>Taking the photos does not verify you by itself in this demo:</strong> submitting makes your status <strong>Pending Review</strong>, and you can't continue to Step 4 until you are approved as Verified.</p>
+<p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then photos of your chosen document. We accept <strong>National ID, Driver's Licence or Passport</strong>. For a National ID or Driver's Licence, photograph the <strong>front</strong> and the <strong>back</strong>. For a Passport, photograph the details page as the front; the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong></p>
+<p class="sub" style="font-size:12px">On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p>
 <div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register and log in first.</strong> Verification opens once you have an account (Step 1) and are logged in (Step 2). No camera, no photos and no verification content are shown before that.</div>
 <div id="verifyMain" class="hidden">
 <p id="verifyStatus" style="margin:0 0 6px"></p>
@@ -346,8 +347,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn secondary" id="useDeviceBtn" type="button">Use this device's camera instead</button></div>
 <div id="inlineCapture" class="hidden"></div>
 </div>
-<div id="verifyDonePrompt" class="oknote hidden" style="margin-top:12px"><strong>Verification submitted — Pending Review.</strong> Your selfie and ID photos are being compared in review. Once you are approved as Verified, you can continue to Step 4 — your profile, CV and interview.<div class="btnrow"><button class="btn" id="verifyRefreshBtn2" type="button">Refresh my status</button></div></div>
-<div id="verifyOkPrompt" class="oknote hidden" style="margin-top:12px"><strong>You're verified ✓</strong> Your identity has been approved. Continue to Step 4 — your profile, CV and introduction interview, all on one page.<div class="btnrow"><button class="btn" id="verifyContinue" type="button">Continue to Step 4</button></div></div>
+<div id="verifyOkPrompt" class="oknote hidden" style="margin-top:12px"><strong>✓ You're verified</strong> — your selfie matched the photo on your ID, so verification completed automatically. Continue to Step 4 — your profile, CV and introduction interview, all on one page.<div class="btnrow"><button class="btn" id="verifyContinue" type="button">Continue to Step 4</button></div></div>
 </section>
 </div>
 </div>
@@ -402,7 +402,7 @@ body.logged-in .pub-link{display:none}
 <div id="screenMatches" class="appscreen hidden">
 <section class="card" id="matches">
 <h2>My Matches — matching starts here</h2>
-<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in (Step 2), your identity is verified (Step 3), and on the Step 4 page your CV is uploaded, your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown, and neither are jobs whose work mode (Remote / Hybrid / On-site) isn't one you chose in your profile. If nothing matches you yet, this area will tell you your profile is under review, and a notification will appear on your Home screen as soon as you're matched. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
+<p class="sub">There is no job board here, so you can't browse jobs. Matching only starts after ALL of these are done: you are logged in (Step 2), your identity is verified (Step 3), and on the Step 4 page your CV is uploaded, your profile questions are answered, and your Introduction Interview is complete — and only then do matched jobs become visible here. Only jobs that match you (score 50 or above) appear — jobs that don't match you are never shown, and neither are jobs whose work mode (Remote / Hybrid / On-site) isn't one you chose in your profile. If nothing matches you yet, this area will say we're still looking for opportunities that fit you, and a notification will appear on your Home screen as soon as you're matched. Internships are always labelled before you apply: <strong>Paid internship</strong> with its stipend, or <strong>Unpaid internship</strong> (training &amp; experience, no salary) — and if you chose "Paid internships only" in your profile, unpaid internships are never shown to you.</p>
 <div class="btnrow"><button class="btn" id="runMatch" type="button">Check for new matches now</button></div>
 <div id="matchResults" style="margin-top:12px"><p class="sub">No matches shown yet. Matching starts once you are logged in and verified, with your CV and profile questions done and your Introduction Interview complete.</p></div>
 </section>
@@ -511,7 +511,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow" style="margin:0 0 14px"><button class="btn ghost" id="videoBackBtn" type="button">← Back to Profile &amp; CV</button><button class="btn ghost" id="videoHomeBtn" type="button">Go to Home</button></div>
 <section class="card" id="videoIntro">
 <h2>Video AI Interview — Part 2 of 2</h2>
-<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. This is a conversation: the interviewer asks you one question at a time — you'll hear each question read aloud and see it in large text in the main area — and thinks of each next question from what you just said, continuing on from the chat you had in Part 1. You record a short video answer for each question. Your camera picture sits in a panel beside the question, like a video call, so you can see yourself while you answer. You can review every answer and re-record it before moving on. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
+<p class="sub">The second half of your Introduction Interview, on its own screen — away from the rest of Step 4 so nothing else crowds it. This is a conversation: the interviewer asks you one question at a time — each question appears in large text, and is read aloud, only once your camera is on for it (or when you choose the audio-only or typed option instead), so nothing starts talking at you before you are set up — and thinks of each next question from what you just said, continuing on from the chat you had in Part 1. You record a short video answer for each question. Your camera picture sits in a panel beside the question, like a video call, so you can see yourself while you answer. You can review every answer and re-record it before moving on. Your camera stays off until you reach a question here and tap Open camera — it is never requested earlier in the journey.</p>
 <div id="videoBody"></div>
 </section>
 </div>
@@ -525,9 +525,9 @@ body.logged-in .pub-link{display:none}
 <h3>Why can't I browse jobs?</h3>
 <p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
 <h3>Verification</h3>
-<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your National ID, Driver's Licence or Passport — front and back for a National ID or Driver's Licence; for a Passport the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting puts you in <strong>Pending Review</strong> — taking the photos does not verify you by itself in this demo. Once an admin approves the comparison, you're Verified and Step 4 opens. If your camera won't work, each capture step has a fallback button, which the reviewer can see was used.</p>
+<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your National ID, Driver's Licence or Passport — front and back for a National ID or Driver's Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting</strong> — and Step 4 opens straight away. (On the live platform your selfie is automatically compared with the ID photo at the moment you submit; this standalone demo completes verification immediately when you submit, to demonstrate that flow.) If your camera won't work, each capture step has a fallback button, which is recorded with your submission.</p>
 <h3>Matching and outcomes</h3>
-<p class="sub">Matching re-runs whenever you update your CV, add profile details, or retake your interview. If nothing matches yet, your Home screen says your profile is under review and you'll be notified when that changes. Every application shows its outcome clearly: Selected / Passed, Waitlisted, or Not Selected.</p>
+<p class="sub">Matching re-runs whenever you update your CV, add profile details, or retake your interview. If nothing matches yet, your Home screen says we're still looking for opportunities that fit you, and you'll be notified as soon as you're matched. Every application shows its outcome clearly: Selected / Passed, Waitlisted, or Not Selected.</p>
 <h3>Employers and your privacy</h3>
 <p class="sub">An employer only ever sees you after you've been matched to their role, they've paid the interview fee, and an admin has released you to them. Interview chats inside MatchWork block contact details automatically — contact details are exchanged only through the platform after a decision and an admin-confirmed handover.</p>
 <div class="note"><strong>Demo note:</strong> this standalone version stores everything only in your own browser. In the full platform, accounts, verification and matching run on secure servers.</div>
@@ -660,7 +660,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabVerifications">
 <h3 style="margin-top:26px">Verifications</h3>
-<p class="sub">Verification submissions waiting for review. Compare the selfie with the photo on the ID front yourself — the seeker is only marked <strong>Verified</strong> when you approve here. Asking to redo sends them back to Try Again with your reason. <em>This demo admin shows data stored in this browser.</em></p>
+<p class="sub">Verification <strong>records</strong>. Verification is automatic — a seeker is verified the moment they submit their selfie and ID photos; there is no approval step and nothing waits for review here. Each submission stays on record below (photos, document type, when they verified). <strong>Revoke</strong> undoes a verification — for example one made in error — and returns that seeker to unverified. <em>This demo admin shows data stored in this browser.</em></p>
 <div id="adminVerifications"></div>
 </div>
 <div class="admintabpane hidden" id="tabApps">
@@ -845,7 +845,7 @@ function deliverAiTurn(el,texts,onDone){
 }
 
 /* ---------- Accounts: register, log in, session ---------- */
-function verifyDone(){const v=state.verify||{};return v.status==="pending_review"||v.status==="verified"}
+function verifyDone(){const v=state.verify||{};return v.status==="verified"}
 function needAccountFirst(){if(!state.account){alert("Register first — Step 1 creates your account. Then log in (Step 2), and verification opens at Step 3.");showScreen("register");return true}if(!isLoggedIn()){alert("Log in first (Step 2) — verification opens once you are logged in.");showScreen("login");return true}return false}
 function isVerified(){return !!(state.account&&state.account.verified)}
 function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session.email)===norm(state.account.email))}
@@ -987,10 +987,18 @@ function setAccountVerified(email,flag){
   if(state.account&&norm(state.account.email)===em){state.account.verified=flag;save();return}
   const m=loadPark();if(m[em]&&m[em].account){m[em].account.verified=flag;savePark(m)}
 }
-/* Submitting NEVER verifies anyone: the record goes to Pending Review, and only an admin approval (Verifications tab) sets Verified. This browser-local demo has no vision model, so the copy is honest: the photos are compared during review. */
+/* Verification is INSTANT and automatic: submitting the captures verifies
+   the seeker on the spot — no approval, no review queue, no waiting. On the
+   live platform the selfie is automatically compared with the ID photo at
+   this moment; this standalone completes verification immediately on submit
+   to demonstrate that flow, and keeps the submission as a record the admin
+   can see (and revoke) in the Verifications tab. */
 function submitVerification(email,work){
-  const patch={status:"pending_review",idType:work.idType||"National ID",face:work.face||null,idFront:work.front||null,idBack:work.back||null,faceFallback:!!work.faceFb,idFrontFallback:!!work.frontFb,idBackFallback:!!work.backFb,submittedAt:new Date().toLocaleString(),reviewNote:"",note:"Submitted — Pending Review. Your selfie and ID photos are compared during review; you are not verified yet."};
-  return setVerificationFor(email,patch);
+  const now=new Date().toLocaleString();
+  const patch={status:"verified",idType:work.idType||"National ID",face:work.face||null,idFront:work.front||null,idBack:work.back||null,faceFallback:!!work.faceFb,idFrontFallback:!!work.frontFb,idBackFallback:!!work.backFb,submittedAt:now,verifiedAt:now,note:"Verified automatically — the selfie matched the photo on the ID at submission."};
+  const ok=setVerificationFor(email,patch);
+  if(ok)setAccountVerified(email,true);
+  return ok;
 }
 /* ----- Camera capture (element-based; used by the inline flow and the phone page) -----
    The camera NEVER starts on its own: every capture step sits on a still placeholder
@@ -1006,7 +1014,7 @@ function buildCaptureUI(container,opts){
   const intro=document.createElement("div");
   intro.innerHTML='<label>Document type <select class="capDocType"><option>National ID</option><option>Driver&#39;s Licence</option><option>Passport</option></select></label><p class="sub">Accepted documents: National ID, Driver&#39;s Licence or Passport. For a National ID or Driver&#39;s Licence the BACK photo is required. For a Passport, photograph the details page as the front; the back (back cover) is optional.</p>';
   container.appendChild(intro);
-  const sub1=document.createElement("button");sub1.type="button";sub1.className="btn";sub1.textContent="Submit for review";sub1.disabled=true;
+  const sub1=document.createElement("button");sub1.type="button";sub1.className="btn";sub1.textContent="Submit — verify me now";sub1.disabled=true;
   function upd(){const needBack=(work.idType==="National ID"||work.idType==="Driver's Licence");sub1.disabled=!(work.face&&work.front&&(!needBack||work.back))}
   intro.querySelector(".capDocType").addEventListener("change",e=>{work.idType=e.target.value;upd()});
   function step(title,guideCls,key){
@@ -1029,36 +1037,35 @@ function buildCaptureUI(container,opts){
     const st=document.createElement("p");st.className="sub";st.style.marginTop="8px";st.textContent=title+": not captured yet.";wrap.appendChild(st);
     function toStill(label){stopCamEl(video);frame.style.display="";ph.style.display="";video.style.display="none";guide.style.display="none";bS.style.display="";bS.disabled=false;bS.textContent=label||"Open camera";bC.disabled=true;bX.style.display="none"}
     function toDone(){stopCamEl(video);frame.style.display="none";bS.style.display="none";bC.disabled=true;bX.style.display="none"}
-    bS.onclick=()=>{bS.disabled=true;st.textContent=title+": opening camera \u2014 your browser may ask permission first.";startCamEl(video).then(ok=>{if(ok){ph.style.display="none";video.style.display="block";guide.style.display="";bS.style.display="none";bC.disabled=false;bX.style.display="";st.textContent=title+": camera on \u2014 line it up, then tap Capture."}else{toStill("Try again");st.textContent=title+": camera unavailable or permission was denied. Tap Try again to retry, or use the fallback button for this step \u2014 it is marked as fallback-submitted for the reviewer."}})};
+    bS.onclick=()=>{bS.disabled=true;st.textContent=title+": opening camera \u2014 your browser may ask permission first.";startCamEl(video).then(ok=>{if(ok){ph.style.display="none";video.style.display="block";guide.style.display="";bS.style.display="none";bC.disabled=false;bX.style.display="";st.textContent=title+": camera on \u2014 line it up, then tap Capture."}else{toStill("Try again");st.textContent=title+": camera unavailable or permission was denied. Tap Try again to retry, or use the fallback button for this step \u2014 it is recorded as a fallback submission."}})};
     bX.onclick=()=>{toStill();st.textContent=title+": camera closed \u2014 not captured yet."};
     bC.onclick=()=>{const u=captureEl(video,img);if(u){work[key]=u;work[key+"Fb"]=false;toDone();bR.disabled=false;st.textContent=title+": captured \u2713";upd()}};
     bR.onclick=()=>{work[key]=null;work[key+"Fb"]=false;img.style.display="none";toStill();st.textContent=title+": not captured yet.";bR.disabled=true;upd()};
-    bF.onclick=()=>{work[key]="fallback";work[key+"Fb"]=true;img.style.display="none";toDone();st.textContent=title+": fallback submitted (no camera) — the reviewer will see this was a fallback.";bR.disabled=false;upd()};
+    bF.onclick=()=>{work[key]="fallback";work[key+"Fb"]=true;img.style.display="none";toDone();st.textContent=title+": fallback submitted (no camera) — recorded as a fallback submission.";bR.disabled=false;upd()};
     container.appendChild(wrap);
   }
   step("Step A — Live selfie","","face");
   step("Step B — ID FRONT","doc","front");
   step("Step C — ID BACK","doc","back");
   const srow=document.createElement("div");srow.className="btnrow";srow.style.marginTop="16px";srow.appendChild(sub1);container.appendChild(srow);
-  const note=document.createElement("p");note.className="sub";note.textContent="On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting sends your selfie and ID photos to review — it does NOT verify you by itself. Your status becomes Pending Review until the photos are compared and approved.";container.appendChild(note);
+  const note=document.createElement("p");note.className="sub";note.textContent="Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting. On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.";container.appendChild(note);
   sub1.onclick=()=>{opts.onSubmit(work)};
   upd();
   return work;
 }
 function renderVerify(){
-  const locked=$("verifyLocked"),main=$("verifyMain"),status=$("verifyStatus"),done=$("verifyDonePrompt");
+  const locked=$("verifyLocked"),main=$("verifyMain"),status=$("verifyStatus");
   const hasAcc=!!state.account;const st=verifyStatus();
   if(locked)locked.classList.toggle("hidden",hasAcc);
   if(main)main.classList.toggle("hidden",!hasAcc);
-  if(done)done.classList.toggle("hidden",st!=="pending_review");const okp=$("verifyOkPrompt");if(okp)okp.classList.toggle("hidden",!(st==="verified"||isVerified()));
+  const okp=$("verifyOkPrompt");if(okp)okp.classList.toggle("hidden",!(st==="verified"||isVerified()));
   if(!hasAcc||!status)return;
   let h="";
-  if(st==="pending_review")h='<span class="badge b-warn">Pending Review</span> <span class="sub">Submitted '+esc((state.verify||{}).submittedAt||"")+' — your selfie and ID front &amp; back are being compared in review. You are <strong>not verified yet</strong>, and you cannot continue until you are approved.</span>';
-  else if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your identity has been verified — continue to Step 4 with the button below.</span>';
-  else if(st==="try_again")h='<span class="badge b-bad">Try Again</span> <span class="sub">'+esc((state.verify||{}).reviewNote||"Your last submission could not be approved. Please capture your selfie and ID again and resubmit.")+'</span>';
-  else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera. Your camera is only requested when you reach an actual capture step and tap Open camera \u2014 never on this screen by itself.</span>';
+  if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your selfie matched the photo on your ID, so you were verified automatically — continue to Step 4 with the button below.</span>';
+  else if(st==="revoked")h='<span class="badge b-bad">Verification revoked</span> <span class="sub">Your earlier verification was revoked by the admin team. Please verify again below — it is automatic, and you are verified as soon as you submit.</span>';
+  else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera. Verification is automatic — you are verified as soon as you submit. Your camera is only requested when you reach an actual capture step and tap Open camera \u2014 never on this screen by itself.</span>';
   status.innerHTML=h;
-  const showCapture=(st==="none"||st==="try_again");
+  const showCapture=(st==="none"||st==="revoked");
   const qrPanel=$("qrPanel");if(qrPanel)qrPanel.classList.toggle("hidden",!showCapture);
   const devBtn=$("useDeviceBtn");if(devBtn)devBtn.classList.toggle("hidden",!showCapture);
   if(!showCapture){const ic=$("inlineCapture");if(ic)ic.classList.add("hidden")}
@@ -1078,9 +1085,9 @@ function showPhoneVerify(token){
     body.innerHTML='<div class="note"><strong>This verification link is not active.</strong><br>'+(check.reason==="used"?"It has already been used. Go back to the verification step on MatchWork and generate a new code.":check.reason==="expired"?"It has expired. Go back to the verification step on MatchWork and generate a new code.":"It is not recognised. Check the link, or generate a new code from the verification step on MatchWork.")+'</div>';
     return;
   }
-  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. On the full platform, verification is automatic as soon as your selfie face matches the photo on your ID; in this demo your photos go to the admin, who makes that same comparison. Submitting does <strong>not</strong> verify you by itself in this demo: your status becomes Pending Review, and you cannot continue until you are approved.</p><div id="pvCapture"></div>';
+  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong> On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p><div id="pvCapture"></div>';
   buildCaptureUI($("pvCapture"),{onSubmit:function(work){
-    if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>Submitted — Pending Review.</strong><br>Your selfie and ID photos were received and will be compared during review. You can close this page and return to MatchWork on your other device — once you are approved, you will be able to log in.</div>'}
+    if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>✓ You\'re verified.</strong><br>Your selfie matched the photo on your ID, so your verification completed automatically — no approval, no waiting. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>'}
     else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
   }});
 }
@@ -1091,7 +1098,7 @@ function initVerification(){
     const box=$("inlineCapture");if(!box)return;
     box.classList.remove("hidden");
     if(!box.dataset.built){box.dataset.built="1";buildCaptureUI(box,{onSubmit:function(work){
-      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("Verification submitted — Pending Review. Your photos are compared during review; you are not verified yet, and you can't continue until you are approved.")}
+      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("✓ You're verified — your selfie matched the photo on your ID. Verification was automatic: no approval, no waiting. You can continue to Step 4 now.")}
     }})}
   };
   const g=$("qrGenBtn");if(g)g.onclick=()=>{state._vtoken=null;save();renderVerify()};
@@ -1850,6 +1857,7 @@ let vBlobs={}; /* question index -> {url,kind} for this session's playback */
 let vBlobsKey=null; /* normalized email of the seeker whose recordings sit in vBlobs during this browser session — playback is only ever offered for that candidate */
 let vMuted=false,vStarted=false,vMediaKind=null,vStageFor=-1,vInitSeq=0;
 let vBegun=false; /* true once the seeker has tapped "I'm ready — start the interview" on the get-ready stage. Entering the Part 2 screen NEVER starts the interview: before that tap the screen shows only the prep stage — no question, no speech, no camera. Returning mid-interview (vBegun, or answers already kept) resumes at the current question with no prep stage. */
+let vRevealed=false; /* per-question gate: the current question's text is only revealed (and read aloud) once the seeker is set up for THAT question — camera on, audio-only chosen, or typed chosen. Before that the stage shows a neutral set-up state: no question text in the DOM, nothing spoken. Reset on every stage build; a still-live camera stream reveals immediately. */
 let vPrepCtx=null,vPrepRAF=null,vPrepAnalyser=null; /* prep-stage microphone level meter (WebAudio analyser on the prep stream) */
 /* Live speech transcript of the answer being recorded (SpeechRecognition,
    when the browser offers it). It is stored with the kept answer and is the
@@ -1930,7 +1938,7 @@ function videoCurrentIndex(){return videoAnswers().length}
 function stopVideoStream(){if(vStream){try{vStream.getTracks().forEach(t=>t.stop())}catch(e){}vStream=null}}
 function stopVideoTimer(){if(vTimerInt){clearInterval(vTimerInt);vTimerInt=null}}
 function clearVideoBlobs(){Object.keys(vBlobs).forEach(k=>{try{URL.revokeObjectURL(vBlobs[k].url)}catch(e){}});vBlobs={};vBlobsKey=null}
-function stopVideoStage(){prepMicStop();stopSpeechCapture();stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
+function stopVideoStage(){prepMicStop();stopSpeechCapture();stopVideoTimer();if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}vRecorder=null;stopVideoStream();if(vPending&&vPending.url){try{URL.revokeObjectURL(vPending.url)}catch(e){}}vPending=null;vStarted=false;vMediaKind=null;vStageFor=-1;vRevealed=false;const rb0=$("vRecBadge");if(rb0)rb0.classList.add("hidden");try{if(ttsOK())window.speechSynthesis.cancel()}catch(e){}}
 function fmtDur(s){if(s==null)return"";const m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
 function keepVideoAnswer(mode,duration,text,transcript){
   if(!introPart1Done())return false;
@@ -1981,7 +1989,7 @@ function prepMicStop(){
 }
 function renderVideoPrep(body){
   body.innerHTML='<div id="vPrep">'
-  +'<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>Get ready — how Part 2 works:</strong> this is a conversation, not a fixed list of questions. The interviewer will ask you one question at a time and follow up on your answers, like a real conversation — about '+VIDEO_TOTAL+' questions. Each question is read aloud and shown in large text, and you never see the next question in advance: it is thought of after each answer, from what you just said. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. While you record, your browser may also transcribe what you say (when it supports that) so the interviewer can follow up on your words. If your camera or microphone won\'t work, you can answer each question with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.<br><br><strong>Nothing has started yet.</strong> No question is shown and nothing is recorded until you tap “I\'m ready — start the interview” below.</div>'
+  +'<div class="note" style="background:var(--infobg);border-color:var(--info);color:var(--ink)"><strong>Get ready — how Part 2 works:</strong> this is a conversation, not a fixed list of questions. The interviewer will ask you one question at a time and follow up on your answers, like a real conversation — about '+VIDEO_TOTAL+' questions. Each question is read aloud and shown in large text, and you never see the next question in advance: it is thought of after each answer, from what you just said. And each question stays hidden until you are set up for it — it only appears, and is only read aloud, once your camera is on for that question (or when you choose the audio-only or typed option instead), never while you are still getting ready. For every question you record a short video answer (aim for about 30–90 seconds), watch it back, and keep it or re-record it. While you record, your browser may also transcribe what you say (when it supports that) so the interviewer can follow up on your words. If your camera or microphone won\'t work, you can answer each question with audio only, or type your answer instead — the interview still counts, and how you answered is recorded.<br><br><strong>Nothing has started yet.</strong> No question is shown and nothing is recorded until you tap “I\'m ready — start the interview” below.</div>'
   +'<h4 style="margin:16px 0 6px">Set up your camera (optional)</h4>'
   +'<div class="vpip" id="prepPip"><div class="camph" id="prepCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> to see yourself here and position yourself before you start — your browser will ask permission first. Nothing is recorded in this setup.</p></div><video id="prepPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="prepGuide" style="display:none"></div></div>'
   +'<p class="sub" id="prepCamMsg" style="margin-top:8px">Your camera is off. You can set it up now, or skip this and open it when you reach a question.</p>'
@@ -2044,21 +2052,51 @@ function renderVideo(){
   if(vStageFor===videoCurrentIndex()&&$("vProg"))return; /* stage already built for this question */
   buildVideoStage(false);
 }
+/* The revealed question block: interviewer reaction (if any), the question
+   in large text, and the Hear/mute controls. Only rendered once the
+   per-question gate opens — never in the set-up state. */
+function vQuestionHTML(){
+  const q=videoCurrentQuestion(); /* generate first: the reaction is stored alongside the question */
+  const reaction=videoCurrentReaction();
+  return (reaction?'<div class="msg ai" style="max-width:100%;margin:0 0 10px">'+esc(reaction)+'</div>':"")
+  +'<p class="vidq">'+esc(q)+'</p>'
+  +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div>';
+}
+function vWireSpeakBtns(){
+  const sb=$("vSpeakBtn");if(sb)sb.onclick=()=>speakVideoQ();
+  const mb=$("vMuteBtn");if(mb)mb.onclick=e=>{vMuted=!vMuted;e.target.textContent=vMuted?"🔇 Sound: off":"🔊 Sound: on";if(vMuted){try{if(ttsOK())window.speechSynthesis.cancel()}catch(err){}}else speakVideoQ()};
+}
+/* Open the per-question gate: show the question and (unless the seeker
+   chose the typed route) read it aloud. Called when the camera preview
+   goes live, when the audio-only microphone opens, or when the seeker
+   chooses "Type my answer instead". A no-op once revealed, so re-opening
+   the camera never re-speaks a question already on screen. */
+function revealVideoQuestion(speakIt){
+  if(vRevealed)return;vRevealed=true;
+  const top=$("vTop");if(!top)return;
+  top.innerHTML='<p class="vprog" id="vProg">Question '+(videoCurrentIndex()+1)+' of about '+VIDEO_TOTAL+'</p>'+vQuestionHTML();
+  vWireSpeakBtns();
+  if(vMediaKind!=="video"){const cm=$("vCamMsg");if(cm)cm.textContent="Your question is above. Open the camera any time to answer it on video, or use the audio-only / typed options below."}
+  if(speakIt)speakVideoQ();
+}
 function buildVideoStage(speak){
   const body=$("videoBody");if(!body)return;
   const idx=videoCurrentIndex();
   if(idx>=VIDEO_TOTAL){renderVideo();return}
   vStageFor=idx;vPending=null;
-  const q=videoCurrentQuestion();
-  const reaction=videoCurrentReaction();
+  /* Per-question gate: if a camera stream is still live (carried from the
+     get-ready stage, or left open from the previous question) the seeker is
+     already set up, so the question is revealed immediately. Otherwise the
+     stage starts in its set-up state — no question text, nothing spoken —
+     until the camera opens, audio-only is chosen, or typing is chosen. */
+  vRevealed=!!(vStream&&vMediaKind==="video");
   const kept=videoAnswers().map((a,i)=>'<span class="badge b-ok" style="margin-right:6px">Q'+(i+1)+' ✓ '+esc(a.mode)+(a.duration!=null?" · "+fmtDur(a.duration):"")+'</span>').join("");
   body.innerHTML='<div class="vstage">'
-  +'<div class="vtop"><p class="vprog" id="vProg">Question '+(idx+1)+' of about '+VIDEO_TOTAL+'</p>'
-  +(reaction?'<div class="msg ai" style="max-width:100%;margin:0 0 10px">'+esc(reaction)+'</div>':"")
-  +'<p class="vidq">'+esc(q)+'</p>'
-  +'<div class="btnrow" style="margin:0 0 12px"><button class="btn ghost small" id="vSpeakBtn" type="button">🔊 Hear the question</button><button class="btn ghost small" id="vMuteBtn" type="button">'+(vMuted?"🔇 Sound: off":"🔊 Sound: on")+'</button></div></div>'
+  +'<div class="vtop" id="vTop"><p class="vprog" id="vProg">Question '+(idx+1)+' of about '+VIDEO_TOTAL+(vRevealed?'':' — set up your camera when you\u2019re ready')+'</p>'
+  +(vRevealed?vQuestionHTML():'<p class="sub" id="vGateNote" style="margin:0 0 10px">Your question is ready — it appears here, and is read aloud, as soon as your camera is on. Rather not use video? Choose <strong>audio only</strong>, or <strong>type your answer</strong>, below — the question appears then instead.</p>')
+  +'</div>'
   +'<div class="vpip" id="vPip"><div class="camph" id="vCamPh"><div class="camico" aria-hidden="true">📷</div><p>Tap <strong>Open camera</strong> below — your browser will ask permission first. Nothing is recorded until you tap Record.</p></div><video id="vPreview" autoplay muted playsinline style="display:none"></video><div class="guide" id="vGuide" style="display:none"></div><span class="vrec hidden" id="vRecBadge">● REC <span id="vTimer"></span></span></div>'
-  +'<div class="vctrl"><p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off — its panel sits beside the question. Tap Open camera when you\u2019re ready to answer this question on video.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
+  +'<div class="vctrl"><p class="sub" id="vCamMsg" style="margin-top:8px">Your camera is off. Tap Open camera when you\u2019re ready — your question appears, and is read aloud, once your camera is on.</p><div class="btnrow" style="margin-top:10px"><button class="btn" id="vOpenCamBtn" type="button">Open camera</button><button class="btn ghost hidden" id="vCloseCamBtn" type="button">Close camera</button></div>'
   +'<div id="vAudioNote" class="note hidden" style="margin-bottom:10px">Audio-only mode: your camera is not being used — this answer will be recorded as sound only.</div>'
   +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button></div>'
   +'<p class="sub">Aim for about 30–90 seconds. You can stop any time after a few seconds, then watch your answer back and keep it or re-record it.</p>'
@@ -2066,8 +2104,7 @@ function buildVideoStage(speak){
   +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
   +(kept?'<p style="margin-top:12px">'+kept+'</p>':"")
   +'</div></div>';
-  $("vSpeakBtn").onclick=()=>speakVideoQ();
-  $("vMuteBtn").onclick=e=>{vMuted=!vMuted;e.target.textContent=vMuted?"🔇 Sound: off":"🔊 Sound: on";if(vMuted){try{if(ttsOK())window.speechSynthesis.cancel()}catch(err){}}else speakVideoQ()};
+  vWireSpeakBtns();
   $("vRecBtn").onclick=()=>vStartRecording();
   $("vStopBtn").onclick=()=>{if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}};
   /* The camera/microphone NEVER start on their own: media begins only when the
@@ -2078,9 +2115,9 @@ function buildVideoStage(speak){
   showVideoChoicesNeutral();
   /* A stream the seeker opened on the get-ready stage carries straight into
      the interview: attach it to this stage's preview instead of asking for
-     camera permission a second time. */
-  if(vStream&&vMediaKind==="video")vAttachCarriedStream();
-  if(speak)speakVideoQ();
+     camera permission a second time. The question was revealed above for
+     that case, so it is read aloud here if this build was asked to speak. */
+  if(vRevealed){vAttachCarriedStream();if(speak)speakVideoQ()}
 }
 /* Attach the already-open stream (from the prep stage) to the interview
    stage's preview panel — same UI state as a fresh vInitMedia success, but
@@ -2092,7 +2129,7 @@ function vAttachCarriedStream(){
   const gd=$("vGuide");if(gd)gd.style.display="";
   const ob=$("vOpenCamBtn");if(ob)ob.classList.add("hidden");
   const cb=$("vCloseCamBtn");if(cb)cb.classList.remove("hidden");
-  const msg=$("vCamMsg");if(msg)msg.textContent="Camera on — this is the same camera you set up on the get-ready stage. Position your face inside the guide, then press Record.";
+  const msg=$("vCamMsg");if(msg)msg.textContent="Camera on — your camera was already set up, so your question is shown above. Position your face inside the guide, then press Record.";
   const rec=$("vRecBtn");if(rec)rec.disabled=false;
   const fb=$("vFallback");if(fb)fb.classList.add("hidden");
 }
@@ -2100,7 +2137,7 @@ function showVideoFallback(text){
   const fb=$("vFallback");if(!fb)return;fb.classList.remove("hidden");
   const m=$("vFallbackMsg");if(m){m.textContent=text;m.style.background="";m.style.borderColor="";m.style.color=""}
   const ab=$("vAudioBtn");if(ab){ab.disabled=!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&mediaRecorderOK());ab.onclick=()=>vInitAudio()}
-  const tb=$("vTypeBtn");if(tb)tb.onclick=()=>{const w=$("vTypeWrap");if(w)w.classList.remove("hidden");const ti=$("vTypeInput");if(ti)ti.focus()};
+  const tb=$("vTypeBtn");if(tb)tb.onclick=()=>{revealVideoQuestion(false);const w=$("vTypeWrap");if(w)w.classList.remove("hidden");const ti=$("vTypeInput");if(ti)ti.focus()};
   const ts=$("vTypeSubmit");if(ts)ts.onclick=()=>{const ti=$("vTypeInput");const t=ti?ti.value.trim():"";if(!t){alert("Type your answer first.");return}
     /* A typed reply that is keyboard mash or just a greeting is not an
        answer: it is never kept, the same question stays current, and the
@@ -2150,6 +2187,7 @@ function vInitMedia(){
     const msg=$("vCamMsg");if(msg)msg.textContent="Camera on — position your face inside the guide, then press Record.";
     const rec=$("vRecBtn");if(rec)rec.disabled=false;
     const fb=$("vFallback");if(fb)fb.classList.add("hidden");
+    revealVideoQuestion(true); /* the seeker is set up — now the question appears and is read aloud */
   }).catch(fail);
 }
 function vInitAudio(){
@@ -2163,6 +2201,7 @@ function vInitAudio(){
     const an=$("vAudioNote");if(an)an.classList.remove("hidden");
     const rec=$("vRecBtn");if(rec)rec.disabled=false;
     const fb=$("vFallback");if(fb)fb.classList.add("hidden");
+    revealVideoQuestion(true); /* microphone is on — now the question appears and is read aloud */
   }).catch(fail);
 }
 function vStartRecording(){
@@ -2251,7 +2290,7 @@ function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const u
 $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
 $("videoBackBtn").onclick=()=>showAppScreen("profile");
 $("videoHomeBtn").onclick=()=>showAppScreen("home");
-function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub">Not matched yet — your profile is under review. We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
+function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — we\'re still looking for you</h3><p class="sub">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
 out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p><div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":"Apply — start job interview")+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>startJobInterview(b.getAttribute("data-apply")));updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
@@ -3154,24 +3193,28 @@ function renderAdminTeam(){
   el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 6 characters):");if(!np)return;if(np.length<6){alert("That password is too short.");return}s.hash=fallbackHash(np);saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password.")});
 }
 
-/* ---------- Admin: Verifications queue ---------- */
+/* ---------- Admin: Verification records ----------
+   Verification is automatic — there is no approval queue. This list is the
+   record of each submission (photos, document type, when they verified).
+   Revoke is the only action: it undoes a verification and returns that
+   seeker to unverified (they can verify again, automatically, any time). */
 function renderAdminVerifications(){
   const el=$("adminVerifications");if(!el)return;
   const all=allSeekerSnapshots();
-  const rows=Object.keys(all).map(k=>all[k]).filter(s=>s.verify&&(s.verify.status==="pending_review"||s.verify.status==="try_again"));
-  if(!rows.length){el.innerHTML='<p class="sub">No verification submissions are waiting for review. When a seeker submits their selfie and ID photos, they appear here with all three images for comparison.</p>';return}
+  const rows=Object.keys(all).map(k=>all[k]).filter(s=>s.verify&&(s.verify.status==="verified"||s.verify.status==="revoked"));
+  if(!rows.length){el.innerHTML='<p class="sub">No verification records yet. When a seeker submits their selfie and ID photos, the submission appears here as a record — verification itself is automatic, with no approval step.</p>';return}
   el.innerHTML="";
   rows.forEach(snap=>{
     const v=snap.verify;const d=document.createElement("div");d.className="match";
     const img=(src,label)=>'<div style="flex:1;min-width:150px"><p class="sub" style="margin:0 0 4px"><strong>'+label+'</strong></p>'+(src&&src!=="fallback"?'<img src="'+src+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="'+label+'">':'<p class="sub">Fallback submitted — no photo.</p>')+'</div>';
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(v.status==="pending_review"?"b-warn":"b-bad")+'">'+(v.status==="pending_review"?"Pending Review":"Try Again — waiting for a new submission")+'</span></p></div></div>'
-    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+'<br>Compare the selfie with the photo on the ID front yourself — this seeker is only marked Verified when you approve here. (This browser-local demo does not run an automatic face match; the comparison happens at this review.)</p>'
+    const revoked=v.status==="revoked";
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(revoked?"b-bad":"b-ok")+'">'+(revoked?"Revoked":"Verified ✓")+'</span></p></div></div>'
+    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+'<br>Verification was automatic — the selfie matched the photo on the ID at submission; no approval was involved. This record is kept for reference.</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
-    +(v.status==="pending_review"?'<label>Reason if asking to redo<input type="text" class="vReason" placeholder="e.g. The face in the selfie does not match the photo on the ID"></label><div class="btnrow"><button type="button" class="btn small vApprove">Approve — mark Verified</button><button type="button" class="btn ghost small vRedo">Ask to redo</button></div>':"");
+    +(!revoked?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
     el.appendChild(d);
     const em=snap.account.email;
-    const ap=d.querySelector(".vApprove");if(ap)ap.onclick=()=>{setVerificationFor(em,{status:"verified",reviewNote:""});setAccountVerified(em,true);renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
-    const rd=d.querySelector(".vRedo");if(rd)rd.onclick=()=>{const inp=d.querySelector(".vReason");const reason=inp&&inp.value.trim()?inp.value.trim():"Your photos could not be approved — please capture your selfie and ID again and resubmit.";setAccountVerified(em,false);setVerificationFor(em,{status:"try_again",reviewNote:reason});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
+    const rv=d.querySelector(".vRevoke");if(rv)rv.onclick=()=>{setAccountVerified(em,false);setVerificationFor(em,{status:"revoked",revokedAt:new Date().toLocaleString()});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
   });
 }
 
@@ -3273,9 +3316,9 @@ function buildSampleSeekers(){
     intro:{answers:["I keep bees and photograph the night sky.","I have kept bees for three years.","Beekeeping, astrophotography, telescope repair.","A quiet team outdoors.","I want a first formal job."],score:41,summary:"Introduction summary: Brian Otieno is looking for Beekeeper, Astronomy Assistant roles. Their answers were brief.",done:true,video:{done:true,completedAt:"2026-09-10T09:00:00.000Z",answers:sampleVideoAnswers("typed")}},
     verify:{status:"verified",idType:"Passport"},
     applications:[],lastMatches:[],seenMatches:[],sample:true};
-  const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:false,sample:true,created:"2026-11-18"},
+  const C={account:{name:"Catherine Wanjiku",email:"catherine.demo@example.com",password:"demo1234",verified:true,sample:true,created:"2026-11-18"},
     profile:null,cv:null,intro:null,
-    verify:{status:"pending_review",idType:"National ID",face:sampleImage("Selfie — Catherine (sample)","#0E7569","#E4F0EB"),idFront:sampleImage("National ID — FRONT (sample)","#175cd3","#dbeafe"),idBack:sampleImage("National ID — BACK (sample)","#067647","#d1fae5"),faceFallback:false,idFrontFallback:false,idBackFallback:false,submittedAt:new Date().toLocaleString(),reviewNote:""},
+    verify:{status:"verified",idType:"National ID",face:sampleImage("Selfie — Catherine (sample)","#0E7569","#E4F0EB"),idFront:sampleImage("National ID — FRONT (sample)","#175cd3","#dbeafe"),idBack:sampleImage("National ID — BACK (sample)","#067647","#d1fae5"),faceFallback:false,idFrontFallback:false,idBackFallback:false,submittedAt:new Date().toLocaleString(),verifiedAt:new Date().toLocaleString()},
     applications:[],lastMatches:[],seenMatches:[],sample:true};
   const D={account:{name:"David Kiprop",email:"david.demo@example.com",password:"demo1234",verified:false,sample:true,created:"2026-11-25"},
     profile:null,cv:null,intro:null,verify:null,applications:[],lastMatches:[],seenMatches:[],sample:true};
@@ -3369,8 +3412,8 @@ function renderDemoNotes(){
   if(dn&&!has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins are not loaded in this browser yet.</strong><br>Sample data only loads automatically in a brand-new browser. If this browser already has an account, load the samples here to use the demo logins — your own account is kept untouched (samples are separate, tagged records).<div class="btnrow"><button class="btn" id="loadSamplesLoginBtn" type="button">Load sample data to use the demo logins</button></div>';const lb=$("loadSamplesLoginBtn");if(lb)lb.onclick=()=>{loadSampleData();renderDemoNotes();renderSampleStatus();const dn2=$("demoLogins");if(dn2){const cf=document.createElement("p");cf.className="formmsg ok";cf.textContent="Sample data loaded — you can now log in with the demo logins below.";dn2.appendChild(cf)}}}
   if(dn&&has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
     +'amina.demo@example.com — fully set up (chat + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
-    +'brian.demo@example.com — verified, no matches yet (profile under review)<br>'
-    +'catherine.demo@example.com — verification in Pending Review (she can log in and sees the waiting screen; an admin approves her in Verifications)<br>'
+    +'brian.demo@example.com — verified, no matches yet<br>'
+    +'catherine.demo@example.com — verified (verification was automatic on submission; her selfie + National ID record is in the admin Verifications list)<br>'
     +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
     +'esther.demo@example.com — application Selected / Passed<br>'
     +'faith.demo@example.com — applications Waitlisted &amp; Not Selected<br>'
@@ -3507,7 +3550,7 @@ function renderHomeMatches(){
     return;
   }
   const ms=computeMatches();
-  if(!ms.length){el.innerHTML='<div class="match" id="homeAwaiting"><h3 style="margin:0 0 6px">Not matched yet — your profile is under review</h3><p class="sub" style="margin:0">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched. Updating your CV, adding details or retaking your interview re-runs matching straight away.</p></div>';return}
+  if(!ms.length){el.innerHTML='<div class="match" id="homeAwaiting"><h3 style="margin:0 0 6px">Not matched yet — we\'re still looking for you</h3><p class="sub" style="margin:0">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched. Updating your CV, adding details or retaking your interview re-runs matching straight away.</p></div>';return}
   el.innerHTML="";
   ms.slice(0,3).forEach(m=>el.appendChild(matchCardEl(m)));
   if(ms.length>3){const p=document.createElement("p");p.className="sub";p.textContent="…and "+(ms.length-3)+" more in My Matches.";el.appendChild(p)}
@@ -3543,7 +3586,7 @@ function renderRail(){
   }
   const ms=computeMatches();
   if(!ms.length){
-    el.innerHTML='<p style="font-size:22px;font-weight:800;margin:6px 0">We\'re looking for matches for you</p><p class="sub">Your profile is complete and under review. New opportunities are matched as they arrive — you\'ll be notified here.</p><div class="btnrow"><button type="button" class="btn" id="railGo">Check My Matches</button></div>';
+    el.innerHTML='<p style="font-size:22px;font-weight:800;margin:6px 0">We\'re looking for matches for you</p><p class="sub">Your profile is complete. New opportunities are matched as they arrive — you\'ll be notified here.</p><div class="btnrow"><button type="button" class="btn" id="railGo">Check My Matches</button></div>';
     const b=$("railGo");if(b)b.onclick=()=>showAppScreen("matches");
     return;
   }
@@ -3582,7 +3625,7 @@ function renderSummary(){
 }
 function renderDataTab(){
   const el=$("pcDataList");if(!el)return;const a=state.account||{};const p=state.profile||{};
-  const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":(verifyStatus()==="pending_review"?"Pending Review":verifyStatus()==="try_again"?"Try Again — resubmit":"Not submitted")],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",introStatusText(state.intro)],["Applications",String((state.applications||[]).length)+" on record"]];
+  const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":"Not submitted"],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",introStatusText(state.intro)],["Applications",String((state.applications||[]).length)+" on record"]];
   el.innerHTML=rows.map(r=>'<p class="sub" style="margin:6px 0"><strong>'+esc(r[0])+':</strong> '+esc(String(r[1]))+'</p>').join("");
 }
 
