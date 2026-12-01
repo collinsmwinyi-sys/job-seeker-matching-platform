@@ -1116,6 +1116,7 @@ let introLastTopicKey=null,introLastTopicLabel=null; /* topic area of the last f
    probe text (introProbesUsed); after the cap the interviewer accepts and
    moves on gracefully. */
 let introCounted=[],introNudges=0,introProbesUsed=[],introUnansweredQs=[],introCurrentAnswered=false;
+let ciReactionUsed=[]; /* reaction-freshness ledger: "family|topicId" keys for topic-label reactions (ack templates and bridge lines) — the same phrasing about the same topic is never used twice in one conversation */
 let introCurrentKind="opener",introCurrentSimple="Who are you, and what kind of work are you looking for?",introCurrentQText="";
 /* The Introduction Interview is TWO parts: Part 1 (state.intro.done, the conversational chat interview) and Part 2 (state.intro.video, the video interview). Matching requires BOTH. state.intro.done keeps its Part 1 meaning so older saved state stays compatible. */
 function introPart1Done(){return !!(state.intro&&state.intro.done&&state.intro.usable!==false)}
@@ -1294,6 +1295,102 @@ function ciSubstantive(text){
   if(wc>=6&&(ciScan(raw).length||/\d/.test(raw)||/(proud|achieved|promoted|award|increased|improved|goal|available|start)/i.test(raw)))return true;
   return false;
 }
+/* ---------- Topic relevance ----------
+   A long answer is not automatically an answer to the question just asked:
+   a general statement about the work ("this work needs time and data") does
+   not answer the challenge question. For each arc kind with a sensible
+   marker set, an answer only counts when it engages the asked topic — a
+   past event or handling for challenge, tasks/topics for experience and
+   skills, future or start markers for goals and availability. The sets are
+   deliberately generous so real answers never misfire; kinds without a set
+   (opener, closing, general) always pass. */
+function ciRelevant(kind,text){
+  const t=" "+norm(text||"").replace(/[^a-z0-9'\s]/g," ").replace(/\s+/g," ")+" ";
+  const any=function(list){for(let i=0;i<list.length;i++){if(t.indexOf(list[i])>=0)return true}return false};
+  if(kind==="challenge")return any([" problem"," difficult"," hard"," tough"," challenge"," mistake"," broke"," broken"," failed"," failure"," delay"," complain"," angry"," upset"," handled"," solved"," fixed"," sorted"," managed"," dealt"," coped"," overcame"," went wrong"," one day"," one time"," once "," when "," there was"," pressure"," deadline"," emergency"," accident"," shortage"," missing"," damage"," faulty"," stuck"," conflict"," understaffed"," short staffed"," exam"," crisis"," struggle"]);
+  if(kind==="experience")return ciScan(text).length>0||any([" work"," job"," role"," duties"," responsib"," daily"," every day"," day to day"," task"," handled"," helped"," served"," sold"," cleaned"," drove"," taught"," used"," made"," prepared"," answered"," stocked"," checked"," delivered"," cooked"," cared"," assisted"," managed"," trained"," customer"," client"," patient"," student"," team"," office"," shop"," store"]);
+  if(kind==="skill")return ciScan(text).length>0||any([" example"," once "," when "," used"," using"," handled"," helped"," learned"," daily"," every day"]);
+  if(kind==="goals")return any([" goal"," want"," hope"," looking for"," next "," future"," become"," grow"," learn"," plan"," aim"," wish"," would like"," dream"," start"," available"," immediately"," notice"," week"," month"," monday"," tuesday"," wednesday"," thursday"," friday"," saturday"," sunday"," weekend"," days"," nights"," anytime"," soon"," ready"]);
+  if(kind==="availability")return any([" start"," available"," immediately"," notice"," week"," month"," monday"," tuesday"," wednesday"," thursday"," friday"," saturday"," sunday"," weekend"," days"," nights"," anytime"," soon"," ready"," morning"," evening"," shift"]);
+  return true;
+}
+/* Steering probes for answers that miss the asked topic: acknowledge the
+   point, then ask for the specific thing the question is actually after.
+   Ledgered through the conversation's probe list, like ciProbeText, so a
+   steering probe never repeats verbatim either. */
+function ciSteerAck(kind,n){
+  if(kind==="challenge")return ciPick(["That's the nature of the work in general.","Fair point — that's true of the work day to day."],n);
+  if(kind==="experience"||kind==="skill")return ciPick(["Got it — that's the general picture.","Okay — that's the broad idea."],n);
+  if(kind==="goals"||kind==="availability")return ciPick(["Okay, noted — let me pin down the specifics.","Thanks — a little more precision helps here."],n);
+  return "Got it.";
+}
+function ciSteerText(kind,usedArr){
+  let pool;
+  if(kind==="challenge")pool=[
+    "Tell me a bit more about that — one specific difficult day: a mistake, a problem, a day that went wrong. What happened, and what did you do?",
+    "Tell me a bit more about that — one specific time something went wrong. What happened first, and how did you handle it?",
+    "Tell me a bit more about that — one real moment: a hard day you actually had. What happened, and how did it end?"
+  ];
+  else if(kind==="experience")pool=[
+    "Tell me a bit more about that — your actual days: what did you do, day to day? One real example helps.",
+    "Tell me a bit more about that — one specific day or task: what did you do, from start to finish?"
+  ];
+  else if(kind==="skill")pool=[
+    "Tell me a bit more about that — one real example: a specific time you used it. What happened?",
+    "Tell me a bit more about that — one specific occasion: what did you actually do?"
+  ];
+  else if(kind==="goals")pool=[
+    "Tell me a bit more about that — what job would you like next, and when could you start?",
+    "Tell me a bit more about that — name the role you're aiming for, and your earliest start date."
+  ];
+  else if(kind==="availability")pool=[
+    "Tell me a bit more about that — which days could you work, and how soon could you start?"
+  ];
+  else pool=["Tell me a bit more about that — one specific example, something that really happened."];
+  for(let i=0;i<pool.length;i++){if(usedArr.indexOf(pool[i])<0){usedArr.push(pool[i]);return pool[i]}}
+  const fb="Tell me a bit more about that — one specific example, something that really happened.";
+  if(usedArr.indexOf(fb)<0){usedArr.push(fb);return fb}
+  return "Take your time — one real example is plenty.";
+}
+function ciSteerBubbles(kind,usedArr,n){return [ciSteerAck(kind,n),ciSteerText(kind,usedArr)]}
+/* ---------- The seeker's own questions ----------
+   A seeker asking a question ("Are they paying monthly?") is not giving an
+   answer: it is never counted, never praised, and never closes an
+   interview. Detection is conservative — a short message that starts
+   interrogatively, or a short message ending in "?" — so real answers that
+   merely contain a question, or narrate one ("When a customer complained,
+   I…", "What I did was…"), are never hijacked. */
+function ciSeekerQuestion(text){
+  const raw=String(text||"").trim();
+  if(!raw)return false;
+  if(ciGibberish(raw)||ciGreetingKind(raw))return false;
+  const wc=raw.split(/\s+/).filter(Boolean).length;
+  if(wc>20)return false;
+  const t=norm(raw).replace(/[^a-z0-9'\s]/g," ").replace(/\s+/g," ").trim();
+  if(/^(are|is|do|does|did|can|could|will|would|should|have|has) (i|you|we|they|he|she|it|there|this|that|the|my|your|one)\b/.test(t))return true;
+  if(/^(how much|how many|how long|how does|how do|how can|how will|what if|what happens|what about|what does|what do|what is|what are|what will|what can|when will|when do|when does|when can|when is|when are|where do|where does|where will|where is|where are|who will|who are|who is|who do|why do|why does|why is|why are|why did|which (is|are|one|jobs|companies|employers|do|does))\b/.test(t))return true;
+  if(wc<=10&&/\?\s*$/.test(raw))return true;
+  return false;
+}
+/* Brief, honest answers to seeker questions, from the platform's real
+   rules. In a job interview, pay answers use that job's stated terms where
+   the record has them. */
+function ciSeekerAnswer(text,job){
+  const t=norm(text||"");
+  if(/(is it free|free for me|free to use|do i pay|pay anything|pay for this|pay for it|does it cost|will it cost|cost me|any charge|am i charged)/.test(t))
+    return "Good question — it's completely free for job seekers, always. You never pay anything to register, get matched, or be interviewed; the employers cover the platform's costs.";
+  if(/(who are the|which employers|which companies|what companies|who are these|employers here)/.test(t))
+    return "The employers are organisations with real jobs on the platform. You never browse them or see a public list — the platform matches you privately, and you only ever see the jobs you've been matched with.";
+  if(/(who (will|can|would) see|who sees|who (will|can) read|see my|read my|privacy|public|shared with|shown to)/.test(t))
+    return "Only employers who are matched to you can see your interview summary, and only after the platform releases it to them. You are never listed publicly, and your contact details stay private until you accept a match.";
+  if(/(pay|paid|salary|wage|earn|money|monthly|per month|stipend|income)/.test(t)){
+    if(job){const pt=payText(job);if(pt)return "Good question — for this role, the terms shown are: "+pt+". The employer confirms the full pay details with you before anything is final, and nothing is ever charged to you.";return "Good question — this role's pay and full terms are shown on its match card before you apply, and the employer confirms them with you directly. Nothing is ever charged to you."}
+    return "Good question — this introduction isn't for one specific job, so there's no single figure. Every job you're matched with shows its pay and terms before you apply, and you decide then whether it suits you. And seekers are never charged anything.";
+  }
+  if(/(how does (matching|it|this) work|how long|when will i|when do i|how soon|what happens next|get matched|be matched)/.test(t))
+    return "Here's how it works: once both parts of this interview are done, matching runs automatically against the jobs on the platform. You'll be notified here as soon as a match appears — there's nothing else you need to do.";
+  return "That's a good question — I don't have that answer inside this interview, but the Help section covers the common questions. Let's keep going for now.";
+}
 function introCountedAnswers(){return introAnswers.filter(function(a,i){return introCounted[i]})}
 function introLastCounted(){const c=introCountedAnswers();return c.length?c[c.length-1]:""}
 /* Tracking for the question currently on the table: its arc kind (which
@@ -1320,6 +1417,7 @@ function introSimpleForNext(nx){
    get the simple-words restatement; plain short answers get a warm probe
    that fits the current question's topic. */
 function introNudgeBubbles(val,cls){
+  if(cls==="offtopic")return ciSteerBubbles(introCurrentKind,introProbesUsed,introAnswers.length);
   if(cls==="gibberish")return[ciPick(["I didn't quite catch that — could you say it in your own words?","That didn't come through as words I can use — could you type it in your own words?","I want to understand you properly — could you say that in your own words?"],introAnswers.length),"The question is: "+introCurrentSimple];
   if(ciDeflection(val))return["No problem — let me put the question in simple words.","In simple words: "+introCurrentSimple];
   return[ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","No problem — a little more will really help me match you well."],introAnswers.length),ciProbeText(introCurrentKind,val,introProbesUsed,introCountedAnswers().join(" "))];
@@ -1367,6 +1465,18 @@ function ciProbeText(kind,val,usedArr,contextText){
   if(usedArr.indexOf(fb)<0){usedArr.push(fb);return fb}
   return "Take your time — a sentence or two is plenty.";
 }
+/* Reaction freshness: a topic-label reaction family ("the detail on X",
+   "a clear picture of your X", "the specifics — X", and the bridge
+   families "picture of X" / "a good sense of X" / "covers X") is used at
+   most once per topic per conversation. ciAck and every bridge line share
+   this ledger, so the interviewer never recycles the same phrase about the
+   same topic — it rotates to a fresh phrasing, then to a plain
+   acknowledgement with no label at all. */
+function ciReactionFresh(family,topicId){
+  const k=family+"|"+(topicId||"");
+  if(ciReactionUsed.indexOf(k)>=0)return false;
+  ciReactionUsed.push(k);return true;
+}
 function ciAck(answer,n){
   const raw=String(answer||"");
   /* Career-start guard — checked against this answer AND everything said
@@ -1387,11 +1497,15 @@ function ciAck(answer,n){
      actually substantive. Anything thinner gets a plain, truthful thanks —
      never "thanks for the detail" for an answer that had none. */
   const found=ciScan(answer);
-  if(found.length&&ciSubstantive(raw))return ciPick([
-    "Thanks — the detail on "+found[0].mention+" is exactly what employers look for.",
-    "Good, that gives me a clear picture of your "+found[0].label+".",
-    "I appreciate the specifics — "+found[0].mention+" tells me a lot."
-  ],n);
+  if(found.length&&ciSubstantive(raw)){
+    const fams=[
+      {fam:"detail",txt:"Thanks — the detail on "+found[0].mention+" is exactly what employers look for."},
+      {fam:"picture",txt:"Good, that gives me a clear picture of your "+found[0].label+"."},
+      {fam:"specifics",txt:"I appreciate the specifics — "+found[0].mention+" tells me a lot."}
+    ];
+    for(let i=0;i<fams.length;i++){const c=fams[(Math.abs(n||0)+i)%fams.length];if(ciReactionFresh(c.fam,found[0].id))return c.txt}
+    return ciPick(["Thanks — "+found[0].mention+" noted.","Got it — thanks.","Thanks, I've noted that."],n);
+  }
   if(found.length)return ciPick(["Thanks — "+found[0].mention+" noted.","Got it — thanks.","Thanks, I've noted that."],n);
   if(ciSubstantive(raw)&&/(proud|achieved|promoted|award|increased|improved)/.test(norm(answer||"")))return "That sounds like a genuine achievement.";
   return ciPick(["Thanks.","Okay — noted.","Got it, thanks."],n);
@@ -1471,7 +1585,7 @@ function introTurn(parts){
 }
 function startIntroConversation(firstNote){
   introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="opening";introCvQueue=ciSeedCvQueue();introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;
-  introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;introSetCurrent("opener","Who are you, and what kind of work are you looking for?",CI_FIRST_Q);
+  introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;ciReactionUsed=[];introSetCurrent("opener","Who are you, and what kind of work are you looking for?",CI_FIRST_Q);
   const chat=$("introChat");chat.innerHTML="";$("introResult").innerHTML="";
   $("introInput").value="";
   const begin=function(){introTurn([ciGreeting(),CI_FIRST_Q])};
@@ -1524,7 +1638,7 @@ function showIntroResult(){if(!state.intro||!state.intro.done)return;if(state.in
 function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
 $("introStart").onclick=()=>{if(!isLoggedIn()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}if(!isVerified()){alert("Verify your identity first — complete Step 3 (live face + ID) before the Introduction Interview.");return}if(state.intro&&state.intro.done){if(!confirm("You already completed Part 1 of your Introduction Interview. Retake it? Your new answers will replace the previous interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro();return}startIntroConversation()};
 $("retakeFromProfile").onclick=()=>retakeIntro();
-$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
+$("introRestart").onclick=()=>{stopVideoStage();state.intro=null;introAnswers=[];introQsAsked=[];introCovered=[];introFollowUps=0;introProbes=0;introProbedLast=false;introGenericsUsed=0;introGoalsSeen=false;introStage="idle";introCvQueue=[];introLastTopicKey=null;introLastTopicLabel=null;introChallengeAsked=false;introCounted=[];introNudges=0;introProbesUsed=[];introUnansweredQs=[];introCurrentAnswered=false;ciReactionUsed=[];const inp=$("introInput");if(inp)inp.disabled=false;$("introSend").disabled=true;save();$("introResult").innerHTML="";renderIntro();renderVideo();renderProgress()};
 /* Advance the conversation to the next question. With moveOn=true the
    current question never received a substantive answer (its nudges are
    used up): it is recorded as unanswered, and the interviewer accepts
@@ -1542,11 +1656,16 @@ function introAdvanceFrom(val,moveOn){
       const key=nx.cover?nx.cover.id:(nx.src==="cv"?"profile":"general");
       const label=nx.cover?nx.cover.label:(nx.src==="cv"?"your background":"what you've told me so far");
       const parts=firstParts.slice();
-      if(introLastTopicKey&&key!==introLastTopicKey)parts.push(ciPick([
-        "That gives me a good picture of "+introLastTopicLabel+". Let me ask about something different…",
-        "Thanks — I have a good sense of "+introLastTopicLabel+" now. Changing direction a little…",
-        "Good, that covers "+introLastTopicLabel+" nicely. Something different now…"
-      ],introAnswers.length));
+      if(introLastTopicKey&&key!==introLastTopicKey){
+        const bfams=[
+          {fam:"picture",txt:"That gives me a good picture of "+introLastTopicLabel+". Let me ask about something different…"},
+          {fam:"sense",txt:"Thanks — I have a good sense of "+introLastTopicLabel+" now. Changing direction a little…"},
+          {fam:"covers",txt:"Good, that covers "+introLastTopicLabel+" nicely. Something different now…"}
+        ];
+        let bp=null;
+        for(let i=0;i<bfams.length;i++){const c=bfams[(introAnswers.length+i)%bfams.length];if(ciReactionFresh(c.fam,introLastTopicKey)){bp=c.txt;break}}
+        parts.push(bp||"Something different now…");
+      }
       parts.push(nx.q);
       introLastTopicKey=key;introLastTopicLabel=label;
       if(!introCurrentAnswered&&introCurrentQText)introUnansweredQs.push(introCurrentQText);
@@ -1580,23 +1699,36 @@ $("introSend").onclick=()=>{
   const cls=ciGibberish(val)?"gibberish":(ciGreetingKind(val)?"greeting":"answer");
   introAnswers.push(val);
   const wc=val.split(/\s+/).filter(Boolean).length;
-  const counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  let counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  /* Topic-relevance gate: an answer that never engages the question just
+     asked (a general statement about the work, against the challenge
+     question) is not an answer to it — it earns a steering probe, not
+     praise, and it does not mark the topic covered. */
+  const offTopic=counted&&!ciRelevant(introCurrentKind,val);
+  if(offTopic)counted=false;
   introCounted.push(counted);
   if(counted){introCurrentAnswered=true;ciNoteAnswer(val)}
   if(cls==="greeting"){
     introTurn([ciGreetingReply(val,introAnswers.length),"Back to my question — "+introCurrentSimple]);
     renderProgress();return;
   }
+  /* The seeker's own question is not an answer: it is answered briefly and
+     honestly, then the interviewer steers back. It never counts, never
+     earns praise, and never closes the interview. */
+  if(ciSeekerQuestion(val)){
+    introTurn([ciSeekerAnswer(val,null),"Back to my question — "+introCurrentSimple]);
+    renderProgress();return;
+  }
   if(introStage==="closing"&&counted){finishIntro();return}
-  const nonAnswer=(cls!=="answer"||wc<6);
+  const nonAnswer=(cls!=="answer"||wc<6||offTopic);
   const probeStage=(introStage==="opening"||introStage==="followup");
-  if(nonAnswer&&(probeStage||cls!=="answer")){
+  if(nonAnswer&&(probeStage||cls!=="answer"||offTopic)){
     /* A non-answer to the current question: nudge on the SAME question —
        varied, topic-fitting probes, at most 2 per question — then accept
        and move on gracefully rather than looping. */
     if(introNudges<2){
       introNudges++;introProbes++;
-      introTurn(introNudgeBubbles(val,cls));
+      introTurn(introNudgeBubbles(val,offTopic?"offtopic":cls));
       renderProgress();return;
     }
     introAdvanceFrom(val,true);renderProgress();return;
@@ -1667,8 +1799,16 @@ function generateVideoQuestion(idx){
   const lastTopics=lastText?ciScan(lastText):[];
   const lastLabel=lastTopics.length?lastTopics[0].label:null;
   /* When the next question does NOT grow out of the last answer, the
-     interviewer bridges to it instead of jumping topics silently. */
-  const bridge=lastLabel?(" That gives me a good picture of "+lastLabel+" — let me ask about something different."):"";
+     interviewer bridges to it instead of jumping topics silently. The
+     bridge honours the same freshness ledger as every other reaction: the
+     "picture of X" phrasing is never recycled for the same topic. */
+  let bridge="";
+  if(lastLabel){
+    const tid=lastTopics[0].id;
+    if(ciReactionFresh("picture",tid))bridge=" That gives me a good picture of "+lastLabel+" — let me ask about something different.";
+    else if(ciReactionFresh("sense",tid))bridge=" Thanks — I have a good sense of "+lastLabel+" now, so let me ask about something different.";
+    else bridge=" Let me ask about something different.";
+  }
   /* 1. Follow up on something NEW the seeker just said, in their own words.
      Exception: if the answer already told a specific story about its main
      topic (an incident, with an outcome), that topic counts as answered —
@@ -1967,6 +2107,9 @@ function showVideoFallback(text){
        seeker is asked — gently, like a person — to say it in their own
        words. */
     if(ciGibberish(t)||ciGreetingKind(t)){const m=$("vFallbackMsg");if(m){m.textContent=(ciGreetingKind(t)?"Hello! Before we start on this one — ":"I didn't quite catch that — ")+"could you type your answer in your own words? The same question is still yours to answer: "+videoCurrentQuestion();m.style.background="";m.style.borderColor="";m.style.color=""}return}
+    /* A typed seeker question is not an answer either: answer it briefly
+       and honestly, keep the same question current, and never keep it. */
+    if(ciSeekerQuestion(t)){const m=$("vFallbackMsg");if(m){m.textContent=ciSeekerAnswer(t,null)+" The same question is still yours to answer: "+videoCurrentQuestion();m.style.background="";m.style.borderColor="";m.style.color=""}return}
     if(keepVideoAnswer("typed",null,t))afterVideoAnswer()};
 }
 /* The audio/typed options shown neutrally while the camera is simply off
@@ -2134,6 +2277,7 @@ function jobSimpleFor(q){
 }
 function jobSetCurrent(q){jobCurrentKind=jobKindFor(q);jobCurrentSimple=jobSimpleFor(q)}
 function jobNudgeBubbles(val,cls){
+  if(cls==="offtopic")return ciSteerBubbles(jobCurrentKind,jobProbesUsed,jobAnswers.length);
   if(cls==="gibberish")return[ciPick(["I didn't quite catch that — could you say it in your own words?","That didn't come through as words I can use — could you type it in your own words?","I want to understand you properly — could you say that in your own words?"],jobAnswers.length),"The question is: "+jobCurrentSimple];
   if(ciDeflection(val))return["No problem — let me put the question in simple words.","In simple words: "+jobCurrentSimple];
   return[ciPick(["No rush — give me a little more to work with.","Got it — and in a bit more detail?","No problem — a little more will really help the employer see your fit."],jobAnswers.length),ciProbeText(jobCurrentKind,val,jobProbesUsed,jobAnswers.filter(function(a,i){return jobCounted[i]}).join(" "))];
@@ -2150,7 +2294,7 @@ function jobTurn(parts){
     if(currentJob){if(send)send.disabled=false;if(inp){inp.disabled=false;try{inp.focus()}catch(e){}}}
   });
 }
-function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;jobProbes=0;jobProbedLast=false;jobAskedQs=[jobQsList[0]];jobCounted=[];jobNudges=0;jobProbesUsed=[];jobUnansweredQs=[];jobCurrentAnswered=false;jobSetCurrent(jobQsList[0]);$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
+function startJobInterview(jobId){if(!canAccessWorkspace()){alert("Log in to continue — applications are only available to logged-in, verified seekers.");return}currentJob=effectiveJobs().find(j=>j.id===jobId);if(!currentJob)return;jobAnswers=[];jobIdx=0;jobQsList=jobQuestions(currentJob);jobFollowUpDone=false;jobProbes=0;jobProbedLast=false;jobAskedQs=[jobQsList[0]];jobCounted=[];jobNudges=0;jobProbesUsed=[];jobUnansweredQs=[];jobCurrentAnswered=false;ciReactionUsed=[];jobSetCurrent(jobQsList[0]);$("jobChat").innerHTML="";$("jobResult").innerHTML="";jobTurn(["Welcome to your job-specific interview for "+currentJob.title+" at "+currentJob.company+".","I'll ask you a few questions about this role, and I'll follow up on your answers as we go.",jobQsList[0]]);showAppScreen("applications");const jc=document.getElementById("jobInterviewCard");if(jc&&jc.scrollIntoView)try{jc.scrollIntoView({behavior:"smooth"})}catch(e){}}
 /* A themed question is skipped when the seeker has already answered its
    theme — the skills theme is covered by the adaptive follow-up, which
    drills one role skill in depth with an example. */
@@ -2197,11 +2341,16 @@ function jobAdvance(val,moveOn){
     const lf=moveOn?null:ciScan(val)[0];
     /* Bridge when the conversation changes area and the reaction didn't
        already name the topic we're leaving. */
-    if(lf&&ack.indexOf(lf.mention)<0&&jobQsList[jobIdx].indexOf(lf.mention)<0)parts.push(ciPick([
-      "That gives me a good picture of "+lf.label+". Let me ask about something different…",
-      "Thanks — I have a good sense of "+lf.label+" now. Changing direction a little…",
-      "Good, that covers "+lf.label+". Something different now…"
-    ],jobAnswers.length));
+    if(lf&&ack.indexOf(lf.mention)<0&&jobQsList[jobIdx].indexOf(lf.mention)<0){
+      const bfams=[
+        {fam:"picture",txt:"That gives me a good picture of "+lf.label+". Let me ask about something different…"},
+        {fam:"sense",txt:"Thanks — I have a good sense of "+lf.label+" now. Changing direction a little…"},
+        {fam:"covers",txt:"Good, that covers "+lf.label+". Something different now…"}
+      ];
+      let bp=null;
+      for(let i=0;i<bfams.length;i++){const c=bfams[(jobAnswers.length+i)%bfams.length];if(ciReactionFresh(c.fam,lf.id)){bp=c.txt;break}}
+      parts.push(bp||"Something different now…");
+    }
     parts.push(jobQsList[jobIdx]);jobAskedQs.push(jobQsList[jobIdx]);
     jobSetCurrent(jobQsList[jobIdx]);jobNudges=0;jobCurrentAnswered=false;
     jobTurn(parts);
@@ -2215,18 +2364,29 @@ $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!current
   const cls=ciGibberish(val)?"gibberish":(ciGreetingKind(val)?"greeting":"answer");
   jobAnswers.push(val);
   const wc=val.split(/\s+/).filter(Boolean).length;
-  const counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  let counted=(cls==="answer"&&(wc>=6||ciSubstantive(val)));
+  /* Same relevance gate as Part 1 for the challenge question: a general
+     statement that never tells of a challenge does not answer it. */
+  const offTopic=counted&&jobCurrentKind==="challenge"&&!ciRelevant("challenge",val);
+  if(offTopic)counted=false;
   jobCounted.push(counted);
   if(counted)jobCurrentAnswered=true;
   if(cls==="greeting"){
     jobTurn([ciGreetingReply(val,jobAnswers.length),"Back to my question — "+jobCurrentSimple]);
     return;
   }
-  const nonAnswer=(cls!=="answer"||wc<6);
+  /* The seeker's own question is not an answer here either: answer it
+     (pay answers use this job's stated terms where it has them) and steer
+     back — it never counts and never completes the interview. */
+  if(ciSeekerQuestion(val)){
+    jobTurn([ciSeekerAnswer(val,currentJob),"Back to my question — "+jobCurrentSimple]);
+    return;
+  }
+  const nonAnswer=(cls!=="answer"||wc<6||offTopic);
   if(nonAnswer&&jobIdx<jobQsList.length-1){
     /* Nudge on the SAME question — varied, topic-fitting probes, at most 2
        per question — then accept and move on rather than looping. */
-    if(jobNudges<2){jobNudges++;jobProbes++;jobTurn(jobNudgeBubbles(val,cls));return}
+    if(jobNudges<2){jobNudges++;jobProbes++;jobTurn(jobNudgeBubbles(val,offTopic?"offtopic":cls));return}
     jobAdvance(val,true);return;
   }
   jobAdvance(val,false);
