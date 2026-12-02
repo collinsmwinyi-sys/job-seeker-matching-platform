@@ -665,7 +665,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabApps">
 <h3 style="margin-top:26px">Applications &amp; Outcomes</h3>
-<p class="sub">Set the outcome for each application. It is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
+<p class="sub">Every application from every seeker in this browser, with the applicant's name and the employer they applied to. To change an outcome: pick it in the dropdown, then click <strong>Approve</strong> — nothing is saved, and the seeker sees nothing, until you approve. The approved outcome is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
 <div id="adminApps"></div>
 <p class="formmsg" id="adminAppMsg"></p>
 </div>
@@ -2538,20 +2538,84 @@ function renderAdminSeekers(){
   });
 }
 const ADMIN_OUTCOMES=["In Review","Shortlisted","Selected / Passed","Waitlisted","Not Selected","Closed"];
+/* Outcomes are a TWO-STEP decision (Thomas): picking from the dropdown only
+   STAGES the outcome in this admin-side map — the stored application record,
+   which is the only thing the seeker's own views ever read, stays untouched
+   until the admin clicks Approve on that card. Cancel discards the pick and
+   the dropdown falls back to the saved outcome. The map is never persisted,
+   so a staged outcome cannot leak into any seeker record or view. */
+const adminOutcomeStaged={};
+function adminAppRows(){
+  const rows=[];const all=allSeekerSnapshots();
+  Object.keys(all).forEach(key=>{
+    const snap=all[key];if(!snap)return;const acct=snap.account||{};
+    (snap.applications||[]).forEach((a,idx)=>rows.push({key:key,idx:idx,snap:snap,acct:acct,app:a}));
+  });
+  return rows;
+}
+function adminAppCardKey(row){return row.key+"|"+(row.app.jobId||("idx"+row.idx))}
+function adminAppScore(row){
+  if(typeof row.app.score==="number")return row.app.score;
+  const j=jobById(row.app.jobId);if(!j)return null;
+  /* Live re-scoring is only shown when it clears the 50+ match threshold —
+     below that it no longer reflects the match the application came from,
+     so the card simply carries no score rather than a misleading one. */
+  const sc=scoreJobForSeeker(j,row.snap);return (typeof sc==="number"&&sc>=50)?sc:null;
+}
+function findRowApp(apps,row){if(!apps)return null;if(row.app.jobId)return apps.find(x=>x.jobId===row.app.jobId)||null;return apps[row.idx]||null}
+/* Writes an APPROVED outcome to the applicant's OWN stored record: live state
+   when the applicant is the seeker loaded in this browser, otherwise their
+   parked snapshot. This is the only path by which the admin Applications tab
+   ever changes a stored outcome. */
+function approveAdminOutcome(ck,val){
+  const row=adminAppRows().find(r=>adminAppCardKey(r)===ck);if(!row)return false;
+  if(state.account&&norm(state.account.email)===row.key){
+    const a=findRowApp(state.applications||[],row);if(!a)return false;
+    a.status=val;save();return true;
+  }
+  const m=loadPark();const snap=m[row.key];if(!snap)return false;
+  const a=findRowApp(snap.applications||[],row);if(!a)return false;
+  a.status=val;savePark(m);return true;
+}
 function renderAdminApps(){
-  const el=$("adminApps");if(!el)return;const apps=state.applications||[];
-  if(!apps.length){el.innerHTML='<p class="sub">No applications in this browser yet. When a seeker applies to a matched job, it appears here and you can set its outcome.</p>';return}
+  const el=$("adminApps");if(!el)return;const rows=adminAppRows();
+  if(!rows.length){el.innerHTML='<p class="sub">No applications in this browser yet. When a seeker applies to a matched job, it appears here — with the applicant\'s name and the employer they applied to — and you can set its outcome.</p>';return}
   el.innerHTML="";
-  apps.forEach((a,i)=>{
+  rows.forEach(row=>{
+    const a=row.app;const j=jobById(a.jobId);
+    const title=(j&&j.title)||a.title||"";const company=(j&&j.company)||a.company||"";
+    const name=row.acct.name||(row.snap.profile&&row.snap.profile.name)||"";
+    const email=row.acct.email||row.key;
+    const ck=adminAppCardKey(row);const staged=adminOutcomeStaged[ck];
+    const shown=(staged!==undefined)?staged:a.status;
+    const sc=adminAppScore(row);
     const d=document.createElement("div");d.className="match";
-    const opts=['<option value="AI Interview Completed / In Review"'+(a.status==="AI Interview Completed / In Review"?" selected":"")+'>AI Interview Completed / In Review</option>'].concat(ADMIN_OUTCOMES.map(o=>'<option value="'+o+'"'+(a.status===o?" selected":"")+'>'+o+'</option>')).join("");
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(a.title)+'</h4><p class="sub" style="margin:4px 0">'+esc(a.company)+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><label>Set outcome <select data-appstatus="'+i+'">'+opts+'</select></label>';
+    const opts=['<option value="AI Interview Completed / In Review"'+(shown==="AI Interview Completed / In Review"?" selected":"")+'>AI Interview Completed / In Review</option>'].concat(ADMIN_OUTCOMES.map(o=>'<option value="'+o+'"'+(shown===o?" selected":"")+'>'+o+'</option>')).join("");
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(name)+(row.acct.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4>'
+      +'<p class="sub" style="margin:4px 0">'+esc(email)+'</p>'
+      +'<p class="sub" style="margin:4px 0"><strong>'+esc(title)+'</strong> · '+esc(company)+' · Applied '+esc(a.date||"")+'</p>'
+      +(sc!==null?'<p class="sub" style="margin:4px 0">Match score: <strong>'+sc+'/100</strong></p>':"")
+      +'</div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div>'
+      +'<label>Set outcome <select data-appstatus="'+esc(ck)+'">'+opts+'</select></label>'
+      +(staged!==undefined?'<div class="flagbox" style="margin-top:10px"><strong>Outcome ready to approve: '+esc(staged)+'</strong> — the seeker does not see this yet. It is only saved when you approve it.<div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-appapprove="'+esc(ck)+'">Approve</button><button type="button" class="btn ghost" data-appcancel="'+esc(ck)+'">Cancel</button></div></div>':"");
     el.appendChild(d);
   });
   el.querySelectorAll("[data-appstatus]").forEach(s=>s.addEventListener("change",()=>{
-    const i=+s.getAttribute("data-appstatus");if(!state.applications||!state.applications[i])return;
-    state.applications[i].status=s.value;save();renderApplications();renderAdminApps();renderAdminSeekers();
-    const n=$("adminAppMsg");if(n){n.className="formmsg ok";n.textContent='Outcome saved — the seeker now sees "'+s.value+'" in My matches & outcomes.'}
+    const ck=s.getAttribute("data-appstatus");const row=adminAppRows().find(r=>adminAppCardKey(r)===ck);if(!row)return;
+    if(s.value===row.app.status)delete adminOutcomeStaged[ck];else adminOutcomeStaged[ck]=s.value;
+    const n=$("adminAppMsg");if(n){n.className="formmsg";n.textContent=""}
+    renderAdminApps();
+  }));
+  el.querySelectorAll("[data-appapprove]").forEach(b=>b.addEventListener("click",()=>{
+    const ck=b.getAttribute("data-appapprove");const val=adminOutcomeStaged[ck];if(val===undefined)return;
+    if(!approveAdminOutcome(ck,val))return;
+    delete adminOutcomeStaged[ck];
+    renderApplications();renderAdminApps();renderAdminSeekers();
+    const n=$("adminAppMsg");if(n){n.className="formmsg ok";n.textContent='Outcome saved — the seeker now sees "'+val+'" in My matches & outcomes.'}
+  }));
+  el.querySelectorAll("[data-appcancel]").forEach(b=>b.addEventListener("click",()=>{
+    const ck=b.getAttribute("data-appcancel");delete adminOutcomeStaged[ck];renderAdminApps();
+    const n=$("adminAppMsg");if(n){n.className="formmsg";n.textContent="Staged outcome discarded — the saved outcome is unchanged, and the seeker sees nothing new."}
   }));
 }
 function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps();if(adminRole==="owner"){renderAdminVerifications();renderAdminPayments();renderAdminTeam()}}}
