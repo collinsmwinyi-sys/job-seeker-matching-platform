@@ -1,0 +1,497 @@
+'use strict';
+/** Admin API: owner + staff auth, jobs, seekers, applications/outcomes
+ *  (two-step: stage then approve), employer invites, team, payments. */
+const express = require('express');
+const store = require('./store');
+const { hashPassword, verifyPassword, newId, newToken, hashToken } = require('./security');
+const auth = require('./auth');
+const { OUTCOMES, interviewFeeFor, MONEY_PLAN } = require('./money');
+const { scoreJob, matchesForSeeker } = require('./matching');
+const seed = require('./seed');
+
+const router = express.Router();
+
+/* ---------- Admin auth ---------- */
+
+// First-run setup: only works while no owner password exists. If
+// ADMIN_PASSWORD is set in the environment it takes precedence and this
+// endpoint stays closed.
+router.post('/setup', (req, res) => {
+  const db = store.get();
+  if (process.env.ADMIN_PASSWORD) return res.status(403).json({ error: 'Admin password is set via ADMIN_PASSWORD in the environment.' });
+  if (db.owner) return res.status(403).json({ error: 'Admin access is already set up.' });
+  const { password } = req.body || {};
+  if (!password || String(password).length < 8) return res.status(400).json({ error: 'Choose an admin password of at least 8 characters.' });
+  db.owner = { passwordHash: hashPassword(password) };
+  store.save();
+  res.status(201).json({ ok: true, message: 'Admin access created — now log in.' });
+});
+
+// Owner logs in with the password alone; staff with email + password.
+router.post('/login', (req, res) => {
+  const { email, password } = req.body || {};
+  const db = store.get();
+  if (!email) {
+    const ok = process.env.ADMIN_PASSWORD
+      ? String(password || '') === process.env.ADMIN_PASSWORD
+      : (db.owner && verifyPassword(password || '', db.owner.passwordHash));
+    if (!ok) return res.status(401).json({ error: 'Admin password is incorrect.' });
+    const token = auth.createSession('admin', 'owner');
+    auth.setSessionCookie(res, token);
+    return res.json({ ok: true, token, role: 'owner' });
+  }
+  const staff = db.staff.find(s => s.email === String(email).trim().toLowerCase());
+  if (!staff || !staff.active || !verifyPassword(password || '', staff.passwordHash)) {
+    return res.status(401).json({ error: 'Staff email or password is incorrect, or the account is inactive.' });
+  }
+  const token = auth.createSession('admin', staff.id);
+  auth.setSessionCookie(res, token);
+  res.json({ ok: true, token, role: 'staff', staff: { id: staff.id, name: staff.name, email: staff.email } });
+});
+
+router.post('/logout', auth.requireAdmin, (req, res) => {
+  auth.destroySession(auth.tokenFromReq(req));
+  auth.clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+router.get('/me', auth.requireAdmin, (req, res) => res.json({ admin: req.admin }));
+
+/* Staff changing their own password (their workspace offers it; the
+ * owner-only PATCH /staff/:id below is the owner's reset path). */
+router.post('/staff/password', auth.requireAdmin, (req, res) => {
+  if (req.admin.role !== 'staff') return res.status(403).json({ error: 'Staff accounts only.' });
+  const { password } = req.body || {};
+  if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
+  req.admin.staff.passwordHash = hashPassword(password);
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Jobs (owner + staff; staff get a jobs-only workspace) ---------- */
+
+function jobFromBody(b, existing) {
+  const job = existing || { id: newId('job'), status: 'open', createdAt: new Date().toISOString() };
+  for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode', 'source']) {
+    if (b[k] !== undefined) job[k] = b[k];
+  }
+  for (const k of ['skills', 'roles', 'keywords']) {
+    if (Array.isArray(b[k])) job[k] = b[k].map(String);
+  }
+  if (b.pay !== undefined) job.pay = b.pay; // { kind: 'paid'|'unpaid', label, detail } or null
+  if (b.status && ['open', 'closed'].includes(b.status)) job.status = b.status;
+  return job;
+}
+
+router.post('/jobs', auth.requireAdmin, (req, res) => {
+  const b = req.body || {};
+  if (!b.title || !b.employer) return res.status(400).json({ error: 'Job title and employer are required.' });
+  const db = store.get();
+  const job = jobFromBody(b);
+  job.source = job.source || 'admin';
+  job.enteredBy = req.admin.role === 'staff' ? req.admin.staff.name : 'Overall Admin';
+  db.jobs.push(job);
+  if (req.admin.role === 'staff') req.admin.staff.jobsEntered = (req.admin.staff.jobsEntered || 0) + 1;
+  store.save();
+  res.status(201).json({ ok: true, job });
+});
+
+router.get('/jobs', auth.requireAdmin, (req, res) => res.json({ jobs: store.get().jobs }));
+
+router.patch('/jobs/:id', auth.requireAdmin, (req, res) => {
+  const db = store.get();
+  const job = db.jobs.find(j => j.id === req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job not found.' });
+  jobFromBody(req.body || {}, job);
+  store.save();
+  res.json({ ok: true, job });
+});
+
+router.delete('/jobs/:id', auth.requireAdmin, auth.requireOwner, (req, res) => {
+  const db = store.get();
+  db.jobs = db.jobs.filter(j => j.id !== req.params.id);
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Everything below is owner-only ---------- */
+
+router.use(auth.requireAdmin, auth.requireOwner);
+
+/* ---------- Seekers ---------- */
+
+router.get('/seekers', (req, res) => {
+  const db = store.get();
+  res.json({
+    seekers: db.seekers.map(s => ({
+      id: s.id, name: s.name, email: s.email, createdAt: s.createdAt, sample: !!s.sample,
+      verification: s.verification, profile: s.profile,
+      interview: {
+        part1Done: s.interview.part1.done, part2Done: s.interview.part2.done,
+        part1Score: s.interview.part1.score, part1Summary: s.interview.part1.summary,
+        part2Answers: s.interview.part2.answers.length
+      },
+      // The admin Seekers tab lists each seeker's matched jobs; matching is
+      // computed here with the same rules seekers themselves get.
+      matches: matchesForSeeker(db, s).map(m => ({ id: m.job.id, title: m.job.title, employer: m.job.employer, score: m.score }))
+    }))
+  });
+});
+
+/* ---------- Applications & outcomes — TWO-STEP, server-enforced ----------
+ * There is deliberately NO endpoint that sets an outcome directly.
+ * 1. stage-outcome records the admin's pick in app.stagedOutcome only.
+ * 2. approve-outcome copies the staged value into app.outcome (the only
+ *    value a seeker can ever read) and clears the stage.
+ * 3. cancel-staged discards the staged pick. */
+
+router.get('/applications', (req, res) => {
+  const db = store.get();
+  res.json({
+    applications: db.applications.map(a => {
+      const seeker = db.seekers.find(s => s.id === a.seekerId);
+      const job = db.jobs.find(j => j.id === a.jobId);
+      return {
+        id: a.id, appliedAt: a.appliedAt, matchScore: a.matchScore,
+        applicant: seeker ? { id: seeker.id, name: seeker.name, email: seeker.email } : null,
+        job: job ? { id: job.id, title: job.title, employer: job.employer } : null,
+        jobInterviewDone: a.jobInterview.done, outcome: a.outcome, stagedOutcome: a.stagedOutcome
+      };
+    })
+  });
+});
+
+router.post('/applications/:id/stage-outcome', (req, res) => {
+  const { outcome } = req.body || {};
+  if (!OUTCOMES.includes(outcome)) return res.status(400).json({ error: `Outcome must be one of: ${OUTCOMES.join(', ')}.` });
+  const db = store.get();
+  const app = db.applications.find(a => a.id === req.params.id);
+  if (!app) return res.status(404).json({ error: 'Application not found.' });
+  app.stagedOutcome = { outcome, stagedAt: new Date().toISOString() };
+  store.save();
+  res.json({ ok: true, stagedOutcome: app.stagedOutcome, message: 'Outcome ready to approve — the seeker does not see this yet.' });
+});
+
+router.post('/applications/:id/approve-outcome', (req, res) => {
+  const db = store.get();
+  const app = db.applications.find(a => a.id === req.params.id);
+  if (!app) return res.status(404).json({ error: 'Application not found.' });
+  if (!app.stagedOutcome) return res.status(409).json({ error: 'Nothing is staged for this application. Stage an outcome first.' });
+  app.outcome = app.stagedOutcome.outcome;
+  app.stagedOutcome = null;
+  store.save();
+  res.json({ ok: true, outcome: app.outcome });
+});
+
+router.post('/applications/:id/cancel-staged', (req, res) => {
+  const db = store.get();
+  const app = db.applications.find(a => a.id === req.params.id);
+  if (!app) return res.status(404).json({ error: 'Application not found.' });
+  app.stagedOutcome = null;
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Employer invites ---------- */
+
+function inviteSummary(db, inv) {
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  const out = {
+    id: inv.id, employerName: inv.employerName, contactEmail: inv.contactEmail,
+    contactPerson: inv.contactPerson || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample,
+    job: job ? { id: job.id, title: job.title, employer: job.employer, status: job.status } : null,
+    pendingRevision: inv.pendingRevision || null, lastEditRejected: !!inv.lastEditRejected,
+    releases: inv.releases, decision: inv.decision, handover: inv.handover,
+    chat: { paused: inv.chat.paused, strikesEmployer: inv.chat.strikesEmployer, strikesSeeker: inv.chat.strikesSeeker, messages: inv.chat.messages }
+  };
+  // The admin Employer Links tab lists the candidates matched to an approved
+  // invite (name/score are resolved client-side from GET /seekers). Same
+  // rule as the employer's own page: score >= 50 against the invite's job.
+  if (inv.status === 'approved' && job) {
+    out.candidates = db.seekers
+      .map(s => ({ seekerId: s.id, score: scoreJob(s, job).score }))
+      .filter(c => c.score >= 50 && matchesForSeeker(db, db.seekers.find(s => s.id === c.seekerId)).some(x => x.job.id === job.id))
+      .sort((a, b) => b.score - a.score);
+  }
+  return out;
+}
+
+router.post('/invites', (req, res) => {
+  const { employerName, contactEmail } = req.body || {};
+  if (!employerName || !contactEmail) return res.status(400).json({ error: 'Employer name and contact email are required.' });
+  const db = store.get();
+  const token = newToken();
+  const inv = {
+    id: newId('inv'), tokenHash: hashToken(token), employerName: String(employerName), contactEmail: String(contactEmail),
+    status: 'created', createdAt: new Date().toISOString(), jobId: null, pendingRevision: null,
+    releases: [], decision: {}, handover: {},
+    chat: { messages: [], strikesEmployer: 0, strikesSeeker: 0, paused: false }
+  };
+  db.invites.push(inv);
+  store.save();
+  // The raw token is returned ONCE, here, so the admin can copy the link.
+  // Only its hash is stored. Link format: /employer/<token> (API) — the
+  // front-end uses the same token in its employer view in Phase 2.
+  res.status(201).json({ ok: true, invite: inviteSummary(db, inv), token, link: `/api/employer/${token}` });
+});
+
+router.get('/invites', (req, res) => {
+  const db = store.get();
+  res.json({ invites: db.invites.map(inv => inviteSummary(db, inv)) });
+});
+
+function findInvite(db, id) { return db.invites.find(i => i.id === id); }
+
+router.post('/invites/:id/approve', (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  if (inv.status !== 'submitted') return res.status(409).json({ error: 'Only a submitted invite can be approved.' });
+  inv.status = 'approved';
+  store.save();
+  res.json({ ok: true, invite: inviteSummary(db, inv) });
+});
+
+router.post('/invites/:id/revoke', (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  if (req.body && req.body.restore) {
+    // Restoring returns the link to the stage it was at before revocation
+    // (an approved employer's link comes back approved, not back to intake).
+    inv.status = inv.statusBeforeRevoke || 'submitted';
+    delete inv.statusBeforeRevoke;
+  } else {
+    if (inv.status !== 'revoked') inv.statusBeforeRevoke = inv.status;
+    inv.status = 'revoked';
+  }
+  store.save();
+  res.json({ ok: true, status: inv.status });
+});
+
+router.post('/invites/:id/unblock-chat', (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  inv.chat.paused = false;
+  inv.chat.strikesEmployer = 0;
+  inv.chat.strikesSeeker = 0;
+  store.save();
+  res.json({ ok: true });
+});
+
+/* Confirming an interview fee auto-records ONE Confirmed payment in the
+ * ledger, deduplicated by release id (invite + seeker). Volunteering = KES 0. */
+router.post('/invites/:id/confirm-fee', (req, res) => {
+  const { seekerId, method, reference } = req.body || {};
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  if (inv.status !== 'approved') return res.status(409).json({ error: 'Approve the employer before confirming fees.' });
+  const seeker = db.seekers.find(s => s.id === seekerId);
+  if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
+  const job = db.jobs.find(j => j.id === inv.jobId);
+  let rel = inv.releases.find(r => r.seekerId === seekerId);
+  if (!rel) { rel = { seekerId, feeStatus: 'unpaid', feeAmount: null, feeConfirmedAt: null, paymentId: null, released: false, releasedAt: null }; inv.releases.push(rel); }
+  if (rel.feeStatus === 'paid') {
+    const existing = db.payments.find(p => p.id === rel.paymentId);
+    return res.json({ ok: true, alreadyRecorded: true, payment: existing || null });
+  }
+  const amount = interviewFeeFor(job);
+  const releaseId = `${inv.id}:${seekerId}`;
+  let payment = db.payments.find(p => p.releaseId === releaseId);
+  if (!payment) {
+    payment = {
+      id: newId('pay'), date: new Date().toISOString(), employer: inv.employerName,
+      type: 'Interview fee', jobId: inv.jobId, seekerId, amountKes: amount,
+      method: method || 'M-Pesa', status: 'Confirmed', reference: reference || '', notes: 'Auto-recorded on interview-fee confirmation.', releaseId
+    };
+    db.payments.push(payment);
+  }
+  rel.feeStatus = 'paid';
+  rel.feeAmount = amount;
+  rel.feeConfirmedAt = new Date().toISOString();
+  rel.paymentId = payment.id;
+  store.save();
+  res.json({ ok: true, payment });
+});
+
+/* Release is refused until the fee is confirmed paid for that candidate. */
+router.post('/invites/:id/release', (req, res) => {
+  const { seekerId } = req.body || {};
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  const rel = inv.releases.find(r => r.seekerId === seekerId);
+  if (!rel || rel.feeStatus !== 'paid') return res.status(409).json({ error: 'Confirm the interview fee for this candidate before releasing them.' });
+  rel.released = true;
+  rel.releasedAt = new Date().toISOString();
+  store.save();
+  res.json({ ok: true, release: rel });
+});
+
+/* Handover: only after the employer decided "taking" for this candidate. */
+router.post('/invites/:id/confirm-handover', (req, res) => {
+  const { seekerId } = req.body || {};
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  if (inv.decision[seekerId] !== 'taking') return res.status(409).json({ error: 'The employer has not decided to take this candidate yet.' });
+  inv.handover[seekerId] = { confirmedAt: new Date().toISOString() };
+  store.save();
+  res.json({ ok: true });
+});
+
+/* Employer job-detail edits (post-approval) land as pending revisions. */
+router.post('/invites/:id/approve-edit', (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv || !inv.pendingRevision) return res.status(404).json({ error: 'No pending revision for this invite.' });
+  const job = db.jobs.find(j => j.id === inv.jobId);
+  if (job) {
+    const rev = inv.pendingRevision;
+    for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (rev[k] !== undefined) job[k] = rev[k];
+    for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(rev[k])) job[k] = rev[k];
+    if (rev.pay !== undefined) job.pay = rev.pay;
+  }
+  inv.pendingRevision = null;
+  store.save();
+  res.json({ ok: true });
+});
+
+router.post('/invites/:id/reject-edit', (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  inv.pendingRevision = null;
+  inv.lastEditRejected = true;
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Team (staff accounts; staff are jobs-only, enforced in the
+ * jobs routes above and by requireOwner on everything else) ---------- */
+
+router.post('/staff', (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and a temporary password are required.' });
+  const db = store.get();
+  const normEmail = String(email).trim().toLowerCase();
+  if (db.staff.some(s => s.email === normEmail)) return res.status(409).json({ error: 'A staff account with this email already exists.' });
+  const staff = { id: newId('staff'), name: String(name), email: normEmail, passwordHash: hashPassword(password), active: true, jobsEntered: 0, createdAt: new Date().toISOString() };
+  db.staff.push(staff);
+  store.save();
+  res.status(201).json({ ok: true, staff: { id: staff.id, name: staff.name, email: staff.email, active: staff.active, jobsEntered: 0 } });
+});
+
+router.get('/staff', (req, res) => {
+  res.json({ staff: store.get().staff.map(s => ({ id: s.id, name: s.name, email: s.email, active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample })) });
+});
+
+/* Revoke a seeker's verification (the Verifications tab's only action):
+ * the record stays as a revoked record; the seeker can verify again. */
+router.post('/seekers/:id/revoke-verification', (req, res) => {
+  const db = store.get();
+  const seeker = db.seekers.find(s => s.id === req.params.id);
+  if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
+  seeker.verification.status = 'revoked';
+  seeker.verification.revokedAt = new Date().toISOString();
+  store.save();
+  res.json({ ok: true, verification: seeker.verification });
+});
+
+router.patch('/staff/:id', (req, res) => {
+  const db = store.get();
+  const staff = db.staff.find(s => s.id === req.params.id);
+  if (!staff) return res.status(404).json({ error: 'Staff account not found.' });
+  const b = req.body || {};
+  if (b.active !== undefined) {
+    staff.active = !!b.active;
+    if (!staff.active) db.sessions = db.sessions.filter(s => s.userId !== staff.id); // deactivation ends sessions
+  }
+  if (b.password) staff.passwordHash = hashPassword(b.password); // owner password reset
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Payments ledger ---------- */
+
+router.get('/payments', (req, res) => {
+  const db = store.get();
+  let rows = db.payments;
+  const { employer, type, status } = req.query;
+  if (employer) rows = rows.filter(p => p.employer === employer);
+  if (type) rows = rows.filter(p => p.type === type);
+  if (status) rows = rows.filter(p => p.status === status);
+  res.json({ payments: rows });
+});
+
+router.get('/payments/totals', (req, res) => {
+  const db = store.get();
+  const sum = st => db.payments.filter(p => p.status === st).reduce((a, p) => a + (Number(p.amountKes) || 0), 0);
+  res.json({
+    currency: 'KES', confirmed: sum('Confirmed'), pending: sum('Pending'), refunded: sum('Refunded'),
+    count: db.payments.length, moneyPlan: MONEY_PLAN
+  });
+});
+
+router.post('/payments', (req, res) => {
+  const b = req.body || {};
+  if (b.amountKes === undefined || !b.type) return res.status(400).json({ error: 'type and amountKes are required.' });
+  const db = store.get();
+  const row = {
+    id: newId('pay'), date: b.date || new Date().toISOString(), employer: b.employer || '',
+    type: b.type, jobId: b.jobId || null, seekerId: b.seekerId || null,
+    // The ledger form's Job / Candidate fields are free text; the labels
+    // keep exactly what the admin typed, alongside any record links.
+    jobLabel: b.jobLabel || '', candidateLabel: b.candidateLabel || '',
+    amountKes: Number(b.amountKes) || 0, method: b.method || 'M-Pesa',
+    status: ['Confirmed', 'Pending', 'Refunded'].includes(b.status) ? b.status : 'Pending',
+    reference: b.reference || '', notes: b.notes || '', releaseId: b.releaseId || null
+  };
+  db.payments.push(row);
+  store.save();
+  res.status(201).json({ ok: true, payment: row });
+});
+
+router.patch('/payments/:id', (req, res) => {
+  const db = store.get();
+  const row = db.payments.find(p => p.id === req.params.id);
+  if (!row) return res.status(404).json({ error: 'Payment not found.' });
+  const b = req.body || {};
+  for (const k of ['employer', 'type', 'method', 'status', 'reference', 'notes', 'date', 'jobLabel', 'candidateLabel']) if (b[k] !== undefined) row[k] = b[k];
+  if (b.amountKes !== undefined) row.amountKes = Number(b.amountKes) || 0;
+  store.save();
+  res.json({ ok: true, payment: row });
+});
+
+router.delete('/payments/:id', (req, res) => {
+  const db = store.get();
+  db.payments = db.payments.filter(p => p.id !== req.params.id);
+  store.save();
+  res.json({ ok: true });
+});
+
+/* Redacted copies of blocked chat messages (admin-only by design). */
+router.get('/blocked-log', (req, res) => res.json({ blocked: store.get().blockedLog }));
+
+/* ---------- Sample data (Phase 2) ----------
+ * The same sample world the standalone demo ships, in server records.
+ * Loading is idempotent; removing deletes exactly the sample records. */
+router.get('/seed-status', (req, res) => res.json({ present: seed.samplePresent(store.get()) }));
+
+router.post('/seed', (req, res) => {
+  const db = store.get();
+  const built = seed.buildSampleWorld(db);
+  if (built) store.save();
+  res.json({ ok: true, seeded: built, alreadyPresent: !built });
+});
+
+router.post('/unseed', (req, res) => {
+  const db = store.get();
+  seed.removeSampleWorld(db);
+  store.save();
+  res.json({ ok: true });
+});
+
+module.exports = router;

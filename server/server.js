@@ -1,0 +1,36 @@
+'use strict';
+/**
+ * MatchWork server edition — entry point.
+ * Serves the front-end at / (public/index.html + public/api.js) and the
+ * REST API at /api. Phase 2: the front-end detects this server via
+ * /api/health and runs wired to the API (real server-side accounts and
+ * data); opened without the server it keeps its standalone demo behaviour.
+ */
+const path = require('path');
+const express = require('express');
+const store = require('./src/store');
+
+store.load();
+
+const app = express();
+app.use(express.json({ limit: '2mb' }));
+
+app.get('/api/health', (req, res) => res.json({
+  ok: true, service: 'matchwork-server', phase: 2,
+  // Lets the admin screen choose between "set the admin password" and
+  // "log in" without a session (the demo decided this from a local record).
+  adminConfigured: !!(process.env.ADMIN_PASSWORD || store.get().owner)
+}));
+app.use('/api/seeker', require('./src/routes-seeker'));
+app.use('/api/admin', require('./src/routes-admin'));
+app.use('/api/employer', require('./src/routes-employer'));
+app.use('/api/verify', require('./src/routes-verify'));
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`MatchWork server listening on port ${PORT} (data: ${store.DATA_FILE})`);
+});

@@ -1,0 +1,210 @@
+'use strict';
+/**
+ * Phase 2 UI smoke test.
+ *
+ * Boots a throwaway server, seeds it through the API, then:
+ *  1. proves the served page loads the API wiring (/api.js),
+ *  2. drives a full seeker journey through MWCore — the exact client the
+ *     browser page uses — including the admin stage→approve visibility rule,
+ *  3. drives the employer-link journey through MWCore,
+ *  4. runs a real DOM test in jsdom: the actual page, served by the server,
+ *     logging in as the seeded sample seeker and rendering her matches.
+ *
+ * Run:  node scripts/smoke-ui.js
+ */
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const PORT = 4399;
+const BASE = `http://127.0.0.1:${PORT}`;
+const DATA_FILE = path.join(os.tmpdir(), `mw-smoke-ui-${process.pid}.json`);
+
+let passed = 0, failed = 0;
+function check(name, cond) {
+  if (cond) { passed++; console.log('PASS  ' + name); }
+  else { failed++; console.log('FAIL  ' + name); }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(BASE + '/api/health'); if (r.ok) return; } catch (e) { /* not up yet */ }
+    await sleep(250);
+  }
+  throw new Error('server did not start');
+}
+
+async function main() {
+  const server = spawn(process.execPath, ['server.js'], {
+    cwd: ROOT,
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  server.stderr.on('data', d => process.stderr.write('[server] ' + d));
+  try {
+    await waitForServer();
+
+    /* ---- 1. Served page + wiring ---- */
+    const pageRes = await fetch(BASE + '/');
+    const page = await pageRes.text();
+    check('GET / serves the MatchWork page', pageRes.status === 200 && /MatchWork/.test(page));
+    check('page loads the API wiring (/api.js)', page.includes('<script src="/api.js"></script>'));
+    const apiJs = await (await fetch(BASE + '/api.js')).text();
+    check('/api.js served and exposes MWCore', apiJs.includes('MWCore') && apiJs.includes('window.MWCore'));
+
+    /* ---- MWCore: the same client the browser runs ---- */
+    const MWCore = require(path.join(ROOT, 'public', 'api.js'));
+    MWCore.setBase(BASE);
+    const api = MWCore.api;
+
+    await api.admin.login({ password: 'adminpass123' });
+    check('admin login via MWCore', !!MWCore.getToken('admin'));
+    const seedRes = await api.admin.seed();
+    const seedSeekers = (await api.admin.seekers()).seekers;
+    const seedJobs = (await api.admin.jobs()).jobs;
+    check('seed via API loads the sample world', seedRes.ok && seedRes.seeded === true && seedSeekers.length === 6 && seedJobs.length === 25);
+
+    /* ---- 2. Seeker journey through the UI's endpoints ---- */
+    const email = 'journey.tester@example.com';
+    await api.seeker.register({ name: 'Journey Tester', email, password: 'journey123' });
+    await api.seeker.login({ email, password: 'journey123' });
+    check('seeker register + login via MWCore', !!MWCore.getToken('seeker'));
+    let me = (await api.seeker.me()).seeker;
+    check('new seeker starts unverified (needs_verification)', me.needs_verification === true);
+
+    await api.seeker.profile({
+      location: 'Nairobi, Kenya', field: 'Technology & Software', category: '',
+      skills: ['JavaScript', 'Node.js', 'React'], experience: '4 years building web apps',
+      desiredRoles: ['Backend Developer'], workModes: ['remote'], pathways: [], internPayPref: null, cvText: 'Journey Tester — Node.js developer CV.', cvFileName: 'journey-cv.txt'
+    });
+    await api.seeker.verification({ docType: 'national-id', selfieRef: 'cap_test', idFrontRef: 'cap_test', idBackRef: 'cap_test' });
+    me = (await api.seeker.me()).seeker;
+    check('verification submission marks the seeker verified', me.steps.verified === true);
+
+    await api.seeker.part1({
+      thread: [
+        { question: 'Tell us about your experience', answer: 'Four years of Node.js and React work.' },
+        { question: 'What are your strengths?', answer: 'APIs, testing and mentoring.' }
+      ],
+      keywords: ['JavaScript'], score: 82, summary: 'Solid backend profile.'
+    });
+    await api.seeker.part2({
+      answers: [1, 2, 3, 4, 5].map(i => ({ question: 'Q' + i, mode: 'typed', text: 'Answer ' + i, durationSec: 30 }))
+    });
+    me = (await api.seeker.me()).seeker;
+    check('interview Part 1 + Part 2 recorded (matching-ready)', me.steps.part1Done && me.steps.part2Done);
+
+    const jobRes = await api.admin.jobCreate({
+      title: 'Backend Developer', employer: 'Smoke Test Ltd', location: 'Nairobi, Kenya',
+      field: 'Technology & Software', category: '', skills: ['JavaScript', 'Node.js'], roles: ['Backend Developer'],
+      keywords: ['api'], workMode: 'remote', status: 'open'
+    });
+    const matches = (await api.seeker.matches()).matches;
+    const target = matches.find(m => m.id === jobRes.job.id);
+    check('matching returns the matching backend job (score >= 50)', !!target && target.score >= 50);
+
+    const applied = await api.seeker.apply(jobRes.job.id);
+    await api.seeker.jobInterview(applied.application.id, [
+      { from: 'interviewer', text: 'Why this role?' },
+      { from: 'seeker', text: 'It fits my Node.js experience.' }
+    ]);
+    let apps = (await api.seeker.applications()).applications;
+    const myApp = apps.find(a => a.job.id === jobRes.job.id);
+    check('application created after the job interview', !!myApp && myApp.outcome === 'AI Interview Completed / In Review');
+
+    /* ---- stage → approve visibility rule ---- */
+    const adminApps = (await api.admin.applications()).applications;
+    const adminApp = adminApps.find(a => a.id === myApp.id);
+    await api.admin.stageOutcome(adminApp.id, 'Shortlisted');
+    apps = (await api.seeker.applications()).applications;
+    check('staged outcome is INVISIBLE to the seeker', apps.find(a => a.id === myApp.id).outcome === 'AI Interview Completed / In Review');
+    await api.admin.approveOutcome(adminApp.id);
+    apps = (await api.seeker.applications()).applications;
+    check('approved outcome becomes visible to the seeker', apps.find(a => a.id === myApp.id).outcome === 'Shortlisted');
+
+    /* ---- 3. Employer-link journey ---- */
+    const inv = await api.admin.inviteCreate({ employerName: 'Journey Hotels Ltd', contactEmail: 'hr@journeyhotels.example' });
+    await api.employer.intake(inv.token, {
+      company: 'Journey Hotels Ltd', contactPerson: 'HR Person', contactEmail: 'hr@journeyhotels.example',
+      title: 'Backend Developer', location: 'Nairobi, Kenya', field: 'Technology & Software', category: '',
+      pathway: null, workMode: 'remote', skills: ['JavaScript', 'Node.js'], roles: ['Backend Developer'], keywords: ['api'], pay: null
+    });
+    await api.admin.inviteApprove(inv.invite.id);
+    await api.admin.inviteConfirmFee(inv.invite.id, me.id);
+    await api.admin.inviteRelease(inv.invite.id, me.id);
+    let emp = await api.employer.get(inv.token);
+    const cand = (emp.candidates || []).find(c => c.seekerId === me.id);
+    check('employer link shows the released candidate', !!cand && cand.released === true);
+    check('employer does NOT see contact details before handover', !(cand && cand.contact));
+    await api.employer.chat(inv.token, me.id, 'Hello, we would like to interview you this week.');
+    await api.employer.decision(inv.token, me.id, 'taking');
+    await api.admin.inviteHandover(inv.invite.id, me.id);
+    emp = await api.employer.get(inv.token);
+    const cand2 = (emp.candidates || []).find(c => c.seekerId === me.id);
+    check('contact email revealed only after taking + handover', !!(cand2 && cand2.contact && cand2.contact.email === email));
+
+    /* ---- 4. Real DOM test in jsdom ---- */
+    await domTest();
+  } finally {
+    server.kill('SIGTERM');
+    try { fs.unlinkSync(DATA_FILE); } catch (e) {}
+  }
+  console.log(`\nSMOKE-UI SUMMARY: ${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}
+
+async function domTest() {
+  let JSDOM;
+  try {
+    ({ JSDOM } = require('/home/hatch/workspace/mw-tests/node_modules/jsdom'));
+  } catch (e) {
+    console.log('SKIP  jsdom not available — DOM test not run');
+    return;
+  }
+  const page = await (await fetch(BASE + '/')).text();
+  const dom = new JSDOM(page, {
+    url: BASE + '/',
+    runScripts: 'dangerously',
+    resources: 'usable',
+    pretendToBeVisual: true,
+    beforeParse(window) {
+      /* jsdom lacks fetch/IntersectionObserver — inject equivalents. */
+      window.fetch = (url, opts) => fetch(new URL(url, BASE).href, opts);
+      window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+      if (window.Element && window.Element.prototype) window.Element.prototype.scrollIntoView = function () {};
+      window.scrollTo = function () {};
+    }
+  });
+  const { window } = dom;
+  const ev = expr => window.eval(expr);
+  try {
+    for (let i = 0; i < 80 && !ev('window.__mwServerMode === true'); i++) await sleep(250);
+    check('DOM: page boots in server mode (API wiring active)', ev('window.__mwServerMode === true') === true);
+    ev('document.getElementById("loginEmail").value = "amina.demo@example.com"');
+    ev('document.getElementById("loginPassword").value = "demo1234"');
+    ev('document.getElementById("loginForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))');
+    for (let i = 0; i < 80; i++) {
+      await sleep(250);
+      if (ev('!!(window.MWCore && MWCore.getToken("seeker"))') && ev('state && state.account && state.account.email === "amina.demo@example.com"')) break;
+    }
+    check('DOM: sample seeker logs in through the real form', ev('state && state.account && state.account.email') === 'amina.demo@example.com');
+    for (let i = 0; i < 40; i++) {
+      await sleep(250);
+      const t = ev('document.getElementById("railMatch") ? document.getElementById("railMatch").textContent : ""');
+      if (/Retail Store Manager/.test(t)) break;
+    }
+    const matchedText = ev('document.getElementById("railMatch") ? document.getElementById("railMatch").textContent : ""');
+    check('DOM: seeded matches render on the home dashboard', /Retail Store Manager/.test(matchedText));
+    const appsText = ev('document.getElementById("homeApps") ? document.getElementById("homeApps").textContent : ""');
+    check('DOM: seeded applications render with their outcomes', /Digital Marketing Specialist/.test(appsText) && /Shortlisted/.test(appsText));
+  } catch (e) {
+    check('DOM test completed without errors (' + e.message + ')', false);
+  } finally {
+    window.close();
+  }
+}
+
+main().catch(e => { console.error('SMOKE-UI ERROR', e); process.exit(1); });

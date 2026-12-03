@@ -1,0 +1,192 @@
+'use strict';
+/**
+ * Employer invite-link API. The employer has NO account: the raw token in
+ * the URL is the only credential, and only its hash is stored. Every route
+ * resolves the token to exactly one invite — an employer can never see any
+ * other employer's or seeker's data beyond their own released candidates,
+ * and contact details are revealed only after a "taking" decision AND the
+ * admin's handover confirmation.
+ */
+const express = require('express');
+const store = require('./store');
+const { hashToken, newId } = require('./security');
+const { matchesForSeeker, scoreJob } = require('./matching');
+const { scanMessage } = require('./filter');
+
+const router = express.Router();
+
+function byToken(req, res, next) {
+  const db = store.get();
+  const inv = db.invites.find(i => i.tokenHash === hashToken(req.params.token));
+  if (!inv || inv.status === 'revoked' || inv.status === 'frozen') {
+    return res.status(404).json({ error: 'This link is not active — contact the platform admin.' });
+  }
+  req.invite = inv;
+  next();
+}
+
+function matchedSeekers(db, inv) {
+  const job = db.jobs.find(j => j.id === inv.jobId);
+  if (!job || inv.status !== 'approved') return [];
+  return db.seekers
+    .map(s => ({ seeker: s, ...scoreJob(s, job) }))
+    .filter(m => m.score >= 50 && matchesForSeeker(db, m.seeker).some(x => x.job.id === job.id))
+    .sort((a, b) => b.score - a.score);
+}
+
+function candidateCard(db, inv, m) {
+  const s = m.seeker;
+  const rel = inv.releases.find(r => r.seekerId === s.id);
+  const card = {
+    seekerId: s.id, score: m.score, matchedSkills: m.matchedSkills,
+    released: !!(rel && rel.released),
+    feeRequired: true
+  };
+  if (!rel || !rel.released) return card; // counts only before release
+  // Released: profile summary — NEVER contact email/phone.
+  card.profile = {
+    name: s.name, location: s.profile.location, field: s.profile.field,
+    category: s.profile.category, pathways: s.profile.pathways, skills: s.profile.skills,
+    experience: s.profile.experience, desiredRoles: s.profile.desiredRoles,
+    verified: s.verification.status === 'verified', cvPresent: !!s.profile.cvFileName
+  };
+  card.introduction = { part1Summary: s.interview.part1.summary, part1Score: s.interview.part1.score };
+  card.videoAnswers = s.interview.part2.answers.map(a => ({ question: a.question, mode: a.mode, durationSec: a.durationSec, text: a.mode === 'typed' ? a.text : undefined, mediaRef: a.mediaRef }));
+  card.decision = inv.decision[s.id] || null;
+  if (inv.decision[s.id] === 'taking' && inv.handover[s.id]) {
+    card.contact = { email: s.email }; // the ONLY moment contact details are exchanged
+  }
+  return card;
+}
+
+router.get('/:token', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const out = {
+    employerName: inv.employerName, status: inv.status,
+    message: inv.status === 'created' ? 'Please submit your company and job details.'
+      : inv.status === 'submitted' ? 'Details received — awaiting admin confirmation.'
+      : 'Your matches appear here as matching runs. Bookmark this link — there is no separate matches page and no login.'
+  };
+  if (inv.jobId) {
+    const job = db.jobs.find(j => j.id === inv.jobId);
+    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay };
+  }
+  if (inv.status === 'approved') {
+    const matches = matchedSeekers(db, inv);
+    out.matchCount = matches.length;
+    out.candidates = matches.map(m => candidateCard(db, inv, m));
+  }
+  if (inv.pendingRevision) out.note = 'Your edited details are with the admin for approval — your current approved details stay in use until the edit is approved.';
+  else if (inv.lastEditRejected) out.note = 'Your last edit was not approved — your previous details remain in use.';
+  /* Raw pending revision so the employer's page can render its
+     "edit waiting for approval" panel with the edited values. */
+  out.pendingRevision = inv.pendingRevision || null;
+  res.json(out);
+});
+
+/** Intake: the employer's one job submission through the link. */
+router.post('/:token/intake', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  if (inv.status !== 'created') return res.status(409).json({ error: 'Details have already been submitted for this link.' });
+  const b = req.body || {};
+  if (!b.title) return res.status(400).json({ error: 'Job title is required.' });
+  const job = {
+    id: newId('job'), title: String(b.title), employer: String(b.company || inv.employerName),
+    location: b.location || '', field: b.field || '', category: b.category || '', pathway: b.pathway || null,
+    skills: Array.isArray(b.skills) ? b.skills.map(String) : [], roles: Array.isArray(b.roles) ? b.roles.map(String) : [],
+    keywords: Array.isArray(b.keywords) ? b.keywords.map(String) : [], workMode: b.workMode || 'onsite',
+    pay: b.pay || null, status: 'open', source: 'invite', inviteId: inv.id,
+    enteredBy: `Employer invite (${inv.employerName})`, createdAt: new Date().toISOString()
+  };
+  db.jobs.push(job);
+  inv.jobId = job.id;
+  inv.status = 'submitted';
+  if (b.contactPerson) inv.contactPerson = String(b.contactPerson);
+  if (b.contactEmail) inv.contactEmail = String(b.contactEmail);
+  store.save();
+  res.status(201).json({ ok: true, message: 'Details received — awaiting admin confirmation.' });
+});
+
+/** Edit job details: pre-approval edits update the pending submission;
+ *  post-approval edits become a pending revision (approved details stay live). */
+router.post('/:token/edit', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const job = db.jobs.find(j => j.id === inv.jobId);
+  if (!job) return res.status(409).json({ error: 'Submit your details before editing them.' });
+  const b = req.body || {};
+  const fields = {};
+  for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (b[k] !== undefined) fields[k] = b[k];
+  for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(b[k])) fields[k] = b[k].map(String);
+  if (b.pay !== undefined) fields.pay = b.pay;
+  if (inv.status === 'submitted') {
+    Object.assign(job, fields);
+    store.save();
+    return res.json({ ok: true, message: 'Details updated — still awaiting admin confirmation.' });
+  }
+  if (inv.status === 'approved') {
+    inv.pendingRevision = fields; // a new edit replaces any pending revision; revisions never stack
+    inv.lastEditRejected = false;
+    store.save();
+    return res.json({ ok: true, message: 'Your edited details are with the admin for approval — your current approved details stay in use until the edit is approved.' });
+  }
+  res.status(409).json({ error: 'This link is not active for editing.' });
+});
+
+/** Interview chat (employer side). Filtered by the anti-bypass rules. */
+router.post('/:token/chat', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const { seekerId, text } = req.body || {};
+  const rel = inv.releases.find(r => r.seekerId === seekerId && r.released);
+  if (!rel) return res.status(403).json({ error: 'You can only message candidates released to you.' });
+  if (inv.chat.paused) return res.status(423).json({ error: 'This chat is paused. The platform team has been notified.' });
+  const body = String(text || '').trim();
+  if (!body) return res.status(400).json({ error: 'Message text is required.' });
+  const { blocked, redacted } = scanMessage(body);
+  if (blocked) {
+    inv.chat.strikesEmployer += 1;
+    db.blockedLog.push({ id: newId('blk'), inviteId: inv.id, seekerId, side: 'employer', redacted, at: new Date().toISOString() });
+    if (inv.chat.strikesEmployer >= 3) inv.chat.paused = true;
+    store.save();
+    return res.status(422).json({ error: 'Contact details can\u2019t be shared here — all communication stays on the platform.', strikes: inv.chat.strikesEmployer, paused: inv.chat.paused });
+  }
+  const msg = { id: newId('msg'), seekerId, side: 'employer', text: body, at: new Date().toISOString() };
+  inv.chat.messages.push(msg);
+  store.save();
+  res.status(201).json({ ok: true, message: msg });
+});
+
+router.get('/:token/chat/:seekerId', byToken, (req, res) => {
+  const inv = req.invite;
+  const rel = inv.releases.find(r => r.seekerId === req.params.seekerId && r.released);
+  if (!rel) return res.status(403).json({ error: 'Candidate not released to you.' });
+  res.json({ paused: inv.chat.paused, messages: inv.chat.messages.filter(m => m.seekerId === req.params.seekerId) });
+});
+
+/** Decision: drives the seeker's outcome (Selected / Passed or Not Selected)
+ *  by updating the application outcome directly? NO — employer decisions set
+ *  the outcome on the seeker's application record as an approved outcome,
+ *  because the decision itself is the employer's confirmed act (per spec,
+ *  the outcome the seeker sees follows the employer's decision; the admin's
+ *  two-step approval applies to admin-set outcomes). */
+router.post('/:token/decision', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const { seekerId, decision } = req.body || {};
+  if (!['taking', 'not-taking'].includes(decision)) return res.status(400).json({ error: 'decision must be "taking" or "not-taking".' });
+  const rel = inv.releases.find(r => r.seekerId === seekerId && r.released);
+  if (!rel) return res.status(403).json({ error: 'Candidate not released to you.' });
+  inv.decision[seekerId] = decision;
+  const app = db.applications.find(a => a.seekerId === seekerId && a.jobId === inv.jobId);
+  if (app) {
+    app.outcome = decision === 'taking' ? 'Selected / Passed' : 'Not Selected';
+    app.stagedOutcome = null;
+  }
+  store.save();
+  res.json({ ok: true, decision, note: 'Contact details are released only after the admin confirms the handover.' });
+});
+
+module.exports = router;

@@ -1,0 +1,295 @@
+'use strict';
+/** Seeker-facing API: auth, profile, verification, interview, matches, applications, chat replies. */
+const express = require('express');
+const store = require('./store');
+const { hashPassword, verifyPassword, newId, newToken, hashToken } = require('./security');
+const auth = require('./auth');
+const { seekerComplete, matchesForSeeker } = require('./matching');
+const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
+const { scanMessage } = require('./filter');
+
+const router = express.Router();
+
+function publicSeeker(s) {
+  const steps = seekerComplete(s);
+  return {
+    id: s.id, name: s.name, email: s.email, createdAt: s.createdAt,
+    needs_verification: steps.verified ? false : true,
+    verification: { status: s.verification.status, docType: s.verification.docType || null },
+    profile: s.profile,
+    steps,
+    interview: {
+      part1: { done: s.interview.part1.done, score: s.interview.part1.score, summary: s.interview.part1.summary },
+      // Part 2 answer METADATA (question, mode, duration, typed text /
+      // transcript) — the seeker's own record, shown on their video
+      // summary screen after a fresh login. No media is stored server-side.
+      part2: { done: s.interview.part2.done, answers: s.interview.part2.answers }
+    }
+  };
+}
+
+function emptySeeker(name, email, passwordHash) {
+  return {
+    id: newId('seeker'), name, email, passwordHash, createdAt: new Date().toISOString(),
+    verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
+    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '' },
+    interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
+  };
+}
+
+/* ---------- Auth ---------- */
+
+// Register saves the account but does NOT log the seeker in.
+router.post('/register', (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and password are required.' });
+  if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const db = store.get();
+  const normEmail = String(email).trim().toLowerCase();
+  if (db.seekers.some(s => s.email === normEmail)) return res.status(409).json({ error: 'An account with this email already exists.' });
+  const seeker = emptySeeker(String(name).trim(), normEmail, hashPassword(password));
+  db.seekers.push(seeker);
+  store.save();
+  res.status(201).json({ ok: true, message: 'Account saved — now log in.', seeker: publicSeeker(seeker) });
+});
+
+// Login is allowed before verification; the account is flagged needs_verification.
+router.post('/login', (req, res) => {
+  const { email, password } = req.body || {};
+  const db = store.get();
+  const seeker = db.seekers.find(s => s.email === String(email || '').trim().toLowerCase());
+  if (!seeker || !verifyPassword(password || '', seeker.passwordHash)) {
+    return res.status(401).json({ error: 'Email or password is incorrect.' });
+  }
+  const token = auth.createSession('seeker', seeker.id);
+  auth.setSessionCookie(res, token);
+  res.json({ ok: true, token, seeker: publicSeeker(seeker) });
+});
+
+router.post('/logout', auth.requireSeeker, (req, res) => {
+  auth.destroySession(auth.tokenFromReq(req));
+  auth.clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+router.get('/me', auth.requireSeeker, (req, res) => res.json({ seeker: publicSeeker(req.seeker) }));
+
+/* Rename the account (the Settings screen offers it). */
+router.patch('/me', auth.requireSeeker, (req, res) => {
+  const { name } = req.body || {};
+  if (name && String(name).trim()) req.seeker.name = String(name).trim();
+  store.save();
+  res.json({ ok: true, seeker: publicSeeker(req.seeker) });
+});
+
+/* ---------- Profile ---------- */
+
+router.put('/profile', auth.requireSeeker, (req, res) => {
+  const b = req.body || {};
+  const p = req.seeker.profile;
+  for (const k of ['location', 'field', 'category', 'experience', 'internPayPref', 'cvFileName', 'cvText']) {
+    if (b[k] !== undefined) p[k] = String(b[k]);
+  }
+  for (const k of ['pathways', 'skills', 'desiredRoles', 'workModes']) {
+    if (Array.isArray(b[k])) p[k] = b[k].map(x => String(x));
+  }
+  store.save();
+  res.json({ ok: true, seeker: publicSeeker(req.seeker) });
+});
+
+/* ---------- Verification ---------- */
+
+/**
+ * Verification submission. The client sends capture REFERENCES/metadata
+ * (e.g. storage keys or capture ids for the selfie and ID images) — the
+ * image bytes themselves are handled by the capture flow, not this API.
+ *
+ * Rules: docType must be National ID, Driver's Licence or Passport; the ID
+ * back capture is required for National ID and Driver's Licence, optional
+ * for Passport.
+ *
+ * DEMO PARITY — READ BEFORE "FIXING": on this server edition a complete
+ * submission marks the seeker verified immediately, matching the GitHub
+ * demo's behaviour. This is NOT a face match. The live face-comparison step
+ * (selfie vs ID photo, with clear-mismatch → retry and unclear → admin
+ * Pending Review) hooks in exactly here in a later phase; until then no
+ * claim of biometric verification is made anywhere in this codebase.
+ */
+router.post('/verification', auth.requireSeeker, (req, res) => {
+  const { docType, selfieRef, idFrontRef, idBackRef } = req.body || {};
+  if (!DOC_TYPES.includes(docType)) {
+    return res.status(400).json({ error: `Document type must be one of: ${DOC_TYPES.join(', ')}.` });
+  }
+  if (!selfieRef || !idFrontRef) return res.status(400).json({ error: 'A live selfie and the ID front capture are required.' });
+  if (DOC_BACK_REQUIRED.includes(docType) && !idBackRef) {
+    return res.status(400).json({ error: 'The back of this document is required for National ID and Driver\u2019s Licence.' });
+  }
+  req.seeker.verification = {
+    status: 'verified', // see DEMO PARITY note above — no face comparison is performed in Phase 1
+    docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef),
+    idBackRef: idBackRef ? String(idBackRef) : null, submittedAt: new Date().toISOString()
+  };
+  store.save();
+  res.json({ ok: true, verification: req.seeker.verification });
+});
+
+/* ---------- Phone verification link (Phase 2) ----------
+ * Creates a single-use, ~30-minute link the seeker opens on their phone
+ * (the desktop screen shows it as a QR code). Only the token hash is
+ * stored; creating a new link replaces the seeker's unused ones. The
+ * public half lives in routes-verify.js. */
+router.post('/verification-link', auth.requireSeeker, (req, res) => {
+  const db = store.get();
+  db.verifyLinks = (db.verifyLinks || []).filter(l => l.seekerId !== req.seeker.id || l.used);
+  const token = newToken();
+  const expiresAt = Date.now() + 30 * 60 * 1000;
+  db.verifyLinks.push({ tokenHash: hashToken(token), seekerId: req.seeker.id, email: req.seeker.email, expiresAt, used: false, createdAt: new Date().toISOString() });
+  store.save();
+  res.status(201).json({ ok: true, token, expiresAt: new Date(expiresAt).toISOString() });
+});
+
+/* ---------- Change password (Phase 2; the Settings screen offers it) ---------- */
+
+router.post('/change-password', auth.requireSeeker, (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!verifyPassword(currentPassword || '', req.seeker.passwordHash)) {
+    return res.status(401).json({ error: 'Your current password isn\'t right.' });
+  }
+  if (!newPassword || String(newPassword).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
+  req.seeker.passwordHash = hashPassword(newPassword);
+  store.save();
+  res.json({ ok: true });
+});
+
+/* ---------- Introduction interview ---------- */
+
+// Part 1 (chat thread). A Part 1 retake re-locks Part 2, as on the platform.
+router.post('/interview/part1', auth.requireSeeker, (req, res) => {
+  const { thread, score, summary, keywords } = req.body || {};
+  if (!Array.isArray(thread)) return res.status(400).json({ error: 'thread (array) is required.' });
+  req.seeker.interview.part1 = { done: true, thread, score: score ?? null, summary: summary || '', completedAt: new Date().toISOString() };
+  if (Array.isArray(keywords)) req.seeker.interview.keywords = keywords.map(String);
+  req.seeker.interview.part2 = { done: false, answers: [], completedAt: null };
+  store.save();
+  res.json({ ok: true, seeker: publicSeeker(req.seeker) });
+});
+
+// Part 2 (video answers metadata: question, mode, duration, text/transcript).
+router.post('/interview/part2', auth.requireSeeker, (req, res) => {
+  const { answers } = req.body || {};
+  if (!Array.isArray(answers) || !answers.length) return res.status(400).json({ error: 'answers (non-empty array) is required.' });
+  for (const a of answers) {
+    if (!a || !a.question || !['video', 'audio', 'typed'].includes(a.mode)) {
+      return res.status(400).json({ error: 'Each answer needs a question and a mode of video, audio or typed.' });
+    }
+  }
+  req.seeker.interview.part2 = {
+    done: true,
+    answers: answers.map(a => ({ question: String(a.question), mode: a.mode, durationSec: Number(a.durationSec) || 0, text: a.text || '', transcript: a.transcript || '', mediaRef: a.mediaRef || null })),
+    completedAt: new Date().toISOString()
+  };
+  store.save();
+  res.json({ ok: true, seeker: publicSeeker(req.seeker) });
+});
+
+/* ---------- Matching ---------- */
+
+function publicJob(job, extra) {
+  return {
+    id: job.id, title: job.title, employer: job.employer, location: job.location,
+    field: job.field, category: job.category || '', pathway: job.pathway || null,
+    workMode: job.workMode, pay: job.pay || null, skills: job.skills || [],
+    ...(extra || {})
+  };
+}
+
+// A seeker only ever sees their OWN matches (score >= 50). There is no
+// endpoint anywhere that lists all jobs to a seeker.
+router.get('/matches', auth.requireSeeker, (req, res) => {
+  const steps = seekerComplete(req.seeker);
+  const matches = matchesForSeeker(store.get(), req.seeker)
+    .map(m => ({ ...publicJob(m.job), score: m.score, matchedSkills: m.matchedSkills, missingSkills: m.missingSkills, reasons: m.reasons }));
+  res.json({ steps, complete: steps.complete, matches, notMatchedYet: steps.complete && matches.length === 0 });
+});
+
+/* ---------- Applications ---------- */
+
+router.post('/applications', auth.requireSeeker, (req, res) => {
+  const { jobId } = req.body || {};
+  const db = store.get();
+  const match = matchesForSeeker(db, req.seeker).find(m => m.job.id === jobId);
+  if (!match) return res.status(403).json({ error: 'You can only apply to a job you are matched with (score 50 or above).' });
+  if (db.applications.some(a => a.seekerId === req.seeker.id && a.jobId === jobId)) {
+    return res.status(409).json({ error: 'You have already applied to this job.' });
+  }
+  const app = {
+    id: newId('app'), seekerId: req.seeker.id, jobId, appliedAt: new Date().toISOString(),
+    matchScore: match.score, jobInterview: { done: false, thread: [], completedAt: null },
+    outcome: 'In Review', stagedOutcome: null
+  };
+  db.applications.push(app);
+  store.save();
+  res.status(201).json({ ok: true, application: publicApplication(db, app) });
+});
+
+router.post('/applications/:id/job-interview', auth.requireSeeker, (req, res) => {
+  const db = store.get();
+  const app = db.applications.find(a => a.id === req.params.id && a.seekerId === req.seeker.id);
+  if (!app) return res.status(404).json({ error: 'Application not found.' });
+  const { thread } = req.body || {};
+  if (!Array.isArray(thread)) return res.status(400).json({ error: 'thread (array) is required.' });
+  app.jobInterview = { done: true, thread, completedAt: new Date().toISOString() };
+  if (app.outcome === 'In Review') app.outcome = 'AI Interview Completed / In Review';
+  store.save();
+  res.json({ ok: true, application: publicApplication(db, app) });
+});
+
+function publicApplication(db, app) {
+  const job = db.jobs.find(j => j.id === app.jobId);
+  // The seeker reads ONLY the approved outcome. A staged outcome is an
+  // admin-side value and is never exposed here.
+  return {
+    id: app.id, jobId: app.jobId, appliedAt: app.appliedAt, matchScore: app.matchScore,
+    job: job ? publicJob(job) : null, jobInterviewDone: app.jobInterview.done, outcome: app.outcome
+  };
+}
+
+router.get('/applications', auth.requireSeeker, (req, res) => {
+  const db = store.get();
+  res.json({ applications: db.applications.filter(a => a.seekerId === req.seeker.id).map(a => publicApplication(db, a)) });
+});
+
+/* ---------- Employer interview chat (candidate side) ---------- */
+
+router.get('/chats', auth.requireSeeker, (req, res) => {
+  const db = store.get();
+  const chats = db.invites
+    .filter(inv => inv.releases.some(r => r.seekerId === req.seeker.id && r.released))
+    .map(inv => ({ inviteId: inv.id, employer: inv.employerName, jobId: inv.jobId, paused: inv.chat.paused, strikes: inv.chat.strikesSeeker, messages: inv.chat.messages.filter(m => m.seekerId === req.seeker.id) }));
+  res.json({ chats });
+});
+
+router.post('/chats/:inviteId/messages', auth.requireSeeker, (req, res) => {
+  const db = store.get();
+  const inv = db.invites.find(i => i.id === req.params.inviteId);
+  if (!inv || !inv.releases.some(r => r.seekerId === req.seeker.id && r.released)) {
+    return res.status(404).json({ error: 'Chat not found.' });
+  }
+  if (inv.chat.paused) return res.status(423).json({ error: 'This chat is paused. The platform team has been notified.' });
+  const text = String((req.body || {}).text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Message text is required.' });
+  const { blocked, redacted } = scanMessage(text);
+  if (blocked) {
+    inv.chat.strikesSeeker += 1;
+    db.blockedLog.push({ id: newId('blk'), inviteId: inv.id, seekerId: req.seeker.id, side: 'seeker', redacted, at: new Date().toISOString() });
+    if (inv.chat.strikesSeeker >= 3) inv.chat.paused = true;
+    store.save();
+    return res.status(422).json({ error: 'Contact details can\u2019t be shared here — all communication stays on the platform.', strikes: inv.chat.strikesSeeker, paused: inv.chat.paused });
+  }
+  const msg = { id: newId('msg'), seekerId: req.seeker.id, side: 'seeker', text, at: new Date().toISOString() };
+  inv.chat.messages.push(msg);
+  store.save();
+  res.status(201).json({ ok: true, message: msg });
+});
+
+module.exports = router;

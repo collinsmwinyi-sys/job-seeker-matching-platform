@@ -1,0 +1,85 @@
+'use strict';
+/**
+ * Session handling. A login creates one session row keyed by the SHA-256
+ * hash of a random token. One active session per account: a new login
+ * deletes that account's earlier sessions. Clients may send the token as an
+ * httpOnly cookie (`mw_session`) or as an `Authorization: Bearer` header.
+ */
+const store = require('./store');
+const { newToken, hashToken } = require('./security');
+
+function createSession(kind, userId) {
+  const db = store.get();
+  db.sessions = db.sessions.filter(s => !(s.kind === kind && s.userId === userId));
+  const token = newToken();
+  db.sessions.push({ tokenHash: hashToken(token), kind, userId, createdAt: new Date().toISOString() });
+  store.save();
+  return token;
+}
+
+function destroySession(token) {
+  if (!token) return;
+  const db = store.get();
+  db.sessions = db.sessions.filter(s => s.tokenHash !== hashToken(token));
+  store.save();
+}
+
+function tokenFromReq(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7);
+  if (req.headers.cookie) {
+    const m = req.headers.cookie.match(/(?:^|;\s*)mw_session=([^;]+)/);
+    if (m) return decodeURIComponent(m[1]);
+  }
+  return null;
+}
+
+function sessionFor(req) {
+  const token = tokenFromReq(req);
+  if (!token) return null;
+  return store.get().sessions.find(s => s.tokenHash === hashToken(token)) || null;
+}
+
+function setSessionCookie(res, token) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `mw_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000${secure}`);
+}
+
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', 'mw_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
+}
+
+/** Middleware: requires a seeker session. Attaches req.seeker. */
+function requireSeeker(req, res, next) {
+  const s = sessionFor(req);
+  if (!s || s.kind !== 'seeker') return res.status(401).json({ error: 'Seeker login required.' });
+  const seeker = store.get().seekers.find(x => x.id === s.userId);
+  if (!seeker) return res.status(401).json({ error: 'Account not found.' });
+  req.seeker = seeker;
+  next();
+}
+
+/**
+ * Middleware: requires an admin session. Attaches req.admin as
+ * { role: 'owner' } or { role: 'staff', staff }. Owner-only routes add
+ * requireOwner after this.
+ */
+function requireAdmin(req, res, next) {
+  const s = sessionFor(req);
+  if (!s || s.kind !== 'admin') return res.status(401).json({ error: 'Admin login required.' });
+  const db = store.get();
+  if (s.userId === 'owner') { req.admin = { role: 'owner' }; return next(); }
+  const staff = db.staff.find(x => x.id === s.userId);
+  if (!staff || !staff.active) return res.status(401).json({ error: 'Staff account is not active.' });
+  req.admin = { role: 'staff', staff };
+  next();
+}
+
+function requireOwner(req, res, next) {
+  if (!req.admin || req.admin.role !== 'owner') {
+    return res.status(403).json({ error: 'Overall Admin only.' });
+  }
+  next();
+}
+
+module.exports = { createSession, destroySession, tokenFromReq, sessionFor, setSessionCookie, clearSessionCookie, requireSeeker, requireAdmin, requireOwner };
