@@ -12,6 +12,8 @@ const store = require('./store');
 const { hashToken, newId } = require('./security');
 const { matchesForSeeker, scoreJob } = require('./matching');
 const { scanMessage } = require('./filter');
+const { interviewFeeFor } = require('./money');
+const integrations = require('./integrations');
 
 const router = express.Router();
 const DOC_KEYS = ['education', 'licence', 'certificate'];
@@ -39,10 +41,13 @@ function matchedSeekers(db, inv) {
 function candidateCard(db, inv, m) {
   const s = m.seeker;
   const rel = inv.releases.find(r => r.seekerId === s.id);
+  const job = db.jobs.find(j => j.id === inv.jobId);
   const card = {
     seekerId: s.id, score: m.score, matchedSkills: m.matchedSkills,
     released: !!(rel && rel.released),
-    feeRequired: true
+    feeRequired: true,
+    feePaid: !!(rel && rel.feeStatus === 'paid'),
+    feeAmount: interviewFeeFor(job)
   };
   if (!rel || !rel.released) return card; // counts only before release
   // Released: profile summary — NEVER contact email/phone.
@@ -50,7 +55,8 @@ function candidateCard(db, inv, m) {
     name: s.name, location: s.profile.location, field: s.profile.field,
     category: s.profile.category, pathways: s.profile.pathways, skills: s.profile.skills,
     experience: s.profile.experience, desiredRoles: s.profile.desiredRoles,
-    verified: s.verification.status === 'verified', cvPresent: !!s.profile.cvFileName
+    verified: s.verification.status === 'verified', cvPresent: !!s.profile.cvFileName,
+    cvStorageId: s.profile.cvStorageId || null
   };
   card.introduction = { part1Summary: s.interview.part1.summary, part1Score: s.interview.part1.score };
   const app = db.applications.find(a => a.seekerId === s.id && a.jobId === inv.jobId);
@@ -68,6 +74,9 @@ router.get('/:token', byToken, (req, res) => {
   const inv = req.invite;
   const out = {
     employerName: inv.employerName, status: inv.status,
+    // Lets the employer's page offer "Pay with M-Pesa" only when Daraja
+    // is actually configured server-side (see integrations.js).
+    mpesaEnabled: integrations.mpesaConfigured(),
     message: inv.status === 'created' ? 'Please submit your company and job details.'
       : inv.status === 'submitted' ? 'Details received — awaiting admin confirmation.'
       : 'Your matches appear here as matching runs. Bookmark this link — there is no separate matches page and no login.'
@@ -142,6 +151,55 @@ router.post('/:token/edit', byToken, (req, res) => {
     return res.json({ ok: true, message: 'Your edited details are with the admin for approval — your current approved details stay in use until the edit is approved.' });
   }
   res.status(409).json({ error: 'This link is not active for editing.' });
+});
+
+/** Pay the interview fee for one matched candidate via M-Pesa STK push.
+ *  Only starts a payment — the fee is marked paid exclusively by the
+ *  Daraja callback (routes-payments.js) running the shared confirmation
+ *  path in fees.js. When Daraja is not configured the employer gets a
+ *  501 and the manual admin-confirmation flow remains in charge. */
+router.post('/:token/pay-fee', byToken, async (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const { seekerId, phone } = req.body || {};
+  if (inv.status !== 'approved') return res.status(409).json({ error: 'This link is not approved yet — matching has not started.' });
+  const match = matchedSeekers(db, inv).find(m => m.seeker.id === seekerId);
+  if (!match) return res.status(404).json({ error: 'That candidate is not matched to your role.' });
+  const job = db.jobs.find(j => j.id === inv.jobId);
+  const amount = interviewFeeFor(job);
+  if (!amount) return res.status(400).json({ error: 'No interview fee is due for this role.' });
+  let rel = inv.releases.find(r => r.seekerId === seekerId);
+  if (rel && rel.feeStatus === 'paid') return res.status(409).json({ error: 'The interview fee for this candidate is already paid.' });
+  if (!phone || !String(phone).trim()) return res.status(400).json({ error: 'Enter the M-Pesa phone number to receive the payment prompt.' });
+  if (!integrations.mpesaConfigured()) {
+    return res.status(501).json({ error: 'M-Pesa is not set up yet — the admin will confirm your payment manually.' });
+  }
+  const releaseId = `${inv.id}:${seekerId}`;
+  const existing = db.payments.find(p => p.releaseId === releaseId && p.status === 'Pending' && p.checkoutRequestId);
+  if (existing) {
+    return res.json({ ok: true, alreadyPending: true, checkoutRequestId: existing.checkoutRequestId, message: 'A payment prompt is already on its way — check your phone and enter your M-Pesa PIN.' });
+  }
+  const stk = await integrations.stkPush({
+    phone, amount,
+    accountRef: inv.employerName,
+    desc: `Interview fee — ${job ? job.title : 'MatchWork role'}`
+  });
+  if (!stk.ok) return res.status(502).json({ error: stk.error || 'The M-Pesa payment prompt could not be sent. Please try again.' });
+  if (!rel) {
+    rel = { seekerId, feeStatus: 'unpaid', feeAmount: null, feeConfirmedAt: null, paymentId: null, released: false, releasedAt: null };
+    inv.releases.push(rel);
+  }
+  const payment = {
+    id: newId('pay'), date: new Date().toISOString(), employer: inv.employerName,
+    type: 'Interview fee', jobId: inv.jobId, seekerId, inviteId: inv.id, amountKes: amount,
+    method: 'M-Pesa STK', status: 'Pending', reference: '',
+    notes: 'M-Pesa STK push sent — fee is confirmed only by the Daraja callback.',
+    releaseId, checkoutRequestId: stk.checkoutRequestId, merchantRequestId: stk.merchantRequestId || null
+  };
+  db.payments.push(payment);
+  rel.paymentId = payment.id;
+  store.save();
+  res.status(201).json({ ok: true, checkoutRequestId: stk.checkoutRequestId, message: 'Check your phone and enter your M-Pesa PIN to complete the payment.' });
 });
 
 /** Interview chat (employer side). Filtered by the anti-bypass rules. */
