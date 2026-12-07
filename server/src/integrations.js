@@ -1,6 +1,7 @@
 'use strict';
 /**
- * External integrations: M-Pesa Daraja payments and face verification.
+ * External integrations: M-Pesa Daraja payments, face verification, and
+ * email sending (password-reset mail).
  *
  * Everything here is env-gated and FAILS SAFE:
  *  - M-Pesa: unless MPESA_CONSUMER_KEY / MPESA_CONSUMER_SECRET /
@@ -19,6 +20,8 @@
  * go-live checklists.
  */
 const crypto = require('crypto');
+const fs = require('fs');
+const tls = require('tls');
 
 /* ============================ M-Pesa Daraja ============================ */
 
@@ -193,19 +196,149 @@ async function verifyIdentity(captures) {
   return { outcome: 'pass', provider: 'none' };
 }
 
+/* ============================ Email (SMTP) ============================
+ * sendMail({ to, subject, text }) — used today for password-reset email
+ * (routes-auth.js). Three modes, in order:
+ *   1. MAIL_CAPTURE_FILE set → append a JSON line {to, subject, text, at}
+ *      to that file (TEST MODE — used by the smoke tests; never set it in
+ *      production). Returns { sent: true, mode: 'capture' }.
+ *   2. SMTP configured (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS,
+ *      MAIL_FROM) → send over implicit TLS (port 465 style) with the
+ *      minimal hand-rolled SMTP client below — no dependencies.
+ *      Returns { sent: true, mode: 'smtp' } or { sent: false, error }.
+ *   3. Otherwise { sent: false, mode: 'none' }.
+ * sendMail NEVER throws: a mail problem must not break the request path.
+ * Go-live (Zoho) checklist: FOLLOW_UP.md item 4. */
+
+const mailFrom = () => String(process.env.MAIL_FROM || 'no-reply@matchwork.co.ke');
+
+function smtpConfigured() {
+  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+function mailerConfigured() {
+  return !!process.env.MAIL_CAPTURE_FILE || smtpConfigured();
+}
+
+/** Minimal SMTP client over implicit TLS (EHLO → AUTH LOGIN → MAIL/RCPT → DATA → QUIT). */
+function smtpSend({ to, subject, text }) {
+  return new Promise((resolve) => {
+    const host = String(process.env.SMTP_HOST);
+    const port = Number(process.env.SMTP_PORT) || 465;
+    const user = String(process.env.SMTP_USER);
+    const pass = String(process.env.SMTP_PASS);
+    const from = mailFrom();
+    let socket;
+    try {
+      socket = tls.connect({ host, port, servername: host });
+    } catch (e) {
+      return resolve({ sent: false, mode: 'smtp', error: `SMTP connect failed: ${e.message}` });
+    }
+    let done = false;
+    const finish = (result) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { socket.end(); } catch (e) { /* already closed */ }
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish({ sent: false, mode: 'smtp', error: 'SMTP timed out.' }), 20000);
+    /* Reply pump: SMTP replies may be multi-line ("250-…" lines until a
+     * final "250 …" line); each completed reply wakes the oldest waiter. */
+    let buf = '';
+    let current = '';
+    const waiters = [];
+    socket.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      let idx;
+      while ((idx = buf.indexOf('\r\n')) >= 0) {
+        const line = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        current += (current ? '\n' : '') + line;
+        if (/^\d{3} /.test(line)) {
+          const reply = current;
+          current = '';
+          const w = waiters.shift();
+          if (w) w(reply);
+        }
+      }
+    });
+    socket.on('error', (e) => finish({ sent: false, mode: 'smtp', error: `SMTP error: ${e.message}` }));
+    const nextReply = () => new Promise(r => waiters.push(r));
+    async function cmd(line, okCodes) {
+      if (line !== null) socket.write(line + '\r\n');
+      const reply = await nextReply();
+      const code = reply.slice(0, 3);
+      if (!okCodes.includes(code)) {
+        throw new Error(`SMTP expected ${okCodes.join('/')} but got "${reply.split('\n').pop()}"`);
+      }
+      return reply;
+    }
+    (async () => {
+      try {
+        await cmd(null, ['220']); // server greeting
+        await cmd(`EHLO ${host}`, ['250']);
+        await cmd('AUTH LOGIN', ['334']);
+        await cmd(Buffer.from(user, 'utf8').toString('base64'), ['334']);
+        await cmd(Buffer.from(pass, 'utf8').toString('base64'), ['235']);
+        await cmd(`MAIL FROM:<${from}>`, ['250']);
+        await cmd(`RCPT TO:<${to}>`, ['250', '251']);
+        await cmd('DATA', ['354']);
+        const body = String(text || '').replace(/\r\n/g, '\n').split('\n')
+          .map(l => (l.startsWith('.') ? '.' + l : l)).join('\r\n'); // dot-stuffing
+        const message = [
+          `From: MatchWork <${from}>`,
+          `To: ${to}`,
+          `Subject: ${String(subject).replace(/[\r\n]+/g, ' ')}`,
+          `Date: ${new Date().toUTCString()}`,
+          'MIME-Version: 1.0',
+          'Content-Type: text/plain; charset=utf-8',
+          '',
+          body
+        ].join('\r\n');
+        await cmd(message + '\r\n.', ['250']);
+        try { await cmd('QUIT', ['221', '250']); } catch (e) { /* mail already accepted */ }
+        finish({ sent: true, mode: 'smtp' });
+      } catch (e) {
+        finish({ sent: false, mode: 'smtp', error: e.message });
+      }
+    })();
+  });
+}
+
+async function sendMail({ to, subject, text } = {}) {
+  try {
+    if (!to || !subject) return { sent: false, mode: 'none', error: 'sendMail needs a recipient and a subject.' };
+    if (process.env.MAIL_CAPTURE_FILE) {
+      try {
+        fs.appendFileSync(process.env.MAIL_CAPTURE_FILE,
+          JSON.stringify({ to: String(to), subject: String(subject), text: String(text || ''), at: new Date().toISOString() }) + '\n');
+        return { sent: true, mode: 'capture' };
+      } catch (e) {
+        return { sent: false, mode: 'capture', error: `Mail capture failed: ${e.message}` };
+      }
+    }
+    if (smtpConfigured()) return await smtpSend({ to: String(to), subject: String(subject), text: String(text || '') });
+    return { sent: false, mode: 'none' };
+  } catch (e) {
+    return { sent: false, mode: 'none', error: e.message };
+  }
+}
+
 /* ===================== Remaining provider stubs ======================
- * Still credential-gated placeholders (see FOLLOW_UP.md): email and
- * media storage have no provider wired yet and NEVER fake success. */
+ * Media storage is still a credential-gated placeholder (see
+ * FOLLOW_UP.md) and NEVER fakes success. (Email used to live here as a
+ * stub; it is implemented above — sendMail / mailerConfigured.) */
 
 function notConfigured(name) {
   return { ok: false, configured: false, provider: name, error: `${name} is not configured. See FOLLOW_UP.md.` };
 }
 
 const email = {
-  get configured() { return !!(process.env.EMAIL_API_KEY && process.env.EMAIL_FROM); },
-  async send(/* { to, subject, text } */) {
-    if (!this.configured) return notConfigured('email');
-    return notConfigured('email');
+  get configured() { return mailerConfigured(); },
+  async send({ to, subject, text } = {}) {
+    const r = await sendMail({ to, subject, text });
+    return { ok: r.sent, configured: r.mode !== 'none', provider: 'mail', mode: r.mode, error: r.error };
   }
 };
 
@@ -234,5 +367,6 @@ const faceMatch = {
 module.exports = {
   mpesa, mpesaConfigured, normalizePhone, getAccessToken, stkPush,
   verifyIdentity, faceProviderName,
+  sendMail, mailerConfigured, smtpConfigured, mailFrom,
   payments, faceMatch, email, mediaStorage
 };
