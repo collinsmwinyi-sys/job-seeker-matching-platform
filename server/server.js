@@ -36,6 +36,7 @@ app.get('/api/health', (req, res) => res.json({
   // "log in" without a session (the demo decided this from a local record).
   adminConfigured: !!(process.env.ADMIN_PASSWORD || store.get().owner)
 }));
+app.use('/api/auth', require('./src/routes-auth'));
 app.use('/api/seeker', require('./src/routes-seeker'));
 app.use('/api/admin', require('./src/routes-admin'));
 app.use('/api/employer', require('./src/routes-employer'));

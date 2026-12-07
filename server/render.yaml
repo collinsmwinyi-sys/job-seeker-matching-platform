@@ -44,3 +44,17 @@ services:
         sync: false
       - key: FACE_VERIFY_API_KEY
         sync: false
+      # Email sending — password-reset mail via Zoho SMTP (see
+      # FOLLOW_UP.md item 4). Until SMTP_USER/SMTP_PASS are set, the
+      # mailer reports mode "none" and resets are logged server-side;
+      # the admin-assisted reset stays as the fallback.
+      - key: SMTP_HOST
+        value: smtp.zoho.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false # no-reply@matchwork.co.ke
+      - key: SMTP_PASS
+        sync: false # a Zoho APP PASSWORD for no-reply@ (not the account password)
+      - key: MAIL_FROM
+        value: no-reply@matchwork.co.ke
