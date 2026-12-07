@@ -5,7 +5,8 @@ const express = require('express');
 const store = require('./store');
 const { hashPassword, verifyPassword, newId, newToken, hashToken } = require('./security');
 const auth = require('./auth');
-const { OUTCOMES, interviewFeeFor, MONEY_PLAN } = require('./money');
+const { OUTCOMES, MONEY_PLAN } = require('./money');
+const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
 const seed = require('./seed');
 
@@ -79,6 +80,13 @@ function jobFromBody(b, existing) {
   for (const k of ['skills', 'roles', 'keywords']) {
     if (Array.isArray(b[k])) job[k] = b[k].map(String);
   }
+  // Employer-choice fields, same contract as the employer invite routes:
+  // documents the employer asks candidates for, and whether the role
+  // requires a candidate job interview.
+  const DOC_KEYS = ['education', 'licence', 'certificate'];
+  if (Array.isArray(b.requiredDocs)) job.requiredDocs = b.requiredDocs.map(String).filter(k => DOC_KEYS.includes(k));
+  if (b.requiredDocsNote !== undefined) job.requiredDocsNote = String(b.requiredDocsNote);
+  if (b.interviewRequired !== undefined) job.interviewRequired = b.interviewRequired !== false;
   if (b.pay !== undefined) job.pay = b.pay; // { kind: 'paid'|'unpaid', label, detail } or null
   if (b.status && ['open', 'closed'].includes(b.status)) job.status = b.status;
   return job;
@@ -292,30 +300,12 @@ router.post('/invites/:id/confirm-fee', (req, res) => {
   if (inv.status !== 'approved') return res.status(409).json({ error: 'Approve the employer before confirming fees.' });
   const seeker = db.seekers.find(s => s.id === seekerId);
   if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
-  const job = db.jobs.find(j => j.id === inv.jobId);
-  let rel = inv.releases.find(r => r.seekerId === seekerId);
-  if (!rel) { rel = { seekerId, feeStatus: 'unpaid', feeAmount: null, feeConfirmedAt: null, paymentId: null, released: false, releasedAt: null }; inv.releases.push(rel); }
-  if (rel.feeStatus === 'paid') {
-    const existing = db.payments.find(p => p.id === rel.paymentId);
-    return res.json({ ok: true, alreadyRecorded: true, payment: existing || null });
-  }
-  const amount = interviewFeeFor(job);
-  const releaseId = `${inv.id}:${seekerId}`;
-  let payment = db.payments.find(p => p.releaseId === releaseId);
-  if (!payment) {
-    payment = {
-      id: newId('pay'), date: new Date().toISOString(), employer: inv.employerName,
-      type: 'Interview fee', jobId: inv.jobId, seekerId, amountKes: amount,
-      method: method || 'M-Pesa', status: 'Confirmed', reference: reference || '', notes: 'Auto-recorded on interview-fee confirmation.', releaseId
-    };
-    db.payments.push(payment);
-  }
-  rel.feeStatus = 'paid';
-  rel.feeAmount = amount;
-  rel.feeConfirmedAt = new Date().toISOString();
-  rel.paymentId = payment.id;
+  // The confirmation itself lives in fees.js — the M-Pesa Daraja callback
+  // runs the exact same path so both can never diverge.
+  const result = confirmInterviewFee(db, inv, seeker, { method, reference });
   store.save();
-  res.json({ ok: true, payment });
+  if (result.alreadyRecorded) return res.json({ ok: true, alreadyRecorded: true, payment: result.payment });
+  res.json({ ok: true, payment: result.payment });
 });
 
 /* Release is refused until the fee is confirmed paid for that candidate. */
@@ -388,6 +378,22 @@ router.post('/staff', (req, res) => {
 
 router.get('/staff', (req, res) => {
   res.json({ staff: store.get().staff.map(s => ({ id: s.id, name: s.name, email: s.email, active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample })) });
+});
+
+/* Admin-assisted password reset (the Seekers tab's "Reset password"
+ * button). There is no email reset flow yet, so the seeker contacts
+ * support and the admin sets a new password here. The seeker's existing
+ * sessions are invalidated, so the old login stops working everywhere. */
+router.post('/seekers/:id/reset-password', (req, res) => {
+  const { password } = req.body || {};
+  if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
+  const db = store.get();
+  const seeker = db.seekers.find(s => s.id === req.params.id);
+  if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
+  seeker.passwordHash = hashPassword(password);
+  db.sessions = db.sessions.filter(s => !(s.kind === 'seeker' && s.userId === seeker.id));
+  store.save();
+  res.json({ ok: true });
 });
 
 /* Revoke a seeker's verification (the Verifications tab's only action):

@@ -24,7 +24,8 @@ function emptyDb() {
     invites: [],        // employer invite links and their whole journey state
     payments: [],       // Payments ledger rows
     blockedLog: [],     // redacted copies of blocked chat messages (admin-only)
-    verifyLinks: []     // phone verification links: { tokenHash, seekerId, email, expiresAt(ms), used }
+    verifyLinks: [],    // phone verification links: { tokenHash, seekerId, email, expiresAt(ms), used }
+    uploads: []         // uploaded file metadata: { id, seekerId, kind, fileName, size, storedName, uploadedAt } — bytes live on disk (routes-files.js)
   };
 }
 

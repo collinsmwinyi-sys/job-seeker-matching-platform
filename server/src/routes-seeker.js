@@ -8,6 +8,7 @@ const { seekerComplete, matchesForSeeker } = require('./matching');
 const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
 const { scorePart1 } = require('./interview');
+const { verifyIdentity } = require('./integrations');
 
 const router = express.Router();
 
@@ -33,7 +34,7 @@ function emptySeeker(name, email, passwordHash) {
   return {
     id: newId('seeker'), name, email, passwordHash, createdAt: new Date().toISOString(),
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
-    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '', documents: [] },
+    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
     interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
   };
 }
@@ -89,7 +90,7 @@ router.patch('/me', auth.requireSeeker, (req, res) => {
 router.put('/profile', auth.requireSeeker, (req, res) => {
   const b = req.body || {};
   const p = req.seeker.profile;
-  for (const k of ['location', 'field', 'category', 'experience', 'internPayPref', 'cvFileName', 'cvText']) {
+  for (const k of ['location', 'field', 'category', 'experience', 'internPayPref', 'cvFileName', 'cvText', 'cvStorageId']) {
     if (b[k] !== undefined) p[k] = String(b[k]);
   }
   for (const k of ['pathways', 'skills', 'desiredRoles', 'workModes']) {
@@ -100,7 +101,7 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
     p.documents = b.documents
       .filter(d => d && DOC_KEYS.includes(d.type))
       .slice(0, 20)
-      .map(d => ({ type: String(d.type), title: String(d.title || ''), fileName: String(d.fileName || '') }));
+      .map(d => ({ type: String(d.type), title: String(d.title || ''), fileName: String(d.fileName || ''), storageId: String(d.storageId || '') }));
   }
   store.save();
   res.json({ ok: true, seeker: publicSeeker(req.seeker) });
@@ -117,15 +118,17 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
  * back capture is required for National ID and Driver's Licence, optional
  * for Passport.
  *
- * HONESTY RULES: no face comparison is performed anywhere in this
- * codebase, and no copy may claim one happened. A complete submission with
- * real camera captures is accepted as verified for now (the face-match
- * provider hooks in here later — see FOLLOW_UP.md), BUT a submission that
+ * HONESTY RULES: the decision runs through integrations.verifyIdentity().
+ * With no provider configured (FACE_VERIFY_PROVIDER unset/"none") NO face
+ * comparison is performed and no copy may claim one happened — real
+ * captures are accepted as verified exactly as before. A submission that
  * relied on the "camera won't work" fallback (any capture ref equal to
- * 'fallback') is NOT verified: it is stored as 'pending_review' for an
- * admin face check instead.
+ * 'fallback') is NEVER auto-verified, whatever the provider says: it is
+ * stored as 'pending_review' for an admin face check. When a provider IS
+ * configured and returns "pending", the seeker lands in pending_review
+ * with the provider's reason stored on the record.
  */
-router.post('/verification', auth.requireSeeker, (req, res) => {
+router.post('/verification', auth.requireSeeker, async (req, res) => {
   const { docType, selfieRef, idFrontRef, idBackRef } = req.body || {};
   if (!DOC_TYPES.includes(docType)) {
     return res.status(400).json({ error: `Document type must be one of: ${DOC_TYPES.join(', ')}.` });
@@ -135,17 +138,28 @@ router.post('/verification', auth.requireSeeker, (req, res) => {
     return res.status(400).json({ error: 'The back of this document is required for National ID and Driver\u2019s Licence.' });
   }
   const usedFallback = [selfieRef, idFrontRef, idBackRef].some(r => r === 'fallback');
+  let status = 'pending_review'; // fallback default — provider result is ignored for fallback captures
+  let providerFields = {};
+  if (!usedFallback) {
+    const verdict = await verifyIdentity({ docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef), idBackRef: idBackRef ? String(idBackRef) : null });
+    status = verdict.outcome === 'pass' ? 'verified' : 'pending_review';
+    if (verdict.provider && verdict.provider !== 'none') {
+      providerFields = { provider: verdict.provider, providerReason: verdict.reason || null };
+    }
+  }
   req.seeker.verification = {
-    // Fallback captures are never auto-verified — they need a human face check.
-    status: usedFallback ? 'pending_review' : 'verified',
+    status,
     docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef),
-    idBackRef: idBackRef ? String(idBackRef) : null, submittedAt: new Date().toISOString()
+    idBackRef: idBackRef ? String(idBackRef) : null, submittedAt: new Date().toISOString(),
+    ...providerFields
   };
   store.save();
   res.json({ ok: true, verification: req.seeker.verification,
     message: usedFallback
       ? 'Verification submitted — pending review. A fallback capture cannot be verified automatically.'
-      : 'Verification submitted.' });
+      : status === 'pending_review'
+        ? 'Verification submitted — pending review.'
+        : 'Verification submitted.' });
 });
 
 /* ---------- Phone verification link (Phase 2) ----------
@@ -247,7 +261,7 @@ router.post('/applications', auth.requireSeeker, (req, res) => {
   const required = match.job.requiredDocs || [];
   const documentsProvided = (req.seeker.profile.documents || [])
     .filter(d => d && required.includes(d.type))
-    .map(d => ({ type: d.type, title: d.title || '', fileName: d.fileName || '' }));
+    .map(d => ({ type: d.type, title: d.title || '', fileName: d.fileName || '', storageId: d.storageId || '' }));
   const app = {
     id: newId('app'), seekerId: req.seeker.id, jobId, appliedAt: new Date().toISOString(),
     matchScore: match.score, jobInterview: { done: false, thread: [], completedAt: null },
