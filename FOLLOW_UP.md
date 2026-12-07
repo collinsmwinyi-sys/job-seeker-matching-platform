@@ -96,14 +96,39 @@ volunteering (volunteering roles can't be charged — pay-fee refuses).
 - **Then:** replace `server/src/store.js` internals with a Postgres
   implementation keeping the same `load/save/get` interface.
 
-## 4. Email sending (verification + match/outcome notifications)
-- **Credentials needed:** a transactional email provider account
-  (e.g. Resend, SendGrid, Postmark) — `EMAIL_API_KEY` — and a verified
-  sending domain/address (`EMAIL_FROM`, requires DNS SPF/DKIM records on
-  matchwork.co.ke).
-- **Then:** implement `email.send()`; add email verification on register
-  and notifications when a match or approved outcome lands (today those
-  are in-app only, despite "you'll be notified" copy).
+## 4. Email sending (password reset live in code; notifications still to add)
+
+**Status: password-reset email BUILT.** Seekers reset their own password
+from the Log in screen: `POST /api/auth/forgot-password` always answers
+with the same generic message (no account enumeration), stores only the
+SHA-256 hash of a 32-byte token on the seeker record (60-minute expiry),
+and emails the `https://matchwork.co.ke/#reset=<token>` link through
+`integrations.sendMail()`; `POST /api/auth/reset-password` sets the new
+password, burns the token, and invalidates the seeker's sessions. The
+admin-assisted reset (admin Seekers tab) remains as the fallback for
+extreme cases. `sendMail` has three modes: `MAIL_CAPTURE_FILE` (test
+mode — appends JSON lines to a file; **never set it in production**),
+SMTP (below), or `none` (reset requests are then only logged
+server-side).
+
+**Go-live checklist (Zoho SMTP — the mailbox setup is already under way):**
+1. Make sure `no-reply@matchwork.co.ke` exists as a Zoho mailbox and
+   that the domain's MX/SPF/DKIM records are live (the Zoho domain
+   setup).
+2. In Zoho, enable **SMTP/IMAP access** for that mailbox (Zoho Mail
+   settings / Admin Console), then create an **app password** for
+   `no-reply@` (Zoho Accounts → Security → App Passwords) — SMTP login
+   uses the app password, not the account password.
+3. In the Render dashboard, set the env vars (names are already
+   declared in `server/render.yaml`): `SMTP_HOST=smtp.zoho.com`,
+   `SMTP_PORT=465`, `SMTP_USER=no-reply@matchwork.co.ke`,
+   `SMTP_PASS=<the app password>`, `MAIL_FROM=no-reply@matchwork.co.ke`.
+4. Test on the live site: request a password reset for a real account,
+   confirm the email arrives (check spam the first time), and complete
+   the reset from the link.
+5. **Still to build on top of `sendMail`:** email verification on
+   register, and notifications when a match or approved outcome lands
+   (today those are in-app only, despite "you'll be notified" copy).
 
 ## 5. Video/audio interview storage + capture storage
 - **Credentials/spend needed:** object storage bucket (S3 / Cloudflare R2 /
