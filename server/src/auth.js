@@ -34,15 +34,27 @@ function tokenFromReq(req) {
   return null;
 }
 
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // sessions expire 7 days after creation
+
 function sessionFor(req) {
   const token = tokenFromReq(req);
   if (!token) return null;
-  return store.get().sessions.find(s => s.tokenHash === hashToken(token)) || null;
+  const db = store.get();
+  const s = db.sessions.find(x => x.tokenHash === hashToken(token)) || null;
+  if (!s) return null;
+  const created = Date.parse(s.createdAt || '');
+  if (!Number.isFinite(created) || Date.now() - created > SESSION_TTL_MS) {
+    // Expired (or undated legacy) session: delete it and treat as logged out.
+    db.sessions = db.sessions.filter(x => x.tokenHash !== s.tokenHash);
+    store.save();
+    return null;
+  }
+  return s;
 }
 
 function setSessionCookie(res, token) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `mw_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000${secure}`);
+  res.setHeader('Set-Cookie', `mw_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secure}`);
 }
 
 function clearSessionCookie(res) {

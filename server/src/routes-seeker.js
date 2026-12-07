@@ -7,6 +7,7 @@ const auth = require('./auth');
 const { seekerComplete, matchesForSeeker } = require('./matching');
 const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
+const { scorePart1 } = require('./interview');
 
 const router = express.Router();
 
@@ -63,7 +64,8 @@ router.post('/login', (req, res) => {
   }
   const token = auth.createSession('seeker', seeker.id);
   auth.setSessionCookie(res, token);
-  res.json({ ok: true, token, seeker: publicSeeker(seeker) });
+  // Cookie-only auth: the session token is never returned in the body.
+  res.json({ ok: true, seeker: publicSeeker(seeker) });
 });
 
 router.post('/logout', auth.requireSeeker, (req, res) => {
@@ -108,12 +110,13 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
  * back capture is required for National ID and Driver's Licence, optional
  * for Passport.
  *
- * DEMO PARITY — READ BEFORE "FIXING": on this server edition a complete
- * submission marks the seeker verified immediately, matching the GitHub
- * demo's behaviour. This is NOT a face match. The live face-comparison step
- * (selfie vs ID photo, with clear-mismatch → retry and unclear → admin
- * Pending Review) hooks in exactly here in a later phase; until then no
- * claim of biometric verification is made anywhere in this codebase.
+ * HONESTY RULES: no face comparison is performed anywhere in this
+ * codebase, and no copy may claim one happened. A complete submission with
+ * real camera captures is accepted as verified for now (the face-match
+ * provider hooks in here later — see FOLLOW_UP.md), BUT a submission that
+ * relied on the "camera won't work" fallback (any capture ref equal to
+ * 'fallback') is NOT verified: it is stored as 'pending_review' for an
+ * admin face check instead.
  */
 router.post('/verification', auth.requireSeeker, (req, res) => {
   const { docType, selfieRef, idFrontRef, idBackRef } = req.body || {};
@@ -124,13 +127,18 @@ router.post('/verification', auth.requireSeeker, (req, res) => {
   if (DOC_BACK_REQUIRED.includes(docType) && !idBackRef) {
     return res.status(400).json({ error: 'The back of this document is required for National ID and Driver\u2019s Licence.' });
   }
+  const usedFallback = [selfieRef, idFrontRef, idBackRef].some(r => r === 'fallback');
   req.seeker.verification = {
-    status: 'verified', // see DEMO PARITY note above — no face comparison is performed in Phase 1
+    // Fallback captures are never auto-verified — they need a human face check.
+    status: usedFallback ? 'pending_review' : 'verified',
     docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef),
     idBackRef: idBackRef ? String(idBackRef) : null, submittedAt: new Date().toISOString()
   };
   store.save();
-  res.json({ ok: true, verification: req.seeker.verification });
+  res.json({ ok: true, verification: req.seeker.verification,
+    message: usedFallback
+      ? 'Verification submitted — pending review. A fallback capture cannot be verified automatically.'
+      : 'Verification submitted.' });
 });
 
 /* ---------- Phone verification link (Phase 2) ----------
@@ -164,11 +172,16 @@ router.post('/change-password', auth.requireSeeker, (req, res) => {
 /* ---------- Introduction interview ---------- */
 
 // Part 1 (chat thread). A Part 1 retake re-locks Part 2, as on the platform.
+// Score, summary and keywords are computed SERVER-SIDE from the thread
+// (see src/interview.js). Any client-posted score/summary/keywords are
+// ignored — posting score:98 with hand-picked keywords no longer games
+// matching.
 router.post('/interview/part1', auth.requireSeeker, (req, res) => {
-  const { thread, score, summary, keywords } = req.body || {};
+  const { thread } = req.body || {};
   if (!Array.isArray(thread)) return res.status(400).json({ error: 'thread (array) is required.' });
-  req.seeker.interview.part1 = { done: true, thread, score: score ?? null, summary: summary || '', completedAt: new Date().toISOString() };
-  if (Array.isArray(keywords)) req.seeker.interview.keywords = keywords.map(String);
+  const scored = scorePart1(thread);
+  req.seeker.interview.part1 = { done: true, thread, score: scored.score, summary: scored.summary, completedAt: new Date().toISOString() };
+  req.seeker.interview.keywords = scored.keywords;
   req.seeker.interview.part2 = { done: false, answers: [], completedAt: null };
   store.save();
   res.json({ ok: true, seeker: publicSeeker(req.seeker) });
