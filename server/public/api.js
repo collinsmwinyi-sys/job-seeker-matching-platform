@@ -140,6 +140,10 @@ var MWCore = (function () {
     verify: {
       get: function (t) { return req('GET', '/api/verify/' + t); },
       submit: function (t, b) { return req('POST', '/api/verify/' + t, b); }
+    },
+    auth: {
+      forgotPassword: function (email) { return req('POST', '/api/auth/forgot-password', { email: email }); },
+      resetPassword: function (token, password) { return req('POST', '/api/auth/reset-password', { token: token, password: password }); }
     }
   };
 
@@ -1551,6 +1555,13 @@ async function activate() {
     if (typeof renderAdminSeekers === 'function') renderAdminSeekers();
     alert('Password reset for ' + email + '. They can now log in with the new password.');
   };
+  /* Self-service password reset (server mode): the reset views in
+   * index.html call these bridges (same typeof-guard pattern as
+   * mwUploadFile — in standalone mode they are undefined and the views
+   * show the "available on the live site" note instead). */
+  window.mwForgotPassword = function (email) { return api.auth.forgotPassword(email); };
+  window.mwResetPassword = function (token, password) { return api.auth.resetPassword(token, password); };
+
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
   // Cookie-only session restore: optimistically mark both roles as
@@ -1597,7 +1608,9 @@ async function activate() {
       await refreshSeekerData();
       applyAuthUI(); fillProfile(); renderVerify(); renderIntro(); renderVideo();
       renderApplications(); renderProgress(); updateMatchNotification();
-      routeAfterAuth();
+      // A visitor who arrived from a password-reset email link stays on
+      // the set-new-password view even if they still hold a session.
+      if (!window.__mwResetActive) routeAfterAuth();
     } catch (e) {
       MWCore.setToken('seeker', null);       state.session = null; save(); applyAuthUI(); renderProgress();
     }
