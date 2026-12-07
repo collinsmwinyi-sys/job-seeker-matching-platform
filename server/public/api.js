@@ -76,6 +76,7 @@ var MWCore = (function () {
       me: function () { return req('GET', '/api/seeker/me', null, 'seeker'); },
       rename: function (name) { return req('PATCH', '/api/seeker/me', { name: name }, 'seeker'); },
       profile: function (b) { return req('PUT', '/api/seeker/profile', b, 'seeker'); },
+      upload: function (b) { return req('POST', '/api/seeker/uploads', b, 'seeker'); },
       verification: function (b) { return req('POST', '/api/seeker/verification', b, 'seeker'); },
       verificationLink: function () { return req('POST', '/api/seeker/verification-link', {}, 'seeker'); },
       part1: function (b) { return req('POST', '/api/seeker/interview/part1', b, 'seeker'); },
@@ -98,6 +99,7 @@ var MWCore = (function () {
       jobPatch: function (id, b) { return req('PATCH', '/api/admin/jobs/' + id, b, 'admin'); },
       jobDelete: function (id) { return req('DELETE', '/api/admin/jobs/' + id, null, 'admin'); },
       seekers: function () { return req('GET', '/api/admin/seekers', null, 'admin'); },
+      seekerResetPassword: function (id, password) { return req('POST', '/api/admin/seekers/' + id + '/reset-password', { password: password }, 'admin'); },
       revokeVerification: function (id) { return req('POST', '/api/admin/seekers/' + id + '/revoke-verification', {}, 'admin'); },
       applications: function () { return req('GET', '/api/admin/applications', null, 'admin'); },
       stageOutcome: function (id, outcome) { return req('POST', '/api/admin/applications/' + id + '/stage-outcome', { outcome: outcome }, 'admin'); },
@@ -130,6 +132,7 @@ var MWCore = (function () {
       get: function (t) { return req('GET', '/api/employer/' + t); },
       intake: function (t, b) { return req('POST', '/api/employer/' + t + '/intake', b); },
       edit: function (t, b) { return req('POST', '/api/employer/' + t + '/edit', b); },
+      payFee: function (t, seekerId, phone) { return req('POST', '/api/employer/' + t + '/pay-fee', { seekerId: seekerId, phone: phone }); },
       chat: function (t, seekerId, text) { return req('POST', '/api/employer/' + t + '/chat', { seekerId: seekerId, text: text }); },
       chatGet: function (t, seekerId) { return req('GET', '/api/employer/' + t + '/chat/' + seekerId); },
       decision: function (t, seekerId, decision) { return req('POST', '/api/employer/' + t + '/decision', { seekerId: seekerId, decision: decision }); }
@@ -208,7 +211,8 @@ var MWCore = (function () {
       desiredRoles: splitListKeep(p.roles), workModes: p.workModes || ['remote', 'hybrid', 'onsite'],
       internPayPref: p.internPayPref === 'paid_only' ? 'paid-only' : 'any',
       cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : '',
-      documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '' }; })
+      cvStorageId: cv ? (cv.storageId || '') : '',
+      documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '', storageId: d.storageId || '' }; })
     };
   }
 
@@ -331,7 +335,7 @@ function hydrateSeeker(s, extras) {
   };
   state.profile = MWCore.profileApiToDemo(s);
   state.documents = (s.profile && Array.isArray(s.profile.documents)) ? s.profile.documents : [];
-  state.cv = s.profile.cvFileName ? { name: s.profile.cvFileName, size: cvSizeText(s.profile), text: s.profile.cvText || '' } : null;
+  state.cv = s.profile.cvFileName ? { name: s.profile.cvFileName, size: cvSizeText(s.profile), text: s.profile.cvText || '', storageId: s.profile.cvStorageId || '' } : null;
   state.verify = { status: s.verification.status, idType: MWCore.DOC_LABEL[s.verification.docType] || 'National ID' };
   state.intro = introApiToDemo(s);
   state.session = { email: s.email, name: s.name, ts: Date.now() };
@@ -575,7 +579,7 @@ function snapshotFromAdminSeeker(s) {
       internPayPref: s.profile.internPayPref === 'paid-only' ? 'paid_only' : 'any',
       workModes: s.profile.workModes || ['remote', 'hybrid', 'onsite']
     } : null,
-    cv: s.profile && s.profile.cvFileName ? { name: s.profile.cvFileName, size: '', text: s.profile.cvText || '' } : null,
+    cv: s.profile && s.profile.cvFileName ? { name: s.profile.cvFileName, size: '', text: s.profile.cvText || '', storageId: s.profile.cvStorageId || '' } : null,
     intro: s.interview.part1Done ? {
       done: true, score: s.interview.part1Score, summary: s.interview.part1Summary || '', answers: [],
       video: {
@@ -587,7 +591,8 @@ function snapshotFromAdminSeeker(s) {
       status: s.verification.status, idType: MWCore.DOC_LABEL[s.verification.docType] || 'National ID',
       face: null, idFront: null, idBack: null, faceFallback: false, idFrontFallback: false, idBackFallback: false,
       submittedAt: s.verification.submittedAt || '', verifiedAt: verified ? (s.verification.submittedAt || '') : '',
-      revokedAt: s.verification.revokedAt || ''
+      revokedAt: s.verification.revokedAt || '',
+      provider: s.verification.provider || null, providerReason: s.verification.providerReason || null
     },
     applications: apps.map(function (a) {
       var job = cache.jobsRaw.find(function (j) { return j.id === (a.job && a.job.id); });
@@ -853,7 +858,7 @@ function empSnapshot(c) {
       name: p.name || '', email: '', location: p.location || '', field: p.field || '',
       skills: (p.skills || []).join(', '), experience: p.experience || '', roles: (p.desiredRoles || []).join(', ')
     },
-    cv: p.cvPresent ? { name: 'CV document', size: '', text: '' } : null,
+    cv: p.cvPresent ? { name: 'CV document', size: '', text: '', storageId: p.cvStorageId || '' } : null,
     intro: {
       done: true, score: c.introduction ? c.introduction.part1Score : null,
       summary: c.introduction ? (c.introduction.part1Summary || '') : '', answers: [],
@@ -880,8 +885,14 @@ async function empLoad(token) {
     created: '', job: empJobDemo(data.job),
     releases: {}, decisions: {}, decisionDates: {}, threads: {}, handover: {},
     flagged: false, pendingEdit: null,
+    // M-Pesa STK fee payment is offered only when the server reports
+    // Daraja configured; feeAmounts feeds the per-candidate fee label.
+    mpesaEnabled: !!data.mpesaEnabled, feeAmounts: {},
     editRejected: data.note && /not approved/.test(data.note) ? 'rejected' : undefined, sample: false
   };
+  (data.candidates || []).forEach(function (c) {
+    if (typeof c.feeAmount === 'number') inv.feeAmounts[c.seekerId] = c.feeAmount;
+  });
   if (data.pendingRevision && inv.job) {
     var merged = Object.assign({}, inv.job, {
       title: data.pendingRevision.title !== undefined ? data.pendingRevision.title : inv.job.title,
@@ -1012,6 +1023,23 @@ function installEmployerOverrides() {
       if (cancel) cancel.onclick = function () { empEditMode = false; window.renderEmployerView(); };
       return;
     }
+    body.querySelectorAll('[data-emp-pay]').forEach(function (b) {
+      b.onclick = async function () {
+        var key = b.getAttribute('data-emp-pay'); if (!key) return;
+        var inp = body.querySelector('[data-emp-pay-phone="' + key + '"]');
+        var msg = body.querySelector('[data-emp-pay-msg="' + key + '"]');
+        var phone = inp ? inp.value.trim() : '';
+        if (!phone) { if (msg) msg.textContent = 'Enter the M-Pesa phone number to receive the payment prompt.'; return; }
+        b.disabled = true;
+        try {
+          var r = await api.employer.payFee(inv.token, key, phone);
+          if (msg) msg.textContent = (r && r.message) || 'Check your phone and enter your M-Pesa PIN to complete the payment.';
+        } catch (err) {
+          if (msg) msg.textContent = err.message;
+          b.disabled = false;
+        }
+      };
+    });
     body.querySelectorAll('[data-emp-edit]').forEach(function (b) { b.onclick = function () { empEditMode = true; window.renderEmployerView(); }; });
     var disRej = body.querySelector('[data-emp-dismiss-rejected]');
     if (disRej) disRej.onclick = function () { delete inv.editRejected; window.renderEmployerView(); };
@@ -1235,6 +1263,16 @@ var SUBMITS = {
     };
     var pw = $('ajPathway').value; if (pw) demoJob.pathway = pw;
     if (pay) demoJob.pay = pay;
+    // Same employer choices as the employer form (admin-prefixed ids):
+    // documents to ask candidates for + whether a job interview is held.
+    // jobDemoToApi already maps these onto requiredDocs / interviewRequired.
+    var ajDocs = [];
+    if ($('ajDocEducation') && $('ajDocEducation').checked) ajDocs.push('education');
+    if ($('ajDocLicence') && $('ajDocLicence').checked) ajDocs.push('licence');
+    if ($('ajDocCertificate') && $('ajDocCertificate').checked) ajDocs.push('certificate');
+    demoJob.required_docs = ajDocs;
+    demoJob.required_docs_note = $('ajDocsNote') ? $('ajDocsNote').value.trim() : '';
+    demoJob.interview_required = !$('ajInterview') || $('ajInterview').value !== 'no';
     var body = MWCore.jobDemoToApi(demoJob);
     var editId = $('ajEditId').value;
     try {
@@ -1472,6 +1510,47 @@ async function activate() {
   if (!health || !health.ok) return;
   SERVER = true;
   window.__mwServerMode = true;
+
+  /* Real file uploads (defined only in live server mode; the standalone
+   * page has no such function, so its `typeof` guard makes uploads a
+   * no-op and behaviour is unchanged). Called by index.html right after
+   * the seeker picks a CV or adds a document: reads the File as base64,
+   * POSTs it to the server, stores the returned storage id on the record
+   * (state.cv / the document object) and runs the existing profile sync
+   * so the id persists server-side (profile.cvStorageId /
+   * documents[].storageId). */
+  window.mwUploadFile = function (kind, file, record) {
+    if (!file || !record) return;
+    var reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        var result = String(reader.result || '');
+        var b64 = result.indexOf(',') >= 0 ? result.slice(result.indexOf(',') + 1) : result;
+        var r = await api.seeker.upload({ kind: kind, fileName: file.name, contentBase64: b64 });
+        record.storageId = r.id;
+        save();
+        if (typeof syncProfileDocs === 'function') await syncProfileDocs();
+        if (typeof fillProfile === 'function') fillProfile();
+        if (typeof renderDocuments === 'function') renderDocuments();
+      } catch (e) { /* Upload failed (e.g. file too large): the file name stays on the record, as before. */ }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /* Admin-assisted password reset (server mode): the admin UI in
+   * index.html calls this with the seeker's email + the new password it
+   * collected via prompt(). Resolves the email to the server id, calls
+   * the endpoint, then re-renders the Seekers tab with a confirmation. */
+  window.mwAdminResetPassword = async function (email, newPassword) {
+    var id = seekerIdByEmail(email);
+    if (!id) { alert('That seeker was not found on the server.'); return; }
+    try {
+      await api.admin.seekerResetPassword(id, newPassword);
+    } catch (e) { alert('Password reset failed: ' + e.message); return; }
+    await hydrateSeekersAdmin();
+    if (typeof renderAdminSeekers === 'function') renderAdminSeekers();
+    alert('Password reset for ' + email + '. They can now log in with the new password.');
+  };
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
   // Cookie-only session restore: optimistically mark both roles as
