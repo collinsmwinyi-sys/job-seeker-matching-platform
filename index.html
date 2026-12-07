@@ -3467,23 +3467,20 @@ function removeSampleData(){
 }
 function renderSampleStatus(){
   const el=$("sampleStatus");if(!el)return;
-  if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins: sample seekers use password demo1234 (emails are listed by the Log in form on the main site); sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
+  if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins (admin only — not shown on the public Log in page): sample seekers sign in with their sample emails and password demo1234; sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
   else{el.className="formmsg";el.textContent="No sample data is loaded right now."}
 }
 function renderDemoNotes(){
   const has=sampleDataPresent();
+  /* Sample data is used, but sample login details are NEVER shown on the
+   * public Log in page. The demoLogins box stays hidden and empty; sample
+   * data is loaded/removed only from the owner admin panel (Sample data
+   * section in the backend), and the sample accounts still sign in
+   * normally with their demo credentials. */
   const dn=$("demoLogins");
-  if(dn&&!has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins are not loaded in this browser yet.</strong><br>Sample data only loads automatically in a brand-new browser. If this browser already has an account, load the samples here to use the demo logins — your own account is kept untouched (samples are separate, tagged records).<div class="btnrow"><button class="btn" id="loadSamplesLoginBtn" type="button">Load sample data to use the demo logins</button></div>';const lb=$("loadSamplesLoginBtn");if(lb)lb.onclick=()=>{loadSampleData();renderDemoNotes();renderSampleStatus();const dn2=$("demoLogins");if(dn2){const cf=document.createElement("p");cf.className="formmsg ok";cf.textContent="Sample data loaded — you can now log in with the demo logins below.";dn2.appendChild(cf)}}}
-  if(dn&&has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
-    +'amina.demo@example.com — fully set up (chat + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
-    +'brian.demo@example.com — verified, no matches yet<br>'
-    +'catherine.demo@example.com — verified (verification was automatic on submission; her selfie + National ID record is in the admin Verifications list)<br>'
-    +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
-    +'esther.demo@example.com — application Selected / Passed<br>'
-    +'faith.demo@example.com — applications Waitlisted &amp; Not Selected<br>'
-    +'Password for every sample seeker: <strong>demo1234</strong>'}
+  if(dn){dn.classList.add("hidden");dn.innerHTML=""}
   const an=$("adminDemoNote");
-  if(an){an.classList.toggle("hidden",!has);if(has)an.innerHTML='<strong>Demo logins:</strong> Overall Admin — the password <em>you</em> set on this screen (it is never known to anyone else). Sample staff — put <strong>kevin.staff@matchwork.demo</strong> in the Staff email field, password <strong>demo1234</strong> (jobs-only workspace). Sample job seekers are listed next to the Log in form on the main site, all with password <strong>demo1234</strong>.'}
+  if(an){an.classList.toggle("hidden",!has);if(has)an.innerHTML='<strong>Demo logins (admin only — never shown on the public Log in page):</strong> Overall Admin — the password <em>you</em> set on this screen (it is never known to anyone else). Sample staff — put <strong>kevin.staff@matchwork.demo</strong> in the Staff email field, password <strong>demo1234</strong> (jobs-only workspace). Sample job seekers sign in on the main site with their sample emails, all with password <strong>demo1234</strong>; manage the dataset from the Sample data section in this panel.'}
 }
 function maybeAutoSeedSamples(){
   try{
