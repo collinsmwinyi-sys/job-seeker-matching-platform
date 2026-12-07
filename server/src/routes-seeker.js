@@ -33,7 +33,7 @@ function emptySeeker(name, email, passwordHash) {
   return {
     id: newId('seeker'), name, email, passwordHash, createdAt: new Date().toISOString(),
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
-    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '' },
+    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '', documents: [] },
     interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
   };
 }
@@ -94,6 +94,13 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
   }
   for (const k of ['pathways', 'skills', 'desiredRoles', 'workModes']) {
     if (Array.isArray(b[k])) p[k] = b[k].map(x => String(x));
+  }
+  if (Array.isArray(b.documents)) {
+    const DOC_KEYS = ['education', 'licence', 'certificate'];
+    p.documents = b.documents
+      .filter(d => d && DOC_KEYS.includes(d.type))
+      .slice(0, 20)
+      .map(d => ({ type: String(d.type), title: String(d.title || ''), fileName: String(d.fileName || '') }));
   }
   store.save();
   res.json({ ok: true, seeker: publicSeeker(req.seeker) });
@@ -212,6 +219,8 @@ function publicJob(job, extra) {
     id: job.id, title: job.title, employer: job.employer, location: job.location,
     field: job.field, category: job.category || '', pathway: job.pathway || null,
     workMode: job.workMode, pay: job.pay || null, skills: job.skills || [],
+    requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '',
+    interviewRequired: job.interviewRequired !== false,
     ...(extra || {})
   };
 }
