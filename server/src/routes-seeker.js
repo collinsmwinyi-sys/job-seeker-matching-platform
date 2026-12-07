@@ -244,10 +244,14 @@ router.post('/applications', auth.requireSeeker, (req, res) => {
   if (db.applications.some(a => a.seekerId === req.seeker.id && a.jobId === jobId)) {
     return res.status(409).json({ error: 'You have already applied to this job.' });
   }
+  const required = match.job.requiredDocs || [];
+  const documentsProvided = (req.seeker.profile.documents || [])
+    .filter(d => d && required.includes(d.type))
+    .map(d => ({ type: d.type, title: d.title || '', fileName: d.fileName || '' }));
   const app = {
     id: newId('app'), seekerId: req.seeker.id, jobId, appliedAt: new Date().toISOString(),
     matchScore: match.score, jobInterview: { done: false, thread: [], completedAt: null },
-    outcome: 'In Review', stagedOutcome: null
+    outcome: 'In Review', stagedOutcome: null, documentsProvided
   };
   db.applications.push(app);
   store.save();
@@ -272,7 +276,8 @@ function publicApplication(db, app) {
   // admin-side value and is never exposed here.
   return {
     id: app.id, jobId: app.jobId, appliedAt: app.appliedAt, matchScore: app.matchScore,
-    job: job ? publicJob(job) : null, jobInterviewDone: app.jobInterview.done, outcome: app.outcome
+    job: job ? publicJob(job) : null, jobInterviewDone: app.jobInterview.done, outcome: app.outcome,
+    documentsProvided: app.documentsProvided || []
   };
 }
 

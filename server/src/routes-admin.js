@@ -156,7 +156,8 @@ router.get('/applications', (req, res) => {
         id: a.id, appliedAt: a.appliedAt, matchScore: a.matchScore,
         applicant: seeker ? { id: seeker.id, name: seeker.name, email: seeker.email } : null,
         job: job ? { id: job.id, title: job.title, employer: job.employer } : null,
-        jobInterviewDone: a.jobInterview.done, outcome: a.outcome, stagedOutcome: a.stagedOutcome
+        jobInterviewDone: a.jobInterview.done, outcome: a.outcome, stagedOutcome: a.stagedOutcome,
+        documentsProvided: a.documentsProvided || []
       };
     })
   });

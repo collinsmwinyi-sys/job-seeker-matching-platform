@@ -53,6 +53,8 @@ function candidateCard(db, inv, m) {
     verified: s.verification.status === 'verified', cvPresent: !!s.profile.cvFileName
   };
   card.introduction = { part1Summary: s.interview.part1.summary, part1Score: s.interview.part1.score };
+  const app = db.applications.find(a => a.seekerId === s.id && a.jobId === inv.jobId);
+  card.documentsProvided = app ? (app.documentsProvided || []) : [];
   card.videoAnswers = s.interview.part2.answers.map(a => ({ question: a.question, mode: a.mode, durationSec: a.durationSec, text: a.mode === 'typed' ? a.text : undefined, mediaRef: a.mediaRef }));
   card.decision = inv.decision[s.id] || null;
   if (inv.decision[s.id] === 'taking' && inv.handover[s.id]) {
