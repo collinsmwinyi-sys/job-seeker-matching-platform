@@ -12,8 +12,19 @@ const store = require('./src/store');
 
 store.load();
 
+const { rateLimit, securityHeaders } = require('./src/ratelimit');
+
 const app = express();
+app.use(securityHeaders);
 app.use(express.json({ limit: '2mb' }));
+
+// Rate limiting (in-memory, per IP): a general cap for the API, and a much
+// stricter cap on credential endpoints (login / admin setup).
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
+const credentialLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many login attempts — please wait a few minutes and try again.' });
+app.use('/api/seeker/login', credentialLimit);
+app.use('/api/admin/login', credentialLimit);
+app.use('/api/admin/setup', credentialLimit);
 
 app.get('/api/health', (req, res) => res.json({
   ok: true, service: 'matchwork-server', phase: 2,

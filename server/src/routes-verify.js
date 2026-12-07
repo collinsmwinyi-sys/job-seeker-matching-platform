@@ -8,9 +8,11 @@
  * a successful submission — the same rules the standalone demo applied in
  * the browser.
  *
- * DEMO PARITY — as with POST /api/seeker/verification, a complete submission
- * marks the seeker verified immediately. No face comparison is performed;
- * the capture REFERENCES/metadata are stored, not the images.
+ * HONESTY RULES — as with POST /api/seeker/verification: no face comparison
+ * is performed and no copy may claim one happened. A submission that used
+ * the "camera won't work" fallback (any capture ref equal to 'fallback')
+ * is stored as 'pending_review' for an admin face check, NOT verified.
+ * Only capture REFERENCES/metadata are stored, not the images.
  */
 const express = require('express');
 const store = require('./store');
@@ -54,14 +56,18 @@ router.post('/:token', (req, res) => {
   }
   const seeker = db.seekers.find(s => s.id === link.seekerId);
   if (!seeker) return res.status(404).json({ error: 'The account for this link was not found.' });
+  const usedFallback = [selfieRef, idFrontRef, idBackRef].some(r => r === 'fallback');
   seeker.verification = {
-    status: 'verified', // demo parity — no face comparison is performed (see header)
+    status: usedFallback ? 'pending_review' : 'verified', // see header — fallback is never auto-verified
     docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef),
     idBackRef: idBackRef ? String(idBackRef) : null, submittedAt: new Date().toISOString()
   };
   link.used = true;
   store.save();
-  res.json({ ok: true, message: 'You\'re verified.' });
+  res.json({ ok: true, status: seeker.verification.status,
+    message: usedFallback
+      ? 'Verification submitted — pending review. A fallback capture cannot be verified automatically.'
+      : 'Verification submitted.' });
 });
 
 module.exports = router;

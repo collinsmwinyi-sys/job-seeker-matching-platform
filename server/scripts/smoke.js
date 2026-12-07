@@ -28,14 +28,23 @@ function check(name, cond, extra) {
 }
 
 async function call(method, url, body, token) {
+  // Cookie-only auth: `token` here is the mw_session cookie value captured
+  // from a login response's Set-Cookie header (never from a response body).
   const res = await fetch(BASE + url, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Cookie: `mw_session=${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined
   });
   let json = null;
   try { json = await res.json(); } catch (e) { /* no body */ }
-  return { status: res.status, json };
+  let cookie = null;
+  try {
+    for (const sc of (res.headers.getSetCookie ? res.headers.getSetCookie() : [])) {
+      const m = /mw_session=([^;]*)/.exec(sc);
+      if (m) cookie = decodeURIComponent(m[1]);
+    }
+  } catch (e) { /* ignore */ }
+  return { status: res.status, json, cookie, headers: res.headers };
 }
 
 async function waitForHealth(tries = 50) {
@@ -57,6 +66,8 @@ async function main() {
 
   try {
     check('server boots and answers /api/health', await waitForHealth(), serverLog.trim().split('\n').pop());
+    const health = await call('GET', '/api/health');
+    check('security headers are set (nosniff)', health.headers.get('x-content-type-options') === 'nosniff');
 
     /* --- Seeker register (must NOT log in) --- */
     const seekerCreds = { name: 'Smoke Seeker', email: 'smoke.seeker@example.com', password: 'smoke-pass-123' };
@@ -66,14 +77,15 @@ async function main() {
 
     /* --- Seeker login (allowed before verification) --- */
     r = await call('POST', '/api/seeker/login', { email: seekerCreds.email, password: seekerCreds.password });
-    check('login before verification succeeds with needs_verification flag', r.status === 200 && !!r.json.token && r.json.seeker.needs_verification === true);
-    const seekerToken = r.json.token;
+    check('login before verification succeeds with needs_verification flag', r.status === 200 && r.json.seeker.needs_verification === true);
+    check('login sets an HttpOnly cookie and returns NO token in the body', !!r.cookie && !r.json.token, JSON.stringify(r.json));
+    const seekerToken = r.cookie;
     const seekerId = r.json.seeker.id;
 
     /* --- Admin login (env password) --- */
     r = await call('POST', '/api/admin/login', { password: ADMIN_PASSWORD });
-    check('admin login with ADMIN_PASSWORD works', r.status === 200 && r.json.role === 'owner');
-    const adminToken = r.json.token;
+    check('admin login with ADMIN_PASSWORD works', r.status === 200 && r.json.role === 'owner' && !r.json.token);
+    const adminToken = r.cookie;
 
     /* --- Admin creates a job --- */
     r = await call('POST', '/api/admin/jobs', {
@@ -172,6 +184,25 @@ async function main() {
     /* --- Anti-bypass: contact details in chat are blocked --- */
     r = await call('POST', `/api/employer/${inviteToken}/chat`, { seekerId, text: 'Reach me on WhatsApp at 0722 123 456 please' });
     check('chat message with contact details is blocked with a strike', r.status === 422 && r.json.strikes === 1, JSON.stringify(r.json));
+
+    /* --- Fallback verification is NOT auto-verified (pending review) --- */
+    const fbCreds = { name: 'Fallback Seeker', email: 'fallback.seeker@example.com', password: 'fallback-pass-1' };
+    await call('POST', '/api/seeker/register', fbCreds);
+    r = await call('POST', '/api/seeker/login', { email: fbCreds.email, password: fbCreds.password });
+    const fbToken = r.cookie;
+    r = await call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef: 'fallback', idFrontRef: 'cap_front_9' }, fbToken);
+    check('fallback selfie submission is pending_review, NOT verified', r.status === 200 && r.json.verification.status === 'pending_review', JSON.stringify(r.json));
+    r = await call('GET', '/api/seeker/me', null, fbToken);
+    check('fallback seeker steps.verified stays false', r.json.seeker.steps.verified === false && r.json.seeker.needs_verification === true);
+
+    /* --- Interview Part 1: client-posted score/keywords are ignored --- */
+    r = await call('POST', '/api/seeker/interview/part1', {
+      thread: [{ from: 'interviewer', text: 'Tell me about your experience.' }, { from: 'seeker', text: 'I worked in a shop.' }],
+      score: 98, summary: 'gamed', keywords: ['retail', 'store', 'management']
+    }, fbToken);
+    const p1 = r.json.seeker.interview.part1;
+    check('server recomputes Part 1 score (posted 98 is ignored)', r.status === 200 && p1.done === true && p1.score !== 98 && typeof p1.score === 'number', JSON.stringify(p1));
+    check('server summary replaces the posted summary', p1.summary !== 'gamed' && /Server-scored/.test(p1.summary), p1.summary);
   } finally {
     child.kill('SIGTERM');
     fs.rmSync(tmpDir, { recursive: true, force: true });

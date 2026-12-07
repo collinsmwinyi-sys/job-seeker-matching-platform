@@ -38,7 +38,8 @@ router.post('/login', (req, res) => {
     if (!ok) return res.status(401).json({ error: 'Admin password is incorrect.' });
     const token = auth.createSession('admin', 'owner');
     auth.setSessionCookie(res, token);
-    return res.json({ ok: true, token, role: 'owner' });
+    // Cookie-only auth: the session token is never returned in the body.
+    return res.json({ ok: true, role: 'owner' });
   }
   const staff = db.staff.find(s => s.email === String(email).trim().toLowerCase());
   if (!staff || !staff.active || !verifyPassword(password || '', staff.passwordHash)) {
@@ -46,7 +47,7 @@ router.post('/login', (req, res) => {
   }
   const token = auth.createSession('admin', staff.id);
   auth.setSessionCookie(res, token);
-  res.json({ ok: true, token, role: 'staff', staff: { id: staff.id, name: staff.name, email: staff.email } });
+  res.json({ ok: true, role: 'staff', staff: { id: staff.id, name: staff.name, email: staff.email } });
 });
 
 router.post('/logout', auth.requireAdmin, (req, res) => {
