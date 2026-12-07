@@ -59,7 +59,7 @@ async function main() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     // Integrations forced OFF for the main phase regardless of the outer
     // environment: no M-Pesa credentials, no face provider.
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -301,6 +301,56 @@ async function main() {
     } finally {
       mockChild.kill('SIGTERM');
       fs.rmSync(mockDir, { recursive: true, force: true });
+    }
+
+    /* --- Self-service password reset (email in MAIL_CAPTURE_FILE mode) ---
+     * A third server instance with MAIL_CAPTURE_FILE set, so sendMail
+     * appends the reset email to a file the test can read. Unknown email
+     * and known email must get the IDENTICAL generic 200 (no account
+     * enumeration); the captured link's token resets the password exactly
+     * once: short password → 400, valid → 200, old login fails, new login
+     * works, token reuse → 400. */
+    const MAIL_PORT = PORT + 2;
+    const MAIL_BASE = `http://127.0.0.1:${MAIL_PORT}`;
+    const mailDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mail-'));
+    const captureFile = path.join(mailDir, 'mail.log');
+    const mailChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: String(MAIL_PORT), DATA_FILE: path.join(mailDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: captureFile, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    try {
+      check('mail-capture server boots', await waitForHealth(50, MAIL_BASE));
+      const GENERIC = 'If an account exists for that email, a reset link is on its way. The link works for 1 hour.';
+      const resetCreds = { name: 'Reset Seeker', email: 'reset.seeker@example.com', password: 'reset-old-pass-1' };
+      r = await call('POST', '/api/seeker/register', resetCreds, null, MAIL_BASE);
+      check('reset-flow seeker registers on the mail server', r.status === 201, JSON.stringify(r.json));
+      r = await call('POST', '/api/auth/forgot-password', { email: 'nobody.here@example.com' }, null, MAIL_BASE);
+      check('forgot-password for an UNKNOWN email returns the generic 200 (no enumeration)', r.status === 200 && r.json.message === GENERIC, JSON.stringify(r.json));
+      r = await call('POST', '/api/auth/forgot-password', { email: resetCreds.email }, null, MAIL_BASE);
+      check('forgot-password for a REGISTERED seeker returns the same generic 200', r.status === 200 && r.json.message === GENERIC, JSON.stringify(r.json));
+      let captured = '';
+      try { captured = fs.readFileSync(captureFile, 'utf8'); } catch (e) { /* no mail captured */ }
+      const capMail = captured.split('\n').filter(Boolean)
+        .map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
+        .find(m => m && m.to === resetCreds.email);
+      check('the reset email was captured for the seeker (capture mode)', !!capMail, captured.slice(0, 200));
+      check('no email was captured for the unknown address', !captured.includes('nobody.here@example.com'), captured.slice(0, 200));
+      const tokenMatch = capMail && capMail.text.match(/#reset=([0-9a-f]{64})/);
+      check('the captured email carries a https://matchwork.co.ke/#reset= link', !!tokenMatch && capMail.text.includes('https://matchwork.co.ke/#reset='), capMail ? capMail.text.slice(0, 200) : 'no mail');
+      const resetToken = tokenMatch ? tokenMatch[1] : 'missing-token';
+      r = await call('POST', '/api/auth/reset-password', { token: resetToken, password: 'short' }, null, MAIL_BASE);
+      check('reset-password rejects a short password (400)', r.status === 400, JSON.stringify(r.json));
+      r = await call('POST', '/api/auth/reset-password', { token: resetToken, password: 'reset-new-pass-1' }, null, MAIL_BASE);
+      check('reset-password with the emailed token succeeds', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+      r = await call('POST', '/api/seeker/login', { email: resetCreds.email, password: resetCreds.password }, null, MAIL_BASE);
+      check('old password fails after the self-service reset', r.status === 401, JSON.stringify(r.json));
+      r = await call('POST', '/api/seeker/login', { email: resetCreds.email, password: 'reset-new-pass-1' }, null, MAIL_BASE);
+      check('new password logs in after the self-service reset', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+      r = await call('POST', '/api/auth/reset-password', { token: resetToken, password: 'reset-third-pass-1' }, null, MAIL_BASE);
+      check('reusing the spent reset token is rejected (400)', r.status === 400, JSON.stringify(r.json));
+    } finally {
+      mailChild.kill('SIGTERM');
+      fs.rmSync(mailDir, { recursive: true, force: true });
     }
   } finally {
     child.kill('SIGTERM');
