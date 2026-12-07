@@ -14,6 +14,8 @@ const { matchesForSeeker, scoreJob } = require('./matching');
 const { scanMessage } = require('./filter');
 
 const router = express.Router();
+const DOC_KEYS = ['education', 'licence', 'certificate'];
+const cleanDocs = v => Array.isArray(v) ? v.map(String).filter(k => DOC_KEYS.includes(k)) : [];
 
 function byToken(req, res, next) {
   const db = store.get();
@@ -70,7 +72,7 @@ router.get('/:token', byToken, (req, res) => {
   };
   if (inv.jobId) {
     const job = db.jobs.find(j => j.id === inv.jobId);
-    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay };
+    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
   }
   if (inv.status === 'approved') {
     const matches = matchedSeekers(db, inv);
@@ -97,6 +99,8 @@ router.post('/:token/intake', byToken, (req, res) => {
     location: b.location || '', field: b.field || '', category: b.category || '', pathway: b.pathway || null,
     skills: Array.isArray(b.skills) ? b.skills.map(String) : [], roles: Array.isArray(b.roles) ? b.roles.map(String) : [],
     keywords: Array.isArray(b.keywords) ? b.keywords.map(String) : [], workMode: b.workMode || 'onsite',
+    requiredDocs: cleanDocs(b.requiredDocs), requiredDocsNote: b.requiredDocsNote ? String(b.requiredDocsNote) : '',
+    interviewRequired: b.interviewRequired !== false,
     pay: b.pay || null, status: 'open', source: 'invite', inviteId: inv.id,
     enteredBy: `Employer invite (${inv.employerName})`, createdAt: new Date().toISOString()
   };
@@ -121,6 +125,9 @@ router.post('/:token/edit', byToken, (req, res) => {
   for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (b[k] !== undefined) fields[k] = b[k];
   for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(b[k])) fields[k] = b[k].map(String);
   if (b.pay !== undefined) fields.pay = b.pay;
+  if (Array.isArray(b.requiredDocs)) fields.requiredDocs = cleanDocs(b.requiredDocs);
+  if (b.requiredDocsNote !== undefined) fields.requiredDocsNote = String(b.requiredDocsNote);
+  if (b.interviewRequired !== undefined) fields.interviewRequired = b.interviewRequired !== false;
   if (inv.status === 'submitted') {
     Object.assign(job, fields);
     store.save();

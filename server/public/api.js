@@ -163,6 +163,9 @@ var MWCore = (function () {
     var pw = PATHWAY_DEMO[j.pathway || ''];
     if (pw) out.pathway = pw;
     if (j.pay) out.pay = j.pay;
+    out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs.filter(function (k) { return ['education', 'licence', 'certificate'].indexOf(k) >= 0; }) : [];
+    out.required_docs_note = j.requiredDocsNote || '';
+    out.interview_required = j.interviewRequired !== false;
     return out;
   }
 
@@ -177,6 +180,9 @@ var MWCore = (function () {
       pay: j.pay || null, status: j.status || 'open'
     };
     out.pathway = j.pathway ? (PATHWAY_API[j.pathway] || null) : null;
+    out.requiredDocs = Array.isArray(j.required_docs) ? j.required_docs : [];
+    out.requiredDocsNote = j.required_docs_note || '';
+    out.interviewRequired = j.interview_required !== false;
     return out;
   }
 
@@ -192,7 +198,7 @@ var MWCore = (function () {
     };
   }
 
-  function profileDemoToApi(p, cv) {
+  function profileDemoToApi(p, cv, docs) {
     var impact = p.field === IMPACT_FIELD_STR;
     return {
       location: p.location || '',
@@ -201,7 +207,8 @@ var MWCore = (function () {
       pathways: p.pathways || [], skills: splitListKeep(p.skills), experience: p.experience || '',
       desiredRoles: splitListKeep(p.roles), workModes: p.workModes || ['remote', 'hybrid', 'onsite'],
       internPayPref: p.internPayPref === 'paid_only' ? 'paid-only' : 'any',
-      cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : ''
+      cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : '',
+      documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '' }; })
     };
   }
 
@@ -323,6 +330,7 @@ function hydrateSeeker(s, extras) {
     created: (s.createdAt || '').slice(0, 10), sample: !!s.sample
   };
   state.profile = MWCore.profileApiToDemo(s);
+  state.documents = (s.profile && Array.isArray(s.profile.documents)) ? s.profile.documents : [];
   state.cv = s.profile.cvFileName ? { name: s.profile.cvFileName, size: cvSizeText(s.profile), text: s.profile.cvText || '' } : null;
   state.verify = { status: s.verification.status, idType: MWCore.DOC_LABEL[s.verification.docType] || 'National ID' };
   state.intro = introApiToDemo(s);
@@ -401,6 +409,11 @@ async function syncPart2() {
     await refreshSeekerData();
     renderApplications(); renderProgress(); runMatching(); updateMatchNotification();
   } catch (e) { /* as above */ }
+}
+
+async function syncProfileDocs() {
+  if (!MWCore.getToken('seeker') || !state.profile) return;
+  try { await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents)); } catch (e) { /* local copy stays; server updates on next profile save */ }
 }
 
 async function syncJobApplication(jobId) {
@@ -824,6 +837,9 @@ function empJobDemo(j) {
   var pw = MWCore.PATHWAY_DEMO[j.pathway || ''];
   if (pw) out.pathway = pw;
   if (j.pay) out.pay = j.pay;
+  out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs : [];
+  out.required_docs_note = j.requiredDocsNote || '';
+  out.interview_required = j.interviewRequired !== false;
   return out;
 }
 
@@ -875,6 +891,9 @@ async function empLoad(token) {
     var pw = MWCore.PATHWAY_DEMO[data.pendingRevision.pathway || ''];
     if (pw) merged.pathway = pw; else delete merged.pathway;
     if (data.pendingRevision.pay !== undefined) { if (data.pendingRevision.pay) merged.pay = data.pendingRevision.pay; else delete merged.pay; }
+    if (data.pendingRevision.requiredDocs !== undefined) merged.required_docs = data.pendingRevision.requiredDocs || [];
+    if (data.pendingRevision.requiredDocsNote !== undefined) merged.required_docs_note = data.pendingRevision.requiredDocsNote || '';
+    if (data.pendingRevision.interviewRequired !== undefined) merged.interview_required = data.pendingRevision.interviewRequired !== false;
     inv.pendingEdit = { company: merged.company, contactPerson: '', contactEmail: '', job: merged, submittedAt: '' };
   }
   cache.empData = data;
@@ -943,7 +962,10 @@ function installEmployerOverrides() {
             pathway: pw ? (MWCore.PATHWAY_API[pw] || null) : null, pay: pay,
             workMode: $('empWorkMode').value,
             skills: MWCore.splitListKeep($('empSkills').value), roles: MWCore.splitListKeep($('empRoles').value),
-            keywords: MWCore.splitListKeep($('empKeywords').value)
+            keywords: MWCore.splitListKeep($('empKeywords').value),
+            requiredDocs: (typeof readEmpDocFields === 'function') ? readEmpDocFields() : [],
+            requiredDocsNote: $('empDocsNote') ? $('empDocsNote').value.trim() : '',
+            interviewRequired: $('empInterview') ? $('empInterview').value !== 'no' : true
           });
           cache.empInvite = null;
           await empLoad(inv.token);
@@ -968,7 +990,9 @@ function installEmployerOverrides() {
             category: vals.job.field === MWCore.IMPACT_FIELD_STR ? 'Community Impact & Care' : '',
             pathway: vals.job.pathway ? (MWCore.PATHWAY_API[vals.job.pathway] || null) : null,
             workMode: vals.job.work_mode, skills: vals.job.skills, roles: vals.job.roles,
-            keywords: vals.job.keywords, pay: vals.job.pay || null
+            keywords: vals.job.keywords, pay: vals.job.pay || null,
+            requiredDocs: vals.job.required_docs || [], requiredDocsNote: vals.job.required_docs_note || '',
+            interviewRequired: vals.job.interview_required !== false
           });
           if (wasApproved) {
             empEditNotice = changed ? 'Your edited details were sent to the admin for approval. Your current approved details stay in use until the edit is approved.' : 'You did not change anything, so no edit was sent to the admin.';
@@ -1150,7 +1174,7 @@ var SUBMITS = {
     $('profileSaved').classList.remove('hidden');
     renderProgress();
     try {
-      await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv));
+      await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents));
       if (state.profile.name && state.cv && introFullyDone()) { await refreshMatches(); runMatching(); }
       else if (MWCore.getToken('seeker')) { await refreshMatches(); }
     } catch (e) { /* local profile stays; server copy updates on next save */ }
@@ -1318,7 +1342,7 @@ function installIntercepts() {
     if (e.target && e.target.id === 'cvFile' && MWCore.getToken('seeker')) {
       setTimeout(function () {
         if (state.cv) {
-          api.seeker.profile(MWCore.profileDemoToApi(state.profile || {}, state.cv)).catch(function () {});
+          api.seeker.profile(MWCore.profileDemoToApi(state.profile || {}, state.cv, state.documents)).catch(function () {});
         }
       }, 350);
     }
@@ -1328,7 +1352,7 @@ function installIntercepts() {
     if (e.target && e.target.id === 'setSave' && MWCore.getToken('seeker') && state.account) {
       var nm = state.account.name;
       api.seeker.rename(nm).catch(function () {});
-      if (state.profile) api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv)).catch(function () {});
+      if (state.profile) api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents)).catch(function () {});
     }
   });
 }

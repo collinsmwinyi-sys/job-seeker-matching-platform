@@ -32,6 +32,8 @@ function jobFromDemo(j, enteredBy) {
     pathway: j.pathway ? (PATHWAY_TO_API[j.pathway] || null) : null,
     skills: j.skills || [], roles: j.roles || [], keywords: j.keywords || [],
     workMode: j.work_mode || 'onsite', pay: j.pay || null,
+    requiredDocs: Array.isArray(j.required_docs) ? j.required_docs : [],
+    requiredDocsNote: j.required_docs_note || '', interviewRequired: j.interview_required !== false,
     status: j.status || 'open', source: 'sample', sample: true,
     enteredBy: enteredBy || 'Overall Admin', createdAt: daysAgoISO(14)
   };
@@ -40,7 +42,7 @@ function jobFromDemo(j, enteredBy) {
 const BACKEND_JOBS = [
   { id: 'j1', title: 'Retail Store Manager', company: 'Riverside Retail Group', location: 'Nairobi, Kenya', work_mode: 'onsite', field: 'Retail & Sales', skills: ['sales', 'team leadership', 'customer service', 'inventory', 'p&l', 'merchandising'], roles: ['store manager', 'retail manager', 'general manager'], keywords: ['retail', 'store', 'sales', 'customers', 'team'] },
   { id: 'j2', title: 'Software Engineer (Frontend)', company: 'Kenyan fintech startup', location: 'Remote (Kenya)', work_mode: 'remote', field: 'Technology', skills: ['javascript', 'react', 'html', 'css', 'typescript', 'git'], roles: ['software engineer', 'frontend developer', 'web developer'], keywords: ['software', 'code', 'javascript', 'web', 'developer'] },
-  { id: 'j3', title: 'Registered Nurse — Medical Ward', company: 'Nairobi private hospital', location: 'Nairobi, Kenya', work_mode: 'onsite', field: 'Healthcare', skills: ['patient care', 'nursing', 'clinical', 'medication', 'empathy', 'triage'], roles: ['nurse', 'registered nurse', 'healthcare assistant'], keywords: ['nurse', 'patient', 'hospital', 'care', 'clinical'] },
+  { id: 'j3', title: 'Registered Nurse — Medical Ward', company: 'Nairobi private hospital', location: 'Nairobi, Kenya', work_mode: 'onsite', field: 'Healthcare', skills: ['patient care', 'nursing', 'clinical', 'medication', 'empathy', 'triage'], roles: ['nurse', 'registered nurse', 'healthcare assistant'], keywords: ['nurse', 'patient', 'hospital', 'care', 'clinical'], required_docs: ['education', 'licence'], required_docs_note: 'Degree or diploma in nursing and a valid Nursing Council of Kenya licence' },
   { id: 'j4', title: 'Hotel Front Office Supervisor', company: 'Mombasa beach hotel', location: 'Mombasa, Kenya', work_mode: 'onsite', field: 'Hospitality', skills: ['guest relations', 'front desk', 'hospitality', 'communication', 'bookings', 'customer service'], roles: ['front office supervisor', 'receptionist', 'hotel manager'], keywords: ['hotel', 'guest', 'hospitality', 'front desk'] },
   { id: 'j5', title: 'Digital Marketing Specialist', company: 'Nairobi digital marketing agency', location: 'Nairobi, Kenya', work_mode: 'hybrid', field: 'Marketing', skills: ['seo', 'social media', 'content', 'analytics', 'advertising', 'copywriting'], roles: ['marketing specialist', 'digital marketer', 'content marketer'], keywords: ['marketing', 'social media', 'seo', 'content', 'campaign'] },
   { id: 'j6', title: 'Warehouse Operations Lead', company: 'Thika logistics company', location: 'Thika, Kenya', work_mode: 'onsite', field: 'Operations & Logistics', skills: ['logistics', 'warehouse', 'inventory', 'forklift', 'team leadership', 'safety'], roles: ['operations lead', 'warehouse supervisor', 'logistics coordinator'], keywords: ['warehouse', 'logistics', 'operations', 'inventory'] },
