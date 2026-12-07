@@ -27,10 +27,10 @@ function check(name, cond, extra) {
   else { failed++; console.log(`FAIL  ${name}${extra ? ' — ' + extra : ''}`); }
 }
 
-async function call(method, url, body, token) {
+async function call(method, url, body, token, base) {
   // Cookie-only auth: `token` here is the mw_session cookie value captured
   // from a login response's Set-Cookie header (never from a response body).
-  const res = await fetch(BASE + url, {
+  const res = await fetch((base || BASE) + url, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Cookie: `mw_session=${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined
@@ -47,9 +47,9 @@ async function call(method, url, body, token) {
   return { status: res.status, json, cookie, headers: res.headers };
 }
 
-async function waitForHealth(tries = 50) {
+async function waitForHealth(tries = 50, base) {
   for (let i = 0; i < tries; i++) {
-    try { const r = await fetch(BASE + '/api/health'); if (r.ok) return true; } catch (e) { /* not up yet */ }
+    try { const r = await fetch((base || BASE) + '/api/health'); if (r.ok) return true; } catch (e) { /* not up yet */ }
     await new Promise(r => setTimeout(r, 200));
   }
   return false;
@@ -57,7 +57,9 @@ async function waitForHealth(tries = 50) {
 
 async function main() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD },
+    // Integrations forced OFF for the main phase regardless of the outer
+    // environment: no M-Pesa credentials, no face provider.
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -145,6 +147,46 @@ async function main() {
     const seekerView2 = (r.json.applications || []).find(a => a.id === appId);
     check('seeker now sees the approved outcome', !!seekerView2 && seekerView2.outcome === 'Selected / Passed', JSON.stringify(seekerView2));
 
+    /* --- File uploads: store → owner fetch 200, other seeker 403, no-auth 401 --- */
+    r = await call('POST', '/api/seeker/register', { name: 'Other Seeker', email: 'other.seeker@example.com', password: 'otherpass123' });
+    check('second seeker registers', r.status === 201, JSON.stringify(r.json));
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'otherpass123' });
+    const otherToken = r.cookie;
+    check('second seeker logs in', r.status === 200 && !!otherToken, JSON.stringify(r.json));
+    const pdfB64 = Buffer.from('%PDF-1.4 smoke test certificate').toString('base64');
+    r = await call('POST', '/api/seeker/uploads', { kind: 'document', fileName: 'smoke-cert.pdf', contentBase64: pdfB64 }, otherToken);
+    check('seeker uploads a document (201 + id)', r.status === 201 && !!r.json.id, JSON.stringify(r.json));
+    const uploadId = r.json.id;
+    r = await call('POST', '/api/seeker/uploads', { kind: 'document', fileName: 'evil.exe', contentBase64: pdfB64 }, otherToken);
+    check('upload with a disallowed extension is rejected', r.status === 400, JSON.stringify(r.json));
+    r = await call('POST', '/api/seeker/uploads', { kind: 'document', fileName: 'smoke-cert.pdf', contentBase64: pdfB64 });
+    check('upload without a session is 401', r.status === 401, JSON.stringify(r.json));
+    async function rawGet(url, token) {
+      const res = await fetch(BASE + url, { headers: token ? { Cookie: `mw_session=${token}` } : {} });
+      return { status: res.status, text: await res.text() };
+    }
+    let fr = await rawGet(`/api/files/${uploadId}`, otherToken);
+    check('owner can fetch their uploaded file (200)', fr.status === 200 && fr.text.includes('smoke test certificate'), `status=${fr.status}`);
+    fr = await rawGet(`/api/files/${uploadId}`, seekerToken);
+    check('another seeker fetching the file is 403', fr.status === 403, `status=${fr.status}`);
+    fr = await rawGet(`/api/files/${uploadId}`);
+    check('fetching the file with no session is 401', fr.status === 401, `status=${fr.status}`);
+    fr = await rawGet(`/api/files/${uploadId}`, adminToken);
+    check('admin can fetch the uploaded file (200)', fr.status === 200, `status=${fr.status}`);
+
+    /* --- Admin-assisted password reset: old login fails, new login works, old session dies --- */
+    const otherId = (await call('GET', '/api/admin/seekers', null, adminToken)).json.seekers.find(s => s.email === 'other.seeker@example.com').id;
+    r = await call('POST', `/api/admin/seekers/${otherId}/reset-password`, { password: 'short' }, adminToken);
+    check('reset-password rejects a short password', r.status === 400, JSON.stringify(r.json));
+    r = await call('POST', `/api/admin/seekers/${otherId}/reset-password`, { password: 'brand-new-pass-1' }, adminToken);
+    check('admin resets the seeker password', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+    r = await call('GET', '/api/seeker/me', null, otherToken);
+    check("reset invalidates the seeker's old session", r.status === 401, JSON.stringify(r.json));
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'otherpass123' });
+    check('old password no longer logs in', r.status === 401, JSON.stringify(r.json));
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'brand-new-pass-1' });
+    check('new password logs in', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+
     /* --- Employer invite: create → intake → approve --- */
     r = await call('POST', '/api/admin/invites', { employerName: 'Smoke Hotels', contactEmail: 'hr@smoke-hotels.example' }, adminToken);
     check('admin creates invite (token returned once)', r.status === 201 && !!r.json.token, JSON.stringify(r.json && { status: r.status }));
@@ -162,6 +204,15 @@ async function main() {
     r = await call('GET', `/api/employer/${inviteToken}`);
     const cand = (r.json.candidates || []).find(c => c.seekerId === seekerId);
     check('employer sees match count with the seeker as an unreleased candidate', r.status === 200 && r.json.matchCount >= 1 && !!cand && cand.released === false && !cand.profile, JSON.stringify(r.json));
+    check('employer payload reports mpesaEnabled false while Daraja is unconfigured', r.json.mpesaEnabled === false, JSON.stringify(r.json.mpesaEnabled));
+
+    /* --- M-Pesa pay-fee fails safe while unconfigured; callback hygiene --- */
+    r = await call('POST', `/api/employer/${inviteToken}/pay-fee`, { seekerId, phone: '0712345678' });
+    check('pay-fee returns 501 when M-Pesa is not configured (manual confirmation stays in charge)', r.status === 501 && /confirm your payment manually/.test((r.json && r.json.error) || ''), `status ${r.status} ${JSON.stringify(r.json)}`);
+    r = await call('POST', '/api/payments/mpesa/callback', {});
+    check('M-Pesa callback rejects a malformed payload (400)', r.status === 400, `status ${r.status}`);
+    r = await call('POST', '/api/payments/mpesa/callback', { Body: { stkCallback: { MerchantRequestID: 'm-1', CheckoutRequestID: 'ws_CO_unknown_smoke', ResultCode: 0, ResultDesc: 'Success' } } });
+    check('M-Pesa callback acknowledges an unknown checkout with 200 (idempotent)', r.status === 200 && r.json.ResultCode === 0, `status ${r.status} ${JSON.stringify(r.json)}`);
 
     /* --- Release is refused before the fee; fee confirm → release --- */
     r = await call('POST', `/api/admin/invites/${inviteId}/release`, { seekerId }, adminToken);
@@ -173,6 +224,24 @@ async function main() {
     r = await call('GET', `/api/employer/${inviteToken}`);
     const cand2 = (r.json.candidates || []).find(c => c.seekerId === seekerId);
     check('released candidate shows profile summary but NO contact email', !!cand2 && cand2.released === true && !!cand2.profile && !cand2.contact && cand2.profile.name === 'Smoke Seeker', JSON.stringify(cand2));
+
+    /* --- Released employer can view the seeker's uploaded CV via the invite token --- */
+    r = await call('POST', '/api/seeker/uploads', { kind: 'cv', fileName: 'smoke-cv.pdf', contentBase64: pdfB64 }, seekerToken);
+    check('main seeker uploads their CV file', r.status === 201 && !!r.json.id, JSON.stringify(r.json));
+    const cvUploadId = r.json.id;
+    r = await call('PUT', '/api/seeker/profile', { cvFileName: 'smoke-cv.pdf', cvStorageId: cvUploadId }, seekerToken);
+    check('CV storage id links onto the profile', r.status === 200 && r.json.seeker.profile.cvStorageId === cvUploadId, JSON.stringify(r.json && r.json.seeker && r.json.seeker.profile));
+    async function rawGetQ(url) {
+      const res = await fetch(BASE + url);
+      return { status: res.status, text: await res.text() };
+    }
+    let ef = await rawGetQ(`/api/files/${cvUploadId}?token=${inviteToken}`);
+    check('released employer fetches the CV with the invite token (200)', ef.status === 200 && ef.text.includes('smoke test certificate'), `status=${ef.status}`);
+    ef = await rawGetQ(`/api/files/${cvUploadId}?token=bogus-token`);
+    check('a bogus invite token cannot fetch the file (403)', ef.status === 403, `status=${ef.status}`);
+    r = await call('GET', `/api/employer/${inviteToken}`);
+    const cand3 = (r.json.candidates || []).find(c => c.seekerId === seekerId);
+    check('released candidate payload exposes the CV storage id', !!cand3 && !!cand3.profile && cand3.profile.cvStorageId === cvUploadId, JSON.stringify(cand3 && cand3.profile));
 
     /* --- Payment auto-recorded exactly once --- */
     r = await call('POST', `/api/admin/invites/${inviteId}/confirm-fee`, { seekerId }, adminToken);
@@ -203,6 +272,36 @@ async function main() {
     const p1 = r.json.seeker.interview.part1;
     check('server recomputes Part 1 score (posted 98 is ignored)', r.status === 200 && p1.done === true && p1.score !== 98 && typeof p1.score === 'number', JSON.stringify(p1));
     check('server summary replaces the posted summary', p1.summary !== 'gamed' && /Server-scored/.test(p1.summary), p1.summary);
+
+    /* --- Face verification: mock provider drives verified vs pending_review ---
+     * A second server instance with FACE_VERIFY_PROVIDER=mock and its own
+     * throwaway data file. mock-pass → verified; mock-fail → pending_review
+     * with the provider reason stored; fallback stays pending_review even
+     * under a provider (the fallback rule wins). */
+    const MOCK_PORT = PORT + 1;
+    const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}`;
+    const mockDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mock-'));
+    const mockChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: String(MOCK_PORT), DATA_FILE: path.join(mockDir, 'db.json'), ADMIN_PASSWORD, FACE_VERIFY_PROVIDER: 'mock' },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    try {
+      check('mock-provider server boots', await waitForHealth(50, MOCK_BASE));
+      async function mockSeeker(email, selfieRef) {
+        await call('POST', '/api/seeker/register', { name: 'Mock Seeker', email, password: 'mock-pass-123' }, null, MOCK_BASE);
+        const login = await call('POST', '/api/seeker/login', { email, password: 'mock-pass-123' }, null, MOCK_BASE);
+        return call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef, idFrontRef: 'cap_front_mock' }, login.cookie, MOCK_BASE);
+      }
+      r = await mockSeeker('mock.pass@example.com', 'mock-pass-selfie');
+      check('mock provider PASS verifies the seeker (provider recorded)', r.status === 200 && r.json.verification.status === 'verified' && r.json.verification.provider === 'mock', JSON.stringify(r.json));
+      r = await mockSeeker('mock.fail@example.com', 'mock-fail-selfie');
+      check('mock provider FAIL routes to pending_review with its reason stored', r.status === 200 && r.json.verification.status === 'pending_review' && r.json.verification.provider === 'mock' && r.json.verification.providerReason === 'Mock provider: face did not match', JSON.stringify(r.json));
+      r = await mockSeeker('mock.fallback@example.com', 'fallback');
+      check('fallback capture stays pending_review under a provider (provider ignored)', r.status === 200 && r.json.verification.status === 'pending_review' && !r.json.verification.provider, JSON.stringify(r.json));
+    } finally {
+      mockChild.kill('SIGTERM');
+      fs.rmSync(mockDir, { recursive: true, force: true });
+    }
   } finally {
     child.kill('SIGTERM');
     fs.rmSync(tmpDir, { recursive: true, force: true });
