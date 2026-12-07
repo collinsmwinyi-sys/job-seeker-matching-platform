@@ -352,6 +352,103 @@ async function main() {
       mailChild.kill('SIGTERM');
       fs.rmSync(mailDir, { recursive: true, force: true });
     }
+
+    /* --- Self-service password reset over REAL SMTP (local TLS stub) ---
+     * A fourth server instance pointed at a throwaway implicit-TLS SMTP
+     * stub running in THIS process (self-signed cert minted with the
+     * openssl CLI; the app server is spawned with
+     * NODE_TLS_REJECT_UNAUTHORIZED=0 because that cert is self-signed).
+     * Proves the hand-rolled SMTP client end to end — greeting, EHLO,
+     * AUTH LOGIN, MAIL/RCPT, DATA — the stub must receive the reset
+     * email with its #reset= link, and the emailed token must complete
+     * a reset. Skipped (not failed) if openssl is unavailable. */
+    let smtpStub = null;
+    const smtpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-smtp-'));
+    try {
+      const { execFileSync } = require('child_process');
+      const tlsLib = require('tls');
+      const keyFile = path.join(smtpDir, 'key.pem');
+      const certFile = path.join(smtpDir, 'cert.pem');
+      let certOk = true;
+      try {
+        execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-keyout', keyFile, '-out', certFile,
+          '-days', '1', '-nodes', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'], { stdio: 'ignore' });
+      } catch (e) { certOk = false; }
+      if (!certOk) {
+        console.log('SKIP  SMTP stub tests (openssl CLI unavailable)');
+      } else {
+        const received = [];
+        smtpStub = tlsLib.createServer({ key: fs.readFileSync(keyFile), cert: fs.readFileSync(certFile) }, (sock) => {
+          sock.setEncoding('utf8');
+          sock.write('220 stub.example ESMTP ready\r\n');
+          let buf = '';
+          let state = 'cmd'; // cmd | authUser | authPass | data
+          let dataBuf = '';
+          sock.on('data', (chunk) => {
+            buf += chunk;
+            let idx;
+            while ((idx = buf.indexOf('\r\n')) >= 0) {
+              const line = buf.slice(0, idx);
+              buf = buf.slice(idx + 2);
+              if (state === 'data') {
+                if (line === '.') { received.push(dataBuf); dataBuf = ''; state = 'cmd'; sock.write('250 2.0.0 OK queued\r\n'); }
+                else dataBuf += line + '\n';
+                continue;
+              }
+              const up = line.toUpperCase();
+              if (up.startsWith('EHLO') || up.startsWith('HELO')) sock.write('250 stub.example greets you\r\n');
+              else if (up === 'AUTH LOGIN') { state = 'authUser'; sock.write('334 VXNlcm5hbWU6\r\n'); }
+              else if (state === 'authUser') { state = 'authPass'; sock.write('334 UGFzc3dvcmQ6\r\n'); }
+              else if (state === 'authPass') { state = 'cmd'; sock.write('235 2.7.0 Authentication successful\r\n'); }
+              else if (up.startsWith('MAIL FROM')) sock.write('250 2.1.0 OK\r\n');
+              else if (up.startsWith('RCPT TO')) sock.write('250 2.1.5 OK\r\n');
+              else if (up === 'DATA') { state = 'data'; sock.write('354 End data with <CR><LF>.<CR><LF>\r\n'); }
+              else if (up === 'QUIT') { sock.write('221 2.0.0 Bye\r\n'); sock.end(); }
+              else sock.write('502 5.5.2 Command not recognised\r\n');
+            }
+          });
+          sock.on('error', () => { /* client went away mid-test */ });
+        });
+        await new Promise(res => smtpStub.listen(0, '127.0.0.1', res));
+        const stubPort = smtpStub.address().port;
+        const SMTP_APP_PORT = PORT + 3;
+        const SMTP_BASE = `http://127.0.0.1:${SMTP_APP_PORT}`;
+        const smtpChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+          env: { ...process.env, PORT: String(SMTP_APP_PORT), DATA_FILE: path.join(smtpDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(stubPort), SMTP_USER: 'admin@matchwork.co.ke', SMTP_PASS: 'stub-app-password', MAIL_FROM: 'no-reply@matchwork.co.ke', NODE_TLS_REJECT_UNAUTHORIZED: '0', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
+          stdio: ['ignore', 'pipe', 'pipe']
+        });
+        let smtpLog = '';
+        smtpChild.stdout.on('data', d => { smtpLog += d; });
+        smtpChild.stderr.on('data', d => { smtpLog += d; });
+        try {
+          check('smtp-mode server boots', await waitForHealth(50, SMTP_BASE));
+          const smtpCreds = { name: 'SMTP Seeker', email: 'smtp.seeker@example.com', password: 'smtp-old-pass-1' };
+          r = await call('POST', '/api/seeker/register', smtpCreds, null, SMTP_BASE);
+          check('smtp-flow seeker registers on the smtp server', r.status === 201, JSON.stringify(r.json));
+          r = await call('POST', '/api/auth/forgot-password', { email: smtpCreds.email }, null, SMTP_BASE);
+          check('forgot-password over SMTP returns the generic 200', r.status === 200 && r.json.message === 'If an account exists for that email, a reset link is on its way. The link works for 1 hour.', JSON.stringify(r.json));
+          let mail = '';
+          for (let i = 0; i < 25 && !mail; i++) {
+            mail = received.find(m => m.includes('To: ' + smtpCreds.email)) || '';
+            if (!mail) await new Promise(res2 => setTimeout(res2, 200));
+          }
+          check('the SMTP stub received the reset email (client completed the SMTP conversation)', !!mail, smtpLog.trim().split('\n').slice(-3).join(' | '));
+          check('the emailed reset link is inside the SMTP message', !!mail && mail.includes('https://matchwork.co.ke/#reset='), mail.slice(0, 200));
+          check('no SMTP failure was logged by the smtp server', !smtpLog.includes('[mail] SMTP failed'), smtpLog.trim().split('\n').slice(-3).join(' | '));
+          const smtpTokenMatch = mail.match(/#reset=([0-9a-f]{64})/);
+          const smtpToken = smtpTokenMatch ? smtpTokenMatch[1] : 'missing-token';
+          r = await call('POST', '/api/auth/reset-password', { token: smtpToken, password: 'smtp-new-pass-1' }, null, SMTP_BASE);
+          check('the SMTP-emailed token completes the reset', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+          r = await call('POST', '/api/seeker/login', { email: smtpCreds.email, password: 'smtp-new-pass-1' }, null, SMTP_BASE);
+          check('new password logs in after the SMTP reset', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+        } finally {
+          smtpChild.kill('SIGTERM');
+        }
+      }
+    } finally {
+      if (smtpStub) smtpStub.close();
+      fs.rmSync(smtpDir, { recursive: true, force: true });
+    }
   } finally {
     child.kill('SIGTERM');
     fs.rmSync(tmpDir, { recursive: true, force: true });

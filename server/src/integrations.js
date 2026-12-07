@@ -21,6 +21,7 @@
  */
 const crypto = require('crypto');
 const fs = require('fs');
+const net = require('net');
 const tls = require('tls');
 
 /* ============================ M-Pesa Daraja ============================ */
@@ -203,9 +204,13 @@ async function verifyIdentity(captures) {
  *      to that file (TEST MODE — used by the smoke tests; never set it in
  *      production). Returns { sent: true, mode: 'capture' }.
  *   2. SMTP configured (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS,
- *      MAIL_FROM) → send over implicit TLS (port 465 style) with the
- *      minimal hand-rolled SMTP client below — no dependencies.
- *      Returns { sent: true, mode: 'smtp' } or { sent: false, error }.
+ *      MAIL_FROM) → send with the minimal hand-rolled SMTP client below
+ *      — no dependencies. It tries the configured port first (465 =
+ *      implicit TLS, IPv4 forced); if the connection or greeting stage
+ *      fails there it retries once on port 587 with STARTTLS. Every
+ *      stage has its own timeout and failures are logged/returned with
+ *      the stage named (see smtpSend). Returns { sent: true, mode:
+ *      'smtp', detail } or { sent: false, mode: 'smtp', error }.
  *   3. Otherwise { sent: false, mode: 'none' }.
  * sendMail NEVER throws: a mail problem must not break the request path.
  * Go-live (Zoho) checklist: FOLLOW_UP.md item 4. */
@@ -220,90 +225,195 @@ function mailerConfigured() {
   return !!process.env.MAIL_CAPTURE_FILE || smtpConfigured();
 }
 
-/** Minimal SMTP client over implicit TLS (EHLO → AUTH LOGIN → MAIL/RCPT → DATA → QUIT). */
-function smtpSend({ to, subject, text }) {
-  return new Promise((resolve) => {
-    const host = String(process.env.SMTP_HOST);
-    const port = Number(process.env.SMTP_PORT) || 465;
-    const user = String(process.env.SMTP_USER);
-    const pass = String(process.env.SMTP_PASS);
-    const from = mailFrom();
-    let socket;
-    try {
-      socket = tls.connect({ host, port, servername: host });
-    } catch (e) {
-      return resolve({ sent: false, mode: 'smtp', error: `SMTP connect failed: ${e.message}` });
-    }
-    let done = false;
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      try { socket.end(); } catch (e) { /* already closed */ }
-      resolve(result);
-    };
-    const timer = setTimeout(() => finish({ sent: false, mode: 'smtp', error: 'SMTP timed out.' }), 20000);
-    /* Reply pump: SMTP replies may be multi-line ("250-…" lines until a
-     * final "250 …" line); each completed reply wakes the oldest waiter. */
-    let buf = '';
-    let current = '';
-    const waiters = [];
-    socket.on('data', (chunk) => {
-      buf += chunk.toString('utf8');
-      let idx;
-      while ((idx = buf.indexOf('\r\n')) >= 0) {
-        const line = buf.slice(0, idx);
-        buf = buf.slice(idx + 2);
-        current += (current ? '\n' : '') + line;
-        if (/^\d{3} /.test(line)) {
-          const reply = current;
-          current = '';
-          const w = waiters.shift();
-          if (w) w(reply);
-        }
+/* ===================== SMTP transport (hand-rolled) =====================
+ * smtpSend tries the configured port first (465 = implicit TLS). If the
+ * connection or greeting stage fails/times out there, it retries ONCE on
+ * port 587 with STARTTLS — cloud hosts can break one path but not the
+ * other (IPv6-first DNS resolution hanging the connect is the classic:
+ * every connect below forces IPv4 via family: 4). Later-stage failures
+ * (auth, recipient, content) are NOT retried: they would fail identically
+ * on the other port, and repeated AUTH attempts can lock the account.
+ *
+ * Diagnostics: each stage (connect, greeting, ehlo, starttls, auth,
+ * mail, rcpt, data, body) gets its own ~15s timeout instead of one blunt
+ * whole-send timer. A failure logs ONE line —
+ *   [mail] SMTP failed at stage=<stage>: <server message>
+ * — and sendMail returns error "<stage>: <message>", so the server logs
+ * say exactly where the conversation broke down. Credentials (and their
+ * base64 forms) are never written to the log or the error. */
+
+const SMTP_STAGE_TIMEOUT_MS = 15000;
+
+class SmtpStageError extends Error {
+  constructor(stage, message) {
+    super(message);
+    this.stage = stage;
+  }
+}
+
+/** EHLO needs a plain hostname — ours is the domain of MAIL_FROM. */
+function smtpEhloName() {
+  return mailFrom().split('@')[1] || 'matchwork.co.ke';
+}
+
+/** One SMTP conversation attempt on one port. Never throws. */
+async function smtpAttempt({ host, port, starttls, user, pass, from, to, subject, text }) {
+  let stage = 'connect';
+  let socket = null;
+  let buf = '';
+  let current = '';
+  let failure = null;
+  const replies = [];
+  const waiters = [];
+
+  /* Reply pump: SMTP replies may be multi-line ("250-…" lines until a
+   * final "250 …" line); each completed reply wakes the oldest waiter. */
+  const deliver = (reply) => {
+    const w = waiters.shift();
+    if (w) { clearTimeout(w.timer); w.resolve(reply); } else replies.push(reply);
+  };
+  const setFailure = (err) => {
+    if (!failure) failure = err;
+    const w = waiters.shift();
+    if (w) { clearTimeout(w.timer); w.reject(failure); }
+  };
+  const onData = (chunk) => {
+    buf += chunk.toString('utf8');
+    let idx;
+    while ((idx = buf.indexOf('\r\n')) >= 0) {
+      const line = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      current += (current ? '\n' : '') + line;
+      if (/^\d{3}( |$)/.test(line)) {
+        const reply = current;
+        current = '';
+        deliver(reply);
       }
+    }
+  };
+  const onError = (e) => setFailure(new SmtpStageError(stage, e.message));
+  const onClose = () => setFailure(new SmtpStageError(stage, 'connection closed by the server'));
+  const bind = (s) => { s.on('data', onData); s.on('error', onError); s.on('close', onClose); };
+  const unbind = (s) => { s.removeListener('data', onData); s.removeListener('error', onError); s.removeListener('close', onClose); };
+
+  const nextReply = () => {
+    if (failure) return Promise.reject(failure);
+    if (replies.length) return Promise.resolve(replies.shift());
+    return new Promise((resolve, reject) => {
+      const w = { resolve, reject, timer: null };
+      w.timer = setTimeout(() => {
+        const i = waiters.indexOf(w);
+        if (i >= 0) waiters.splice(i, 1);
+        reject(new SmtpStageError(stage, `timed out after ${SMTP_STAGE_TIMEOUT_MS / 1000}s waiting for the server reply`));
+      }, SMTP_STAGE_TIMEOUT_MS);
+      waiters.push(w);
     });
-    socket.on('error', (e) => finish({ sent: false, mode: 'smtp', error: `SMTP error: ${e.message}` }));
-    const nextReply = () => new Promise(r => waiters.push(r));
-    async function cmd(line, okCodes) {
-      if (line !== null) socket.write(line + '\r\n');
-      const reply = await nextReply();
-      const code = reply.slice(0, 3);
-      if (!okCodes.includes(code)) {
-        throw new Error(`SMTP expected ${okCodes.join('/')} but got "${reply.split('\n').pop()}"`);
-      }
-      return reply;
+  };
+
+  async function cmd(line, okCodes, stageName) {
+    stage = stageName;
+    if (line !== null) socket.write(line + '\r\n');
+    const reply = await nextReply();
+    const code = reply.slice(0, 3);
+    if (!okCodes.includes(code)) {
+      throw new SmtpStageError(stageName, `server replied "${reply.split('\n').pop()}" (expected ${okCodes.join(' or ')})`);
     }
-    (async () => {
-      try {
-        await cmd(null, ['220']); // server greeting
-        await cmd(`EHLO ${host}`, ['250']);
-        await cmd('AUTH LOGIN', ['334']);
-        await cmd(Buffer.from(user, 'utf8').toString('base64'), ['334']);
-        await cmd(Buffer.from(pass, 'utf8').toString('base64'), ['235']);
-        await cmd(`MAIL FROM:<${from}>`, ['250']);
-        await cmd(`RCPT TO:<${to}>`, ['250', '251']);
-        await cmd('DATA', ['354']);
-        const body = String(text || '').replace(/\r\n/g, '\n').split('\n')
-          .map(l => (l.startsWith('.') ? '.' + l : l)).join('\r\n'); // dot-stuffing
-        const message = [
-          `From: MatchWork <${from}>`,
-          `To: ${to}`,
-          `Subject: ${String(subject).replace(/[\r\n]+/g, ' ')}`,
-          `Date: ${new Date().toUTCString()}`,
-          'MIME-Version: 1.0',
-          'Content-Type: text/plain; charset=utf-8',
-          '',
-          body
-        ].join('\r\n');
-        await cmd(message + '\r\n.', ['250']);
-        try { await cmd('QUIT', ['221', '250']); } catch (e) { /* mail already accepted */ }
-        finish({ sent: true, mode: 'smtp' });
-      } catch (e) {
-        finish({ sent: false, mode: 'smtp', error: e.message });
-      }
-    })();
-  });
+    return reply;
+  }
+
+  try {
+    /* --- connect (IPv4 forced) --- */
+    stage = 'connect';
+    socket = await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new SmtpStageError('connect', `timed out after ${SMTP_STAGE_TIMEOUT_MS / 1000}s connecting to ${host}:${port}`)),
+        SMTP_STAGE_TIMEOUT_MS);
+      const onConnect = () => { clearTimeout(timer); resolve(s); };
+      const s = starttls
+        ? net.connect({ host, port, family: 4 }, onConnect)
+        : tls.connect({ host, port, servername: host, family: 4 }, onConnect);
+      socket = s;
+      s.once('error', (e) => { clearTimeout(timer); reject(new SmtpStageError('connect', e.message)); });
+    });
+    bind(socket);
+
+    await cmd(null, ['220'], 'greeting');
+    await cmd(`EHLO ${smtpEhloName()}`, ['250'], 'ehlo');
+
+    if (starttls) {
+      await cmd('STARTTLS', ['220'], 'starttls');
+      stage = 'starttls';
+      const plain = socket;
+      unbind(plain);
+      plain.removeAllListeners('error'); // also drops the stale connect-stage handler
+      socket = await new Promise((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new SmtpStageError('starttls', `timed out after ${SMTP_STAGE_TIMEOUT_MS / 1000}s during the TLS upgrade`)),
+          SMTP_STAGE_TIMEOUT_MS);
+        const secure = tls.connect({ socket: plain, servername: host }, () => { clearTimeout(timer); resolve(secure); });
+        secure.once('error', (e) => { clearTimeout(timer); reject(new SmtpStageError('starttls', e.message)); });
+      });
+      buf = '';
+      current = '';
+      bind(socket);
+      await cmd(`EHLO ${smtpEhloName()}`, ['250'], 'ehlo');
+    }
+
+    await cmd('AUTH LOGIN', ['334'], 'auth');
+    await cmd(Buffer.from(user, 'utf8').toString('base64'), ['334'], 'auth');
+    await cmd(Buffer.from(pass, 'utf8').toString('base64'), ['235'], 'auth');
+    await cmd(`MAIL FROM:<${from}>`, ['250'], 'mail');
+    await cmd(`RCPT TO:<${to}>`, ['250', '251'], 'rcpt');
+    await cmd('DATA', ['354'], 'data');
+    const body = String(text || '').replace(/\r\n/g, '\n').split('\n')
+      .map(l => (l.startsWith('.') ? '.' + l : l)).join('\r\n'); // dot-stuffing
+    const message = [
+      `From: MatchWork <${from}>`,
+      `To: ${to}`,
+      `Subject: ${String(subject).replace(/[\r\n]+/g, ' ')}`,
+      `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${crypto.randomBytes(12).toString('hex')}@${smtpEhloName()}>`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      body
+    ].join('\r\n');
+    await cmd(message + '\r\n.', ['250'], 'body');
+    /* The mail is accepted (250 to the DATA body). QUIT is a courtesy —
+     * succeed even if the server hangs up without answering it. */
+    try { socket.write('QUIT\r\n'); } catch (e) { /* already gone */ }
+    return { sent: true, mode: 'smtp', detail: starttls ? `port ${port} starttls` : `port ${port} implicit-tls` };
+  } catch (e) {
+    const err = e instanceof SmtpStageError ? e : new SmtpStageError(stage, e.message);
+    return { sent: false, mode: 'smtp', stage: err.stage, message: err.message, error: `${err.stage}: ${err.message}` };
+  } finally {
+    try { if (socket) socket.destroy(); } catch (e) { /* already closed */ }
+  }
+}
+
+/** Orchestrates the attempts: configured port, then the 587 STARTTLS retry. */
+async function smtpSend({ to, subject, text }) {
+  const host = String(process.env.SMTP_HOST);
+  const configuredPort = Number(process.env.SMTP_PORT) || 465;
+  const base = {
+    host,
+    user: String(process.env.SMTP_USER),
+    pass: String(process.env.SMTP_PASS),
+    from: mailFrom(),
+    to, subject, text
+  };
+  const attempts = configuredPort === 587
+    ? [{ port: 587, starttls: true }]
+    : [{ port: configuredPort, starttls: false }, { port: 587, starttls: true }];
+  let last = null;
+  for (const a of attempts) {
+    const r = await smtpAttempt({ ...base, ...a });
+    if (r.sent) return r;
+    last = r;
+    console.warn(`[mail] SMTP failed at stage=${r.stage} (port ${a.port}${a.starttls ? ' starttls' : ''}): ${r.message}`);
+    if (r.stage !== 'connect' && r.stage !== 'greeting') break;
+  }
+  return last;
 }
 
 async function sendMail({ to, subject, text } = {}) {
