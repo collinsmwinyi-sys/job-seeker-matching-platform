@@ -591,6 +591,12 @@ body.logged-in .pub-link{display:none}
 <div class="card hidden" id="adminPanel">
 <div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
 <div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
+<div id="adminSampleSection" style="margin:14px 0">
+<h3>Sample data (demo)</h3>
+<p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
+<div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
+<p class="formmsg" id="sampleStatus"></p>
+</div>
 <div class="btnrow" id="adminTabBar" style="margin:12px 0">
 <button type="button" class="btn small" data-atab="tabJobs">Jobs</button>
 <button type="button" class="btn ghost small" data-atab="tabSeekers">Seekers</button>
@@ -3459,7 +3465,7 @@ function removeSampleData(){
 }
 function renderSampleStatus(){
   const el=$("sampleStatus");if(!el)return;
-  if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins: sample seekers use password demo1234 (emails are listed by the Log in form on the main site); sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
+  if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins (admin only — not shown on the public Log in page): sample seekers sign in with their sample emails and password demo1234; sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
   else{el.className="formmsg";el.textContent="No sample data is loaded right now."}
 }
 function renderDemoNotes(){/* Live platform: no demo logins or sample-data prompts are shown. */}
