@@ -320,7 +320,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn" type="submit">Log in</button></div>
 <p class="formmsg" id="loginMsg"></p>
 <p class="sub">Use the email and password you registered with. Logging back in returns you to all your saved progress.</p>
-<p class="sub">Forgot your password? Contact <a href="mailto:support@matchwork.co.ke">support@matchwork.co.ke</a> and the MatchWork team will reset it for you.</p>
+<p class="sub"><a href="#" id="forgotPwLink">Forgot your password?</a></p>
 </form>
 <p class="sub" style="margin-top:12px">New to MatchWork? <a href="#" id="loginToReg">Create an account →</a></p>
 </section>
@@ -347,6 +347,42 @@ body.logged-in .pub-link{display:none}
 <p><strong>Keep communication on the platform.</strong> Until an admin-confirmed handover, all communication between seekers and employers must stay on MatchWork. Sharing phone numbers, email addresses or other contact details in platform chat is blocked.</p>
 <p><strong>Truthful accounts.</strong> The information, documents and identity you provide must be true and your own. The admin may remove accounts that are false, misleading or abusive, and may end access for anyone who misuses the platform.</p>
 <div class="btnrow"><button class="btn ghost" id="legalBack" type="button">&larr; Back</button></div>
+</section>
+</div>
+</div>
+
+<!-- ================= FORGOT PASSWORD VIEW ================= -->
+<div id="viewForgot" class="view hidden">
+<div class="centerwrap">
+<section class="card">
+<h2 style="margin-top:0">Forgot your password?</h2>
+<p class="sub">Enter the email you registered with and we'll email you a link to set a new password. The link works for 1 hour.</p>
+<form id="forgotForm">
+<label for="forgotEmail">Email</label><input id="forgotEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<div class="btnrow"><button class="btn" type="submit">Send reset link</button></div>
+<p class="formmsg" id="forgotMsg"></p>
+</form>
+<p class="sub hidden" id="forgotStandaloneNote">Password reset by email is available on the live site, <strong>matchwork.co.ke</strong>.</p>
+<p class="sub">Still stuck? Contact <a href="mailto:support@matchwork.co.ke">support@matchwork.co.ke</a> and the team can reset it for you.</p>
+<p class="sub" style="margin-top:12px"><a href="#" id="forgotBack">&larr; Back to Log in</a></p>
+</section>
+</div>
+</div>
+
+<!-- ================= RESET PASSWORD VIEW (arrived from the email link) ================= -->
+<div id="viewReset" class="view hidden">
+<div class="centerwrap">
+<section class="card">
+<h2 style="margin-top:0">Set a new password</h2>
+<p class="sub">Choose a new password for your MatchWork account.</p>
+<form id="resetForm">
+<label for="resetPw">New password</label><input id="resetPw" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="resetPw2">Confirm new password</label><input id="resetPw2" type="password" required minlength="8" autocomplete="new-password" placeholder="Type it again">
+<div class="btnrow"><button class="btn" type="submit">Set new password</button></div>
+<p class="formmsg" id="resetMsg"></p>
+</form>
+<p class="sub">Still stuck? Contact <a href="mailto:support@matchwork.co.ke">support@matchwork.co.ke</a> and the team can reset it for you.</p>
+<p class="sub" style="margin-top:12px"><a href="#" id="resetBack">&larr; Back to Log in</a></p>
 </section>
 </div>
 </div>
@@ -2680,6 +2716,70 @@ function renderAdminApps(){
   }));
 }
 function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps();if(adminRole==="owner"){renderAdminVerifications();renderAdminPayments();renderAdminTeam()}}}
+/* ---------- Self-service password reset ----------
+ * The Log in screen's "Forgot your password?" link opens viewForgot; the
+ * reset email links back to this page as #reset=<token>, which
+ * initPasswordReset() picks up on load and opens viewReset. The actual
+ * API calls go through the api.js bridges (window.mwForgotPassword /
+ * window.mwResetPassword), which exist only in live server mode — in
+ * standalone mode the views explain that email reset lives on
+ * matchwork.co.ke, with the support@ fallback (the admin-assisted reset)
+ * for extreme cases. */
+let RESET_TOKEN=null;
+function initPasswordReset(){
+  const link=$("forgotPwLink");
+  if(link)link.addEventListener("click",e=>{
+    e.preventDefault();
+    const standalone=typeof window.mwForgotPassword!=="function";
+    const form=$("forgotForm"),note=$("forgotStandaloneNote");
+    if(form)form.classList.toggle("hidden",standalone);
+    if(note)note.classList.toggle("hidden",!standalone);
+    showScreen("forgot");
+  });
+  const ff=$("forgotForm");
+  if(ff)ff.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const msg=$("forgotMsg");msg.className="formmsg";
+    if(typeof window.mwForgotPassword!=="function"){
+      const note=$("forgotStandaloneNote");if(note)note.classList.remove("hidden");
+      ff.classList.add("hidden");return;
+    }
+    try{
+      await window.mwForgotPassword($("forgotEmail").value.trim());
+      msg.className="formmsg ok";
+      msg.textContent="If an account exists for that email, a reset link is on its way. The link works for 1 hour.";
+      ff.reset();
+    }catch(err){msg.className="formmsg err";msg.textContent=err.message||"Something went wrong — please try again."}
+  });
+  const fb=$("forgotBack");if(fb)fb.addEventListener("click",e=>{e.preventDefault();showScreen("login")});
+  const rb=$("resetBack");if(rb)rb.addEventListener("click",e=>{e.preventDefault();showScreen("login")});
+  const rf=$("resetForm");
+  if(rf)rf.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const msg=$("resetMsg");msg.className="formmsg err";
+    const pw=$("resetPw").value,pw2=$("resetPw2").value;
+    if(pw.length<8){msg.textContent="The new password must be at least 8 characters.";return}
+    if(pw!==pw2){msg.textContent="The passwords don't match — please type the same password twice.";return}
+    if(typeof window.mwResetPassword!=="function"){msg.className="formmsg";msg.textContent="Password reset by email is available on the live site, matchwork.co.ke.";return}
+    try{
+      await window.mwResetPassword(RESET_TOKEN,pw);
+      RESET_TOKEN=null;
+      showScreen("login");
+      const lm=$("loginMsg");if(lm){lm.className="formmsg ok";lm.textContent="Your password has been reset — log in with your new password."}
+    }catch(err){msg.textContent=err.message||"This reset link is invalid or has expired. Please request a new one."}
+  });
+  /* Reset landing: read the token out of the hash, then clear it from
+   * the address bar so it isn't left sitting in browser history.
+   * window.__mwResetActive keeps the normal boot routing (and api.js)
+   * from redirecting this visitor to the landing/app screens. */
+  const m=(location.hash||"").match(/reset=([A-Za-z0-9_-]+)/);
+  if(m){
+    RESET_TOKEN=m[1];
+    window.__mwResetActive=true;
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(err){}
+    showScreen("reset");
+  }
+}
 function initLegal(){
   const open=e=>{e.preventDefault();showScreen("legal");window.scrollTo({top:0,behavior:"smooth"})};
   ["privacyLink","termsLink","regPrivacyLink","regTermsLink"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("click",open)});
@@ -3668,7 +3768,7 @@ function initAdminExtras(){
 
 
 /* ---------- Screen system: one journey screen at a time ---------- */
-const VIEW_IDS={landing:"viewLanding",register:"viewRegister",login:"viewLogin",verify:"viewVerify",app:"viewApp",admin:"adminArea",legal:"viewLegal"};
+const VIEW_IDS={landing:"viewLanding",register:"viewRegister",login:"viewLogin",verify:"viewVerify",app:"viewApp",admin:"adminArea",legal:"viewLegal",forgot:"viewForgot",reset:"viewReset"};
 let currentView="landing";
 let currentAppScreen="home";
 function initialsOf(n){const p=(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return"?";return ((p[0][0]||"")+(p.length>1?p[p.length-1][0]||"":"")).toUpperCase()}
@@ -3898,12 +3998,12 @@ function initNav(){
 
 /* Init */
 (function initTheme(){let t="teal";try{t=localStorage.getItem(THEME_KEY)||"teal"}catch(e){}applyTheme(t);const tsf=$("themeSelectFoot");if(tsf)tsf.addEventListener("change",e=>applyTheme(e.target.value))})();
-reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();initLegal();renderDemoNotes();renderSampleStatus();
+reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();initLegal();initPasswordReset();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&introFullyDone()){runMatching()}
 updateMatchNotification();
 renderEmployerView();
 initNav();
-if(!PHONE_VIEW_ACTIVE&&!employerTokenFromHash()){if(isLoggedIn())routeAfterAuth();else showScreen("landing")}
+if(!PHONE_VIEW_ACTIVE&&!window.__mwResetActive&&!employerTokenFromHash()){if(isLoggedIn())routeAfterAuth();else showScreen("landing")}
 </script>
 <script>
 /* Landing motion (progressive enhancement): scroll-reveal for the sections below the
