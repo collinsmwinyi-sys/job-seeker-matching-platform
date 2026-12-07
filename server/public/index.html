@@ -292,8 +292,8 @@ body.logged-in .pub-link{display:none}
 <h3>Create your account</h3>
 <label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-<label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
-<label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="6" autocomplete="new-password" placeholder="Type your password again">
+<label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="8" autocomplete="new-password" placeholder="Type your password again">
 <div class="btnrow"><button class="btn" type="submit">Register — save my details</button></div>
 <p class="formmsg" id="regMsg"></p>
 </form>
@@ -346,7 +346,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn secondary" id="useDeviceBtn" type="button">Use this device's camera instead</button></div>
 <div id="inlineCapture" class="hidden"></div>
 </div>
-<div id="verifyOkPrompt" class="oknote hidden" style="margin-top:12px"><strong>✓ You're verified</strong> — your selfie matched the photo on your ID, so verification completed automatically. Continue to Step 4 — your profile, CV and introduction interview, all on one page.<div class="btnrow"><button class="btn" id="verifyContinue" type="button">Continue to Step 4</button></div></div>
+<div id="verifyOkPrompt" class="oknote hidden" style="margin-top:12px"><strong>✓ Verification submitted</strong> — your selfie and ID captures have been submitted and are pending a face check — no face comparison has been performed yet. Continue to Step 4 — your profile, CV and introduction interview, all on one page.<div class="btnrow"><button class="btn" id="verifyContinue" type="button">Continue to Step 4</button></div></div>
 </section>
 </div>
 </div>
@@ -475,7 +475,7 @@ body.logged-in .pub-link{display:none}
 </form>
 
 <h3>Upload your CV</h3>
-<p class="sub">Choose a file from your device. It stays in this browser — if it's a text file, a preview appears below.</p>
+<p class="sub">Choose a file from your device. It stays in this browser — if it's a text file, a preview appears below. Only .txt/.md files are read as text; PDF, DOCX and other files are stored by file name only — their contents are not parsed.</p>
 <input type="file" id="cvFile" accept=".txt,.pdf,.doc,.docx,.md,.rtf">
 <p id="cvInfo" class="sub" style="margin-top:10px">No CV added yet.</p>
 <pre id="cvPreview" class="hidden"></pre>
@@ -549,7 +549,7 @@ body.logged-in .pub-link{display:none}
 <h3 style="margin:20px 0 6px">Change password</h3>
 <form id="setPwForm">
 <label for="setPwCurrent">Current password</label><input type="password" id="setPwCurrent" autocomplete="current-password">
-<label for="setPwNew">New password (at least 6 characters)</label><input type="password" id="setPwNew" autocomplete="new-password">
+<label for="setPwNew">New password (at least 8 characters)</label><input type="password" id="setPwNew" autocomplete="new-password">
 <label for="setPwNew2">Type the new password again</label><input type="password" id="setPwNew2" autocomplete="new-password">
 <div class="btnrow"><button class="btn" type="submit">Change password</button></div>
 <p class="formmsg" id="setPwMsg"></p>
@@ -638,7 +638,7 @@ body.logged-in .pub-link{display:none}
 <div id="staffPwBox" class="hidden" style="margin-top:22px">
 <h4>Change my password</h4>
 <form id="staffPwForm">
-<label for="staffNewPw">New password (at least 6 characters)</label>
+<label for="staffNewPw">New password (at least 8 characters)</label>
 <input type="password" id="staffNewPw" autocomplete="new-password">
 <div class="btnrow"><button class="btn" type="submit">Change my password</button></div>
 <p class="formmsg" id="staffPwMsg"></p>
@@ -722,7 +722,7 @@ body.logged-in .pub-link{display:none}
 <input type="text" id="asName" required placeholder="e.g. Kevin Maina">
 <label for="asEmail">Staff email (their sign-in)</label>
 <input type="email" id="asEmail" required placeholder="e.g. kevin@yourcompany.example">
-<label for="asPw">Temporary password (at least 6 characters — they can change it after signing in)</label>
+<label for="asPw">Temporary password (at least 8 characters — they can change it after signing in)</label>
 <input type="password" id="asPw" autocomplete="new-password">
 <div class="btnrow"><button class="btn" type="submit">Add staff member</button></div>
 <p class="formmsg" id="adminStaffMsg"></p>
@@ -846,7 +846,7 @@ function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("log
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
-$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<6){msg.textContent="Please choose a password of at least 6 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
+$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
 $("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
 function doLogout(){stopVideoStage();state.session=null;save();clearActiveLogin();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
@@ -987,7 +987,7 @@ function setAccountVerified(email,flag){
    can see (and revoke) in the Verifications tab. */
 function submitVerification(email,work){
   const now=new Date().toLocaleString();
-  const patch={status:"verified",idType:work.idType||"National ID",face:work.face||null,idFront:work.front||null,idBack:work.back||null,faceFallback:!!work.faceFb,idFrontFallback:!!work.frontFb,idBackFallback:!!work.backFb,submittedAt:now,verifiedAt:now,note:"Verified automatically — the selfie matched the photo on the ID at submission."};
+  const patch={status:"verified",idType:work.idType||"National ID",face:work.face||null,idFront:work.front||null,idBack:work.back||null,faceFallback:!!work.faceFb,idFrontFallback:!!work.frontFb,idBackFallback:!!work.backFb,submittedAt:now,verifiedAt:now,note:"Submitted — pending face check. No face comparison was performed at submission."};
   const ok=setVerificationFor(email,patch);
   if(ok)setAccountVerified(email,true);
   return ok;
@@ -1053,7 +1053,7 @@ function renderVerify(){
   const okp=$("verifyOkPrompt");if(okp)okp.classList.toggle("hidden",!(st==="verified"||isVerified()));
   if(!hasAcc||!status)return;
   let h="";
-  if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your selfie matched the photo on your ID, so you were verified automatically — continue to Step 4 with the button below.</span>';
+  if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your selfie and ID captures were submitted — verification is pending a face check; no automatic face match was performed. Continue to Step 4 with the button below.</span>';
   else if(st==="revoked")h='<span class="badge b-bad">Verification revoked</span> <span class="sub">Your earlier verification was revoked by the admin team. Please verify again below — it is automatic, and you are verified as soon as you submit.</span>';
   else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera. Verification is automatic — you are verified as soon as you submit. Your camera is only requested when you reach an actual capture step and tap Open camera \u2014 never on this screen by itself.</span>';
   status.innerHTML=h;
@@ -1079,7 +1079,7 @@ function showPhoneVerify(token){
   }
   body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong> On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p><div id="pvCapture"></div>';
   buildCaptureUI($("pvCapture"),{onSubmit:function(work){
-    if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>✓ You\'re verified.</strong><br>Your selfie matched the photo on your ID, so your verification completed automatically — no approval, no waiting. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>'}
+    if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>✓ Verification submitted.</strong><br>Your selfie and ID captures have been submitted and are pending a face check — no face comparison has been performed yet. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>'}
     else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
   }});
 }
@@ -1090,7 +1090,7 @@ function initVerification(){
     const box=$("inlineCapture");if(!box)return;
     box.classList.remove("hidden");
     if(!box.dataset.built){box.dataset.built="1";buildCaptureUI(box,{onSubmit:function(work){
-      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("✓ You're verified — your selfie matched the photo on your ID. Verification was automatic: no approval, no waiting. You can continue to Step 4 now.")}
+      if(submitVerification(state.account.email,work)){box.classList.add("hidden");renderVerify();renderProgress();applyAuthUI();alert("✓ Verification submitted — your captures have been submitted and are pending a face check. No face comparison has been performed yet. You can continue to Step 4 now.")}
     }})}
   };
   const g=$("qrGenBtn");if(g)g.onclick=()=>{state._vtoken=null;save();renderVerify()};
@@ -3246,7 +3246,7 @@ function renderAdminTeam(){
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
-  el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 6 characters):");if(!np)return;if(np.length<6){alert("That password is too short.");return}s.hash=fallbackHash(np);saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password.")});
+  el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 8 characters):");if(!np)return;if(np.length<8){alert("That password is too short.");return}s.hash=fallbackHash(np);saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password.")});
 }
 
 /* ---------- Admin: Verification records ----------
@@ -3265,7 +3265,7 @@ function renderAdminVerifications(){
     const img=(src,label)=>'<div style="flex:1;min-width:150px"><p class="sub" style="margin:0 0 4px"><strong>'+label+'</strong></p>'+(src&&src!=="fallback"?'<img src="'+src+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="'+label+'">':'<p class="sub">Fallback submitted — no photo.</p>')+'</div>';
     const revoked=v.status==="revoked";
     d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(revoked?"b-bad":"b-ok")+'">'+(revoked?"Revoked":"Verified ✓")+'</span></p></div></div>'
-    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+'<br>Verification was automatic — the selfie matched the photo on the ID at submission; no approval was involved. This record is kept for reference.</p>'
+    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+'<br>Verification was submitted without a face comparison — no automatic face match was performed. This record is kept for reference.</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
     +(!revoked?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
     el.appendChild(d);
@@ -3478,7 +3478,7 @@ function initAdminExtras(){
   if(tf)tf.addEventListener("submit",e=>{
     e.preventDefault();
     const name=$("asName").value.trim(),email=$("asEmail").value.trim(),pw=$("asPw").value;const msg=$("adminStaffMsg");msg.className="formmsg err";
-    if(pw.length<6){msg.textContent="The temporary password must be at least 6 characters.";return}
+    if(pw.length<8){msg.textContent="The temporary password must be at least 8 characters.";return}
     const l=loadStaff();
     if(l.some(x=>norm(x.email)===norm(email))){msg.textContent="A staff account with that email already exists.";return}
     l.push({name:name,email:email,hash:fallbackHash(pw),active:true,sample:false});saveStaff(l);tf.reset();
@@ -3495,7 +3495,7 @@ function initAdminExtras(){
   const spw=$("staffPwForm");
   if(spw)spw.addEventListener("submit",e=>{
     e.preventDefault();const np=$("staffNewPw").value;const m=$("staffPwMsg");m.className="formmsg err";
-    if(np.length<6){m.textContent="The new password must be at least 6 characters.";return}
+    if(np.length<8){m.textContent="The new password must be at least 8 characters.";return}
     const l=loadStaff();const s=l.find(x=>norm(x.email)===norm(adminStaffEmail||""));
     if(!s){m.textContent="Staff account not found.";return}
     s.hash=fallbackHash(np);saveStaff(l);spw.reset();m.className="formmsg ok";m.textContent="Your password has been changed.";
@@ -3728,7 +3728,7 @@ function initNav(){
     if(!state.account){m.textContent="No account found.";return}
     if($("setPwCurrent").value!==state.account.password){m.textContent="Your current password isn't right.";return}
     const np=$("setPwNew").value;
-    if(np.length<6){m.textContent="The new password must be at least 6 characters.";return}
+    if(np.length<8){m.textContent="The new password must be at least 8 characters.";return}
     if(np!==$("setPwNew2").value){m.textContent="The new passwords don't match.";return}
     state.account.password=np;save();e.target.reset();
     m.className="formmsg ok";m.textContent="Password changed — use it next time you log in.";

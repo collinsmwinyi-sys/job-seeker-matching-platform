@@ -37,13 +37,26 @@ var MWCore = (function () {
 
   async function req(method, path, body, role) {
     var headers = { 'Content-Type': 'application/json' };
+    // Cookie-only auth: the session lives in the HttpOnly `mw_session`
+    // cookie. Browsers send it automatically (credentials: 'same-origin');
+    // under Node (smoke tests) there is no cookie jar, so a cookie value
+    // captured from a Set-Cookie response header is replayed as a Cookie
+    // header, kept ONLY in memory — never in localStorage, and the server
+    // no longer returns session tokens in response bodies.
     var tok = role ? tokens[role] : null;
-    if (tok) headers.Authorization = 'Bearer ' + tok;
+    if (tok && tok !== 'cookie') headers.Cookie = 'mw_session=' + tok;
     var res = await fetch(base + path, {
       method: method, headers: headers,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin'
     });
+    try {
+      var setCookies = (res.headers && res.headers.getSetCookie) ? res.headers.getSetCookie() : [];
+      for (var i = 0; i < setCookies.length; i++) {
+        var m = /mw_session=([^;]*)/.exec(setCookies[i]);
+        if (m && role) tokens[role] = m[1] ? decodeURIComponent(m[1]) : null;
+      }
+    } catch (e) { /* browsers hide Set-Cookie; their own jar handles it */ }
     var json = null;
     try { json = await res.json(); } catch (e) { /* no body */ }
     if (!res.ok) {
@@ -58,7 +71,7 @@ var MWCore = (function () {
     health: function () { return req('GET', '/api/health'); },
     seeker: {
       register: function (b) { return req('POST', '/api/seeker/register', b); },
-      login: async function (b) { var r = await req('POST', '/api/seeker/login', b); if (r.token) tokens.seeker = r.token; return r; },
+      login: async function (b) { var r = await req('POST', '/api/seeker/login', b, 'seeker'); if (!tokens.seeker) tokens.seeker = 'cookie'; return r; },
       logout: function () { return req('POST', '/api/seeker/logout', {}, 'seeker'); },
       me: function () { return req('GET', '/api/seeker/me', null, 'seeker'); },
       rename: function (name) { return req('PATCH', '/api/seeker/me', { name: name }, 'seeker'); },
@@ -77,7 +90,7 @@ var MWCore = (function () {
     },
     admin: {
       setup: function (pw) { return req('POST', '/api/admin/setup', { password: pw }); },
-      login: async function (b) { var r = await req('POST', '/api/admin/login', b); if (r.token) tokens.admin = r.token; return r; },
+      login: async function (b) { var r = await req('POST', '/api/admin/login', b, 'admin'); if (!tokens.admin) tokens.admin = 'cookie'; return r; },
       logout: function () { return req('POST', '/api/admin/logout', {}, 'admin'); },
       me: function () { return req('GET', '/api/admin/me', null, 'admin'); },
       jobs: function () { return req('GET', '/api/admin/jobs', null, 'admin'); },
@@ -211,8 +224,7 @@ if (typeof window === 'undefined' || typeof document === 'undefined') return;
 var api = MWCore.api;
 var SERVER = false;
 var ADMIN_CONFIGURED = false;
-var SEEKER_TOK_KEY = 'mw_srv_seeker_token';
-var ADMIN_TOK_KEY = 'mw_srv_admin_token';
+// Session tokens are NOT stored in localStorage (cookie-only auth).
 var INVITE_TOK_KEY = 'mw_invite_tokens';
 
 var cache = {
@@ -228,8 +240,6 @@ var cache = {
   empStarted: new Set(), samplePresent: false
 };
 
-function storedToken(key) { try { return localStorage.getItem(key) || null; } catch (e) { return null; } }
-function storeToken(key, t) { try { if (t) localStorage.setItem(key, t); else localStorage.removeItem(key); } catch (e) {} }
 function inviteTokenFor(serverId) {
   try { var m = JSON.parse(localStorage.getItem(INVITE_TOK_KEY) || '{}'); if (m[serverId]) return m[serverId]; } catch (e) {}
   return 'srv_' + serverId;
@@ -256,14 +266,17 @@ function setMsg(id, ok, text) { var m = $(id); if (!m) return; m.className = 'fo
 function displaceOtherRole(newRole) {
   var displaced = null;
   if (newRole !== 'seeker' && MWCore.getToken('seeker')) {
-    api.seeker.logout().catch(function () {}); // issued with the token still set
-    MWCore.setToken('seeker', null); storeToken(SEEKER_TOK_KEY, null);
-    if (isLoggedIn()) { displaced = 'seeker'; state.session = null; save(); applyAuthUI(); renderProgress(); }
+    // Cookie-only caveat: in a browser the new login's Set-Cookie has
+    // already replaced the old role's cookie, so a logout call now would
+    // destroy the NEW session. Only send the logout when we hold a real
+    // (Node/in-memory) cookie value for the old role; in browsers the old
+    // session is simply orphaned server-side and expires within 7 days.
+    if (MWCore.getToken('seeker') !== 'cookie') api.seeker.logout().catch(function () {});
+    MWCore.setToken('seeker', null);     if (isLoggedIn()) { displaced = 'seeker'; state.session = null; save(); applyAuthUI(); renderProgress(); }
   }
   if (newRole === 'seeker' && MWCore.getToken('admin')) {
-    api.admin.logout().catch(function () {}); // issued with the token still set
-    MWCore.setToken('admin', null); storeToken(ADMIN_TOK_KEY, null);
-    if (adminAuthed && adminRole) { displaced = adminRole; setAdminRole(null); renderAdmin(); }
+    if (MWCore.getToken('admin') !== 'cookie') api.admin.logout().catch(function () {});
+    MWCore.setToken('admin', null);     if (adminAuthed && adminRole) { displaced = adminRole; setAdminRole(null); renderAdmin(); }
   }
   if (newRole) writeActiveLogin(newRole, newRole === 'seeker' ? (state.session ? state.session.email : '') : (adminStaffEmail || ''));
   return displaced;
@@ -461,8 +474,7 @@ function installSeekerOverrides() {
   window.doLogout = function () {
     if (MWCore.getToken('seeker')) {
       api.seeker.logout().catch(function () {});
-      MWCore.setToken('seeker', null); storeToken(SEEKER_TOK_KEY, null);
-    }
+      MWCore.setToken('seeker', null);     }
     clearActiveLogin();
     return __orig.doLogout.apply(null, arguments);
   };
@@ -1073,7 +1085,7 @@ function installVerifyOverrides() {
             docType: MWCore.DOC_API[work.idType] || 'national-id',
             selfieRef: captureRef(work.face), idFrontRef: captureRef(work.front), idBackRef: captureRef(work.back)
           }).then(function () {
-            body.innerHTML = '<div class="oknote"><strong>✓ You\'re verified.</strong><br>Your selfie matched the photo on your ID, so your verification completed automatically — no approval, no waiting. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>';
+            body.innerHTML = '<div class="oknote"><strong>✓ Verification submitted.</strong><br>Your selfie and ID captures have been submitted and are pending a face check — no face comparison has been performed yet. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>';
           }).catch(function () {
             body.innerHTML = '<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>';
           });
@@ -1096,7 +1108,7 @@ var SUBMITS = {
     var name = $('regName').value.trim(), email = $('regEmail').value.trim();
     var pw = $('regPassword').value, pw2 = $('regPassword2').value;
     var msg = $('regMsg'); msg.className = 'formmsg err';
-    if (pw.length < 6) { msg.textContent = 'Please choose a password of at least 6 characters.'; return; }
+    if (pw.length < 8) { msg.textContent = 'Please choose a password of at least 8 characters.'; return; }
     if (pw !== pw2) { msg.textContent = 'Your passwords don\'t match — please type the same password twice.'; return; }
     try {
       await api.seeker.register({ name: name, email: email, password: pw });
@@ -1116,7 +1128,6 @@ var SUBMITS = {
     try {
       await api.seeker.login({ email: email, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
-    storeToken(SEEKER_TOK_KEY, MWCore.getToken('seeker'));
     var displaced = displaceOtherRole('seeker');
     try { await refreshSeekerData(); } catch (e) { msg.textContent = 'Signed in, but your data could not be loaded. Please try again.'; return; }
     msg.className = 'formmsg ok';
@@ -1158,7 +1169,6 @@ var SUBMITS = {
       if (e.status === 403) { ADMIN_CONFIGURED = true; msg.textContent = 'Admin access is already set up on the server — use the login form below.'; renderAdmin(); return; }
       msg.textContent = e.message; return;
     }
-    storeToken(ADMIN_TOK_KEY, MWCore.getToken('admin'));
     var displaced = displaceOtherRole('owner');
     setAdminRole('owner'); msg.textContent = '';
     await hydrateAdminData(); await maybeAutoSeedServer();
@@ -1173,7 +1183,6 @@ var SUBMITS = {
     try {
       r = await api.admin.login(staffEmail ? { email: staffEmail, password: pw } : { password: pw });
     } catch (e) { msg.textContent = e.message; return; }
-    storeToken(ADMIN_TOK_KEY, MWCore.getToken('admin'));
     var displaced = displaceOtherRole(r.role);
     if (r.role === 'staff') {
       setAdminRole('staff', r.staff.email);
@@ -1222,7 +1231,7 @@ var SUBMITS = {
   adminStaffForm: async function () {
     var name = $('asName').value.trim(), email = $('asEmail').value.trim(), pw = $('asPw').value;
     var msg = $('adminStaffMsg'); msg.className = 'formmsg err';
-    if (pw.length < 6) { msg.textContent = 'The temporary password must be at least 6 characters.'; return; }
+    if (pw.length < 8) { msg.textContent = 'The temporary password must be at least 8 characters.'; return; }
     try {
       await api.admin.staffCreate({ name: name, email: email, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
@@ -1251,7 +1260,7 @@ var SUBMITS = {
   staffPwForm: async function () {
     var np = $('staffNewPw').value;
     var m = $('staffPwMsg'); m.className = 'formmsg err';
-    if (np.length < 6) { m.textContent = 'The new password must be at least 6 characters.'; return; }
+    if (np.length < 8) { m.textContent = 'The new password must be at least 8 characters.'; return; }
     try {
       await api.admin.staffPassword(np);
     } catch (e) { m.textContent = e.message; return; }
@@ -1262,7 +1271,7 @@ var SUBMITS = {
     var m = $('setPwMsg'); m.className = 'formmsg err';
     if (!state.account) { m.textContent = 'No account found.'; return; }
     var np = $('setPwNew').value;
-    if (np.length < 6) { m.textContent = 'The new password must be at least 6 characters.'; return; }
+    if (np.length < 8) { m.textContent = 'The new password must be at least 8 characters.'; return; }
     if (np !== $('setPwNew2').value) { m.textContent = 'The new passwords don\'t match.'; return; }
     try {
       await api.seeker.changePassword({ currentPassword: $('setPwCurrent').value, newPassword: np });
@@ -1283,7 +1292,7 @@ function installIntercepts() {
     var t = e.target;
     if (t && t.id === 'adminLogout') {
       e.preventDefault(); e.stopPropagation();
-      if (MWCore.getToken('admin')) { api.admin.logout().catch(function () {}); MWCore.setToken('admin', null); storeToken(ADMIN_TOK_KEY, null); }
+      if (MWCore.getToken('admin')) { api.admin.logout().catch(function () {}); MWCore.setToken('admin', null); }
       setAdminRole(null); clearActiveLogin(); cache.invites = []; cache.seekers = []; cache.applications = [];
       renderAdmin();
       var a = $('adminArea'); if (a && a.scrollIntoView) try { a.scrollIntoView({ behavior: 'smooth' }); } catch (err) {}
@@ -1386,9 +1395,9 @@ async function handleAdminAction(el) {
       await hydrateStaff(); renderAdminTeam();
     } else if (el.hasAttribute('data-staff-reset')) {
       var s2 = cache.staff[+el.getAttribute('data-staff-reset')]; if (!s2) return;
-      var np = prompt('New temporary password for ' + s2.name + ' (at least 6 characters):');
+      var np = prompt('New temporary password for ' + s2.name + ' (at least 8 characters):');
       if (!np) return;
-      if (np.length < 6) { alert('That password is too short.'); return; }
+      if (np.length < 8) { alert('That password is too short.'); return; }
       await api.admin.staffPatch(s2.id, { password: np });
       alert('Password reset for ' + s2.name + '. Give them the new temporary password.');
     }
@@ -1403,7 +1412,7 @@ function installButtonReassignments() {
   var rb = $('resetBtn');
   if (rb) rb.onclick = function () {
     if (confirm('Remove all your MatchWork data from this browser — including your account, profile, interviews and applications?')) {
-      if (MWCore.getToken('seeker')) { api.seeker.logout().catch(function () {}); MWCore.setToken('seeker', null); storeToken(SEEKER_TOK_KEY, null); }
+      if (MWCore.getToken('seeker')) { api.seeker.logout().catch(function () {}); MWCore.setToken('seeker', null); }
       try { localStorage.removeItem(LS_KEY); } catch (e) {}
       location.reload();
     }
@@ -1438,8 +1447,11 @@ async function activate() {
   window.__mwServerMode = true;
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
-  MWCore.setToken('seeker', storedToken(SEEKER_TOK_KEY));
-  MWCore.setToken('admin', storedToken(ADMIN_TOK_KEY));
+  // Cookie-only session restore: optimistically mark both roles as
+  // possibly signed in via the HttpOnly cookie; the /me probes below clear
+  // whichever role has no live server session.
+  MWCore.setToken('seeker', 'cookie');
+  MWCore.setToken('admin', 'cookie');
 
   installSeekerOverrides();
   installAdminOverrides();
@@ -1452,8 +1464,8 @@ async function activate() {
    * (the demo's boot rule, applied to server sessions). */
   var rec = readActiveLogin();
   if (MWCore.getToken('seeker') && MWCore.getToken('admin') && rec) {
-    if (rec.role === 'seeker') { MWCore.setToken('admin', null); storeToken(ADMIN_TOK_KEY, null); }
-    else { MWCore.setToken('seeker', null); storeToken(SEEKER_TOK_KEY, null); }
+    if (rec.role === 'seeker') { MWCore.setToken('admin', null); }
+    else { MWCore.setToken('seeker', null); }
   }
 
   var hash = location.hash || '';
@@ -1468,7 +1480,7 @@ async function activate() {
       await hydrateAdminData();
       renderAdmin();
     } catch (e) {
-      MWCore.setToken('admin', null); storeToken(ADMIN_TOK_KEY, null); setAdminRole(null); renderAdmin();
+      MWCore.setToken('admin', null); setAdminRole(null); renderAdmin();
     }
   } else {
     renderAdmin();
@@ -1481,8 +1493,7 @@ async function activate() {
       renderApplications(); renderProgress(); updateMatchNotification();
       routeAfterAuth();
     } catch (e) {
-      MWCore.setToken('seeker', null); storeToken(SEEKER_TOK_KEY, null);
-      state.session = null; save(); applyAuthUI(); renderProgress();
+      MWCore.setToken('seeker', null);       state.session = null; save(); applyAuthUI(); renderProgress();
     }
   }
   renderDemoNotes(); renderSampleStatus();
