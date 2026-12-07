@@ -346,6 +346,7 @@ function hydrateSeeker(s, extras) {
         _serverId: a.id, _job: a.job ? MWCore.jobApiToDemo(a.job) : null,
         jobId: a.jobId, title: a.job ? a.job.title : '', company: a.job ? a.job.employer : '',
         location: a.job ? a.job.location : '', status: a.outcome,
+        documentsProvided: a.documentsProvided || [],
         date: (a.appliedAt || '').slice(0, 10), answers: [], questions: []
       };
     });
@@ -594,6 +595,7 @@ function snapshotFromAdminSeeker(s) {
         _serverId: a.id, jobId: a.job ? a.job.id : '', title: a.job ? a.job.title : '',
         company: a.job ? a.job.employer : '', location: job ? (job.location || '') : '',
         status: a.outcome, date: (a.appliedAt || '').slice(0, 10),
+        documentsProvided: a.documentsProvided || [],
         score: typeof a.matchScore === 'number' ? a.matchScore : undefined, answers: []
       };
     }),
@@ -863,6 +865,7 @@ function empSnapshot(c) {
       }
     },
     verify: { status: p.verified ? 'verified' : 'none' },
+    documentsProvided: c.documentsProvided || [],
     applications: [], lastMatches: [], seenMatches: [], sample: false
   };
 }
