@@ -16,6 +16,10 @@ const { rateLimit, securityHeaders } = require('./src/ratelimit');
 
 const app = express();
 app.use(securityHeaders);
+// File uploads/downloads mount BEFORE the global JSON parser: the upload
+// route carries its own 8 MB parser (a 5 MB file is ~6.7 MB in base64,
+// over the global 2 MB cap). All other /api traffic falls through.
+app.use('/api', require('./src/routes-files'));
 app.use(express.json({ limit: '2mb' }));
 
 // Rate limiting (in-memory, per IP): a general cap for the API, and a much
@@ -35,6 +39,7 @@ app.get('/api/health', (req, res) => res.json({
 app.use('/api/seeker', require('./src/routes-seeker'));
 app.use('/api/admin', require('./src/routes-admin'));
 app.use('/api/employer', require('./src/routes-employer'));
+app.use('/api/payments', require('./src/routes-payments'));
 app.use('/api/verify', require('./src/routes-verify'));
 
 app.use(express.static(path.join(__dirname, 'public')));

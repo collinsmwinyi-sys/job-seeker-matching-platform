@@ -22,3 +22,25 @@ services:
         value: /var/data/db.json
       - key: ADMIN_PASSWORD
         sync: false # set your Overall Admin password in the Render dashboard
+      # M-Pesa Daraja (see FOLLOW_UP.md item 2 for the go-live checklist).
+      # Until the key/secret/passkey are set, mpesaConfigured() is false and
+      # interview fees stay on the manual admin-confirmation flow.
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_SHORTCODE
+        sync: false # production Paybill/Till; sandbox default 174379 when unset
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: MPESA_CALLBACK_URL
+        sync: false # https://matchwork.co.ke/api/payments/mpesa/callback
+      - key: MPESA_BASE_URL
+        sync: false # leave unset for the Daraja sandbox default
+      # Face verification provider (see FOLLOW_UP.md item 1).
+      - key: FACE_VERIFY_PROVIDER
+        value: none # none | mock (tests only) | smile
+      - key: FACE_VERIFY_PARTNER_ID
+        sync: false
+      - key: FACE_VERIFY_API_KEY
+        sync: false
