@@ -320,7 +320,6 @@ body.logged-in .pub-link{display:none}
 <p class="formmsg" id="loginMsg"></p>
 <p class="sub">Use the email and password you registered with in this browser. Logging back in returns you to all your saved progress.</p>
 </form>
-<div id="demoLogins" class="note hidden" style="margin-top:12px"></div>
 <p class="sub" style="margin-top:12px">New to MatchWork? <a href="#" id="loginToReg">Create an account →</a></p>
 </section>
 </div>
@@ -588,17 +587,10 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn" type="submit">Log in as admin</button></div>
 <p class="formmsg" id="adminLoginMsg"></p>
 </form>
-<div id="adminDemoNote" class="note hidden" style="margin-top:12px"></div>
 </div>
 <div class="card hidden" id="adminPanel">
 <div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
-<div class="note" style="margin:12px 0"><strong>Demo admin:</strong> this standalone version is browser-local, so this panel shows and manages data stored in <em>this browser</em> only. In the full platform, the owner admin would show every employer, job, seeker and application across the whole system.</div>
-<div id="adminSampleSection" style="margin:14px 0">
-<h3>Sample data (demo)</h3>
-<p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
-<div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
-<p class="formmsg" id="sampleStatus"></p>
-</div>
+<div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
 <div class="btnrow" id="adminTabBar" style="margin:12px 0">
 <button type="button" class="btn small" data-atab="tabJobs">Jobs</button>
 <button type="button" class="btn ghost small" data-atab="tabSeekers">Seekers</button>
@@ -3470,21 +3462,7 @@ function renderSampleStatus(){
   if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins: sample seekers use password demo1234 (emails are listed by the Log in form on the main site); sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
   else{el.className="formmsg";el.textContent="No sample data is loaded right now."}
 }
-function renderDemoNotes(){
-  const has=sampleDataPresent();
-  const dn=$("demoLogins");
-  if(dn&&!has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins are not loaded in this browser yet.</strong><br>Sample data only loads automatically in a brand-new browser. If this browser already has an account, load the samples here to use the demo logins — your own account is kept untouched (samples are separate, tagged records).<div class="btnrow"><button class="btn" id="loadSamplesLoginBtn" type="button">Load sample data to use the demo logins</button></div>';const lb=$("loadSamplesLoginBtn");if(lb)lb.onclick=()=>{loadSampleData();renderDemoNotes();renderSampleStatus();const dn2=$("demoLogins");if(dn2){const cf=document.createElement("p");cf.className="formmsg ok";cf.textContent="Sample data loaded — you can now log in with the demo logins below.";dn2.appendChild(cf)}}}
-  if(dn&&has){dn.classList.remove("hidden");dn.innerHTML='<strong>Demo logins (sample data — demo only, never use on a real site):</strong><br>'
-    +'amina.demo@example.com — fully set up (chat + video interview done), strong matches, applications In Review &amp; Shortlisted<br>'
-    +'brian.demo@example.com — verified, no matches yet<br>'
-    +'catherine.demo@example.com — verified (verification was automatic on submission; her selfie + National ID record is in the admin Verifications list)<br>'
-    +'david.demo@example.com — registered, not yet verified (logs in, then lands on the Verification screen)<br>'
-    +'esther.demo@example.com — application Selected / Passed<br>'
-    +'faith.demo@example.com — applications Waitlisted &amp; Not Selected<br>'
-    +'Password for every sample seeker: <strong>demo1234</strong>'}
-  const an=$("adminDemoNote");
-  if(an){an.classList.toggle("hidden",!has);if(has)an.innerHTML='<strong>Demo logins:</strong> Overall Admin — the password <em>you</em> set on this screen (it is never known to anyone else). Sample staff — put <strong>kevin.staff@matchwork.demo</strong> in the Staff email field, password <strong>demo1234</strong> (jobs-only workspace). Sample job seekers are listed next to the Log in form on the main site, all with password <strong>demo1234</strong>.'}
-}
+function renderDemoNotes(){/* Live platform: no demo logins or sample-data prompts are shown. */}
 function maybeAutoSeedSamples(){
   try{
     if(localStorage.getItem(SAMPLE_FLAG_KEY))return;
@@ -3759,7 +3737,7 @@ function initNav(){
 
 /* Init */
 (function initTheme(){let t="teal";try{t=localStorage.getItem(THEME_KEY)||"teal"}catch(e){}applyTheme(t);const tsf=$("themeSelectFoot");if(tsf)tsf.addEventListener("change",e=>applyTheme(e.target.value))})();
-reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();maybeAutoSeedSamples();renderDemoNotes();renderSampleStatus();
+reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&introFullyDone()){runMatching()}
 updateMatchNotification();
 renderEmployerView();
