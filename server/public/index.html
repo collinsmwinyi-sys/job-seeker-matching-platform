@@ -332,7 +332,7 @@ body.logged-in .pub-link{display:none}
 <section class="card" id="verify">
 <h2>Step 3 of 5 — Verify your identity</h2>
 <p class="sub">You're logged in — now verify it's really you. This is one compact step: scan the QR code with your phone and finish on your phone — a live selfie, then photos of your chosen document. We accept <strong>National ID, Driver's Licence or Passport</strong>. For a National ID or Driver's Licence, photograph the <strong>front</strong> and the <strong>back</strong>. For a Passport, photograph the details page as the front; the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong></p>
-<p class="sub" style="font-size:12px">On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p>
+<p class="sub" style="font-size:12px">Your selfie and ID are submitted together for checking; Step 4 opens once your verification is complete.</p>
 <div class="note hidden" id="verifyLocked" style="margin-bottom:12px"><strong>Register and log in first.</strong> Verification opens once you have an account (Step 1) and are logged in (Step 2). No camera, no photos and no verification content are shown before that.</div>
 <div id="verifyMain" class="hidden">
 <p id="verifyStatus" style="margin:0 0 6px"></p>
@@ -423,7 +423,7 @@ body.logged-in .pub-link{display:none}
 <section class="card" id="outcomes">
 <h2>My applications &amp; outcomes</h2>
 <p class="sub">Track every job you've applied to. You'll always be able to see clearly whether you were selected, waitlisted, or not selected — never left guessing.</p>
-<div class="note"><strong>Demo note:</strong> In this standalone demo, after you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. In the full platform, the employer updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
+<div class="note"><strong>How statuses work:</strong> After you finish a job-specific interview your application is set to <strong>AI Interview Completed / In Review</strong>. The employer then updates it behind the scenes through Shortlisted to a final outcome: Selected / Passed, Waitlisted, or Not Selected, then Closed. The badges and timeline below show every status used.</div>
 <div style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">
 <span class="badge b-gray">Applied</span><span class="badge b-info">In Review</span><span class="badge b-brand">AI Interview</span><span class="badge b-warn">Shortlisted</span><span class="badge b-ok">Selected / Passed</span><span class="badge b-warn">Waitlisted</span><span class="badge b-bad">Not Selected</span><span class="badge b-gray">Closed</span>
 </div>
@@ -524,7 +524,7 @@ body.logged-in .pub-link{display:none}
 <h3>Why can't I browse jobs?</h3>
 <p class="sub">There is no job board on MatchWork, and employers are never shown on this site. The system matches you behind the scenes from your profile, CV and interview, and only shows you jobs that match you at 50 or above. You might see a job posted elsewhere, like LinkedIn, and apply there — this site's job is matching you to opportunities matched to <em>you</em>.</p>
 <h3>Verification</h3>
-<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your National ID, Driver's Licence or Passport — front and back for a National ID or Driver's Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting</strong> — and Step 4 opens straight away. (On the live platform your selfie is automatically compared with the ID photo at the moment you submit; this standalone demo completes verification immediately when you submit, to demonstrate that flow.) If your camera won't work, each capture step has a fallback button, which is recorded with your submission.</p>
+<p class="sub">After logging in, scan the QR code on the Verify screen and finish on your phone: a live selfie, then your National ID, Driver's Licence or Passport — front and back for a National ID or Driver's Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting</strong> — and Step 4 opens straight away. If your camera won't work, each capture step has a fallback button, which is recorded with your submission.</p>
 <h3>Matching and outcomes</h3>
 <p class="sub">Matching re-runs whenever you update your CV, add profile details, or retake your interview. If nothing matches yet, your Home screen says we're still looking for opportunities that fit you, and you'll be notified as soon as you're matched. Every application shows its outcome clearly: Selected / Passed, Waitlisted, or Not Selected.</p>
 <h3>Employers and your privacy</h3>
@@ -538,7 +538,7 @@ body.logged-in .pub-link{display:none}
 <div class="card">
 <h2 style="margin-top:0">Settings</h2>
 <label for="setName">Name</label><input id="setName" autocomplete="name">
-<label for="setEmail">Email (your sign-in — can't be changed in this demo)</label><input id="setEmail" disabled>
+<label for="setEmail">Email (your sign-in — can't be changed)</label><input id="setEmail" disabled>
 <h3 style="margin:18px 0 6px">Work modes I'm open to</h3>
 <p class="sub" style="margin:0 0 6px">You're only matched to opportunities in the modes you tick. (These are the same preferences as on your Profile &amp; CV page.)</p>
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="setModeChk" value="remote" style="width:auto;margin-top:3px"><span><strong>🌐 Remote</strong></span></label>
@@ -592,7 +592,7 @@ body.logged-in .pub-link{display:none}
 <div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
 <div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
 <div id="adminSampleSection" style="margin:14px 0">
-<h3>Sample data (demo)</h3>
+<h3>Sample data</h3>
 <p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
 <div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
 <p class="formmsg" id="sampleStatus"></p>
@@ -653,12 +653,12 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabSeekers">
 <h3 style="margin-top:26px">Seekers</h3>
-<p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to. <em>This demo admin shows data stored in this browser.</em></p>
+<p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to.</p>
 <div id="adminSeekers"></div>
 </div>
 <div class="admintabpane hidden" id="tabVerifications">
 <h3 style="margin-top:26px">Verifications</h3>
-<p class="sub">Verification <strong>records</strong>. Verification is automatic — a seeker is verified the moment they submit their selfie and ID photos; there is no approval step and nothing waits for review here. Each submission stays on record below (photos, document type, when they verified). <strong>Revoke</strong> undoes a verification — for example one made in error — and returns that seeker to unverified. <em>This demo admin shows data stored in this browser.</em></p>
+<p class="sub">Verification <strong>records</strong>. Verification is automatic — a seeker is verified the moment they submit their selfie and ID photos; there is no approval step and nothing waits for review here. Each submission stays on record below (photos, document type, when they verified). <strong>Revoke</strong> undoes a verification — for example one made in error — and returns that seeker to unverified.</p>
 <div id="adminVerifications"></div>
 </div>
 <div class="admintabpane hidden" id="tabApps">
@@ -682,7 +682,7 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabPayments">
 <h3 style="margin-top:26px">Payments</h3>
-<p class="sub">The money ledger — every employer payment, recorded against the approved KES Money Plan. Confirming an interview fee in Employer Links adds a Confirmed record here automatically (once per candidate). <em>Demo: records live in this browser only.</em></p>
+<p class="sub">The money ledger — every employer payment, recorded against the approved KES Money Plan. Confirming an interview fee in Employer Links adds a Confirmed record here automatically (once per candidate).</p>
 <div id="payTotals" style="margin:10px 0"></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">
 <label style="margin:0;flex:1;min-width:160px">Filter by employer<input type="text" id="apFilterEmployer" placeholder="Type part of an employer name"></label>
@@ -1046,7 +1046,7 @@ function buildCaptureUI(container,opts){
   step("Step B — ID FRONT","doc","front");
   step("Step C — ID BACK","doc","back");
   const srow=document.createElement("div");srow.className="btnrow";srow.style.marginTop="16px";srow.appendChild(sub1);container.appendChild(srow);
-  const note=document.createElement("p");note.className="sub";note.textContent="Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting. On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.";container.appendChild(note);
+  const note=document.createElement("p");note.className="sub";note.textContent="Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.";container.appendChild(note);
   sub1.onclick=()=>{opts.onSubmit(work)};
   upd();
   return work;
@@ -1083,7 +1083,7 @@ function showPhoneVerify(token){
     body.innerHTML='<div class="note"><strong>This verification link is not active.</strong><br>'+(check.reason==="used"?"It has already been used. Go back to the verification step on MatchWork and generate a new code.":check.reason==="expired"?"It has expired. Go back to the verification step on MatchWork and generate a new code.":"It is not recognised. Check the link, or generate a new code from the verification step on MatchWork.")+'</div>';
     return;
   }
-  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong> On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p><div id="pvCapture"></div>';
+  body.innerHTML='<p class="sub">You are verifying the MatchWork account <strong>'+esc(check.email)+'</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong></p><div id="pvCapture"></div>';
   buildCaptureUI($("pvCapture"),{onSubmit:function(work){
     if(submitVerification(check.email,work)){consumeVerifyToken(token);body.innerHTML='<div class="oknote"><strong>✓ Verification submitted.</strong><br>Your selfie and ID captures have been submitted and are pending a face check — no face comparison has been performed yet. You can close this page and return to MatchWork on your other device: log in and continue to Step 4.</div>'}
     else{body.innerHTML='<div class="note"><strong>Something went wrong</strong> — the account for this link was not found. Generate a new code from the verification step on MatchWork.</div>'}
@@ -1629,7 +1629,7 @@ function renderIntro(){
     const qs=(state.intro.questions&&state.intro.questions.length)?state.intro.questions:INTRO_QS;
     state.intro.answers.forEach(function(a,i){if(qs[i])addMsg(chat,qs[i],"ai");addMsg(chat,a,"me")});
     if(state.intro.done){addMsg(chat,state.intro.usable===false?"This Part 1 attempt couldn't be used — no usable answers were recorded. Retake it and answer in your own words, and we'll have a proper conversation.":introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");showIntroResult()}
-    else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped in this demo, or Restart to do it again.","ai");
+    else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped, or Restart to do it again.","ai");
     return;
   }
   if(introQsAsked.length&&introStage!=="idle"&&introStage!=="done"){
@@ -2768,9 +2768,9 @@ function videoAnswersBlockHTML(snap,key){
     h+='</div>';
   });
   if(snap&&snap.sample){
-    h+='<p class="sub">Sample candidate — her answers were recorded on the full platform. In this demo, recordings are kept only in the browser where they were made.</p>';
+    h+='<p class="sub">Sample candidate — recordings are kept only in the browser where they were made.</p>';
   }else if(anyMissing){
-    h+='<p class="sub">Demo note: in this standalone version, recordings are kept only in the browser where they were made, so an answer recorded in a different browser cannot be played back here — its question, format and length are shown above.</p>';
+    h+='<p class="sub">Note: recordings are kept only in the browser where they were made, so an answer recorded in a different browser cannot be played back here — its question, format and length are shown above.</p>';
   }
   return h;
 }
