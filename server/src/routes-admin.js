@@ -381,9 +381,11 @@ router.get('/staff', (req, res) => {
 });
 
 /* Admin-assisted password reset (the Seekers tab's "Reset password"
- * button). There is no email reset flow yet, so the seeker contacts
- * support and the admin sets a new password here. The seeker's existing
- * sessions are invalidated, so the old login stops working everywhere. */
+ * button). Seekers normally reset their own password by email
+ * (routes-auth.js); this stays as the fallback for extreme cases — the
+ * seeker contacts support and the admin sets a new password here. The
+ * seeker's existing sessions are invalidated, so the old login stops
+ * working everywhere. */
 router.post('/seekers/:id/reset-password', (req, res) => {
   const { password } = req.body || {};
   if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
