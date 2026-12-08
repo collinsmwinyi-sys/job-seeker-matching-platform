@@ -44,10 +44,24 @@ services:
         sync: false
       - key: FACE_VERIFY_API_KEY
         sync: false
-      # Email sending — password-reset mail via Zoho SMTP (see
-      # FOLLOW_UP.md item 4). Until SMTP_USER/SMTP_PASS are set, the
-      # mailer reports mode "none" and resets are logged server-side;
-      # the admin-assisted reset stays as the fallback.
+      # Email sending — the Zoho Mail API over HTTPS is the PREFERRED
+      # mode (see FOLLOW_UP.md item 4): Render's free tier blocks the
+      # outbound SMTP ports (25/465/587), while this API runs on port
+      # 443, so mail sends even before the paid upgrade. When all three
+      # ZOHO_* credentials are set the mailer uses mode "zoho-api";
+      # SMTP below stays as the fallback for the paid plan.
+      - key: ZOHO_CLIENT_ID
+        sync: false # Zoho API console (Self Client) client id
+      - key: ZOHO_CLIENT_SECRET
+        sync: false
+      - key: ZOHO_REFRESH_TOKEN
+        sync: false # OAuth refresh token with ZohoMail account/message scopes
+      - key: ZOHO_MAIL_ACCOUNT_ID
+        sync: false # optional — auto-discovered as the account owning MAIL_FROM when unset
+      # Email sending — Zoho SMTP fallback (see FOLLOW_UP.md item 4).
+      # Until SMTP_USER/SMTP_PASS are set (and no Zoho API credentials
+      # are set), the mailer reports mode "none" and resets are logged
+      # server-side; the admin-assisted reset stays as the fallback.
       - key: SMTP_HOST
         value: smtp.zoho.com
       - key: SMTP_PORT
