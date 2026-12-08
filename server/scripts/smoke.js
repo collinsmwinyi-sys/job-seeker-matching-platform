@@ -59,7 +59,7 @@ async function main() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     // Integrations forced OFF for the main phase regardless of the outer
     // environment: no M-Pesa credentials, no face provider.
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -282,7 +282,7 @@ async function main() {
     const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}`;
     const mockDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mock-'));
     const mockChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(MOCK_PORT), DATA_FILE: path.join(mockDir, 'db.json'), ADMIN_PASSWORD, FACE_VERIFY_PROVIDER: 'mock' },
+      env: { ...process.env, PORT: String(MOCK_PORT), DATA_FILE: path.join(mockDir, 'db.json'), ADMIN_PASSWORD, FACE_VERIFY_PROVIDER: 'mock', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     try {
@@ -315,7 +315,7 @@ async function main() {
     const mailDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mail-'));
     const captureFile = path.join(mailDir, 'mail.log');
     const mailChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(MAIL_PORT), DATA_FILE: path.join(mailDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: captureFile, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
+      env: { ...process.env, PORT: String(MAIL_PORT), DATA_FILE: path.join(mailDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: captureFile, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     try {
@@ -332,7 +332,9 @@ async function main() {
       try { captured = fs.readFileSync(captureFile, 'utf8'); } catch (e) { /* no mail captured */ }
       const capMail = captured.split('\n').filter(Boolean)
         .map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
-        .find(m => m && m.to === resetCreds.email);
+        // The seeker also gets a registration verification email — pick
+        // the RESET one (the only mail carrying a #reset= link).
+        .find(m => m && m.to === resetCreds.email && m.text.includes('#reset='));
       check('the reset email was captured for the seeker (capture mode)', !!capMail, captured.slice(0, 200));
       check('no email was captured for the unknown address', !captured.includes('nobody.here@example.com'), captured.slice(0, 200));
       const tokenMatch = capMail && capMail.text.match(/#reset=([0-9a-f]{64})/);
@@ -351,6 +353,172 @@ async function main() {
     } finally {
       mailChild.kill('SIGTERM');
       fs.rmSync(mailDir, { recursive: true, force: true });
+    }
+
+    /* --- Email verification + match/outcome/release notifications ---
+     * A fifth server instance with MAIL_CAPTURE_FILE set, covering the
+     * notify.js feature set end to end:
+     *   register → verification email captured with a #verify= link →
+     *   bogus token 400 → real token verifies (login + matching never
+     *   blocked) → token reuse 400 → expired token 400 (via a reboot
+     *   with the expiry edited into the past on disk);
+     *   matching: first run sets the baseline silently, a NEW job sends
+     *   exactly one count-only match email (no employer name, no job
+     *   title), a re-run sends nothing more;
+     *   outcomes: staging alone emails nothing; approving a decided
+     *   outcome emails once; re-approving the SAME outcome emails
+     *   nothing; a different decided outcome emails again;
+     *   release: admin release emails once, a repeat release nothing;
+     *   employer decision: 'taking' emails the Selected outcome once, a
+     *   repeated decision nothing. */
+    const NT_PORT = PORT + 4;
+    const NT_BASE = `http://127.0.0.1:${NT_PORT}`;
+    const ntDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-notify-'));
+    const ntData = path.join(ntDir, 'db.json');
+    const ntCapture = path.join(ntDir, 'mail.log');
+    const bootNotify = () => spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: String(NT_PORT), DATA_FILE: ntData, ADMIN_PASSWORD, MAIL_CAPTURE_FILE: ntCapture, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let ntChild = bootNotify();
+    try {
+      check('notify server boots', await waitForHealth(50, NT_BASE));
+      const ntMail = () => {
+        try {
+          return fs.readFileSync(ntCapture, 'utf8').split('\n').filter(Boolean)
+            .map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+        } catch (e) { return []; }
+      };
+      const ntTo = (email, subjectPart) => ntMail().filter(m => m.to === email && m.subject.includes(subjectPart));
+
+      /* Email verification on register */
+      const vCreds = { name: 'Notify Seeker', email: 'notify.seeker@example.com', password: 'notify-pass-1' };
+      r = await call('POST', '/api/seeker/register', vCreds, null, NT_BASE);
+      check('notify-flow seeker registers with emailVerified false', r.status === 201 && r.json.seeker.emailVerified === false, JSON.stringify(r.json && r.json.seeker));
+      const vMails = ntTo(vCreds.email, 'Verify your MatchWork email');
+      check('registration sends exactly one verification email', vMails.length === 1, `found ${vMails.length}`);
+      const vTokMatch = vMails.length && vMails[0].text.match(/#verify=([0-9a-f]{64})/);
+      check('the verification email carries a https://matchwork.co.ke/#verify= link', !!vTokMatch && vMails[0].text.includes('https://matchwork.co.ke/#verify='), vMails.length ? vMails[0].text.slice(0, 200) : 'no mail');
+      const vToken = vTokMatch ? vTokMatch[1] : 'missing-token';
+      r = await call('GET', `/api/verify/${vToken}`, null, null, NT_BASE);
+      check('the email token is NOT a phone verification link (404 there)', r.status === 404, `status ${r.status}`);
+      r = await call('POST', '/api/auth/verify-email', { token: 'f'.repeat(64) }, null, NT_BASE);
+      check('verify-email rejects a bogus token (400)', r.status === 400, JSON.stringify(r.json));
+      r = await call('POST', '/api/seeker/login', { email: vCreds.email, password: vCreds.password }, null, NT_BASE);
+      check('login works BEFORE email verification (never blocked)', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+      const vToken1 = r.cookie;
+      const vId = r.json.seeker.id;
+      r = await call('POST', '/api/auth/verify-email', { token: vToken }, null, NT_BASE);
+      check('verify-email with the emailed token succeeds', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+      r = await call('GET', '/api/seeker/me', null, vToken1, NT_BASE);
+      check('seeker record now reports emailVerified true', r.status === 200 && r.json.seeker.emailVerified === true, JSON.stringify(r.json && r.json.seeker));
+      r = await call('POST', '/api/auth/verify-email', { token: vToken }, null, NT_BASE);
+      check('reusing the spent verification token is rejected (400)', r.status === 400, JSON.stringify(r.json));
+
+      /* Complete the seeker on this instance (retail profile like the main flow) */
+      r = await call('POST', '/api/admin/login', { password: ADMIN_PASSWORD }, null, NT_BASE);
+      const ntAdmin = r.cookie;
+      check('notify-instance admin login works', r.status === 200 && !!ntAdmin, JSON.stringify(r.json));
+      await call('PUT', '/api/seeker/profile', {
+        location: 'Nairobi', field: 'Retail', category: 'Retail',
+        skills: ['retail management', 'customer service', 'stock control'],
+        experience: '6 years in retail', desiredRoles: ['store manager'],
+        workModes: ['onsite'], internPayPref: 'any', cvFileName: 'notify-cv.pdf'
+      }, vToken1, NT_BASE);
+      await call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef: 'cap_nt_1', idFrontRef: 'cap_nt_2' }, vToken1, NT_BASE);
+      await call('POST', '/api/seeker/interview/part1', {
+        thread: [{ from: 'interviewer', text: 'Tell me about your experience.' }, { from: 'seeker', text: 'Six years running retail stores in Nairobi.' }]
+      }, vToken1, NT_BASE);
+      await call('POST', '/api/seeker/interview/part2', {
+        answers: [{ question: 'Tell me about yourself.', mode: 'video', durationSec: 45, transcript: 'Retail manager.' }]
+      }, vToken1, NT_BASE);
+      const mkJob = async (title, employer) => (await call('POST', '/api/admin/jobs', {
+        title, employer, location: 'Nairobi', field: 'Retail', category: 'Retail', workMode: 'onsite',
+        skills: ['retail management', 'customer service', 'stock control'],
+        roles: ['store manager'], keywords: ['retail']
+      }, ntAdmin, NT_BASE)).json.job.id;
+      const jobA = await mkJob('Retail Store Manager', 'Baseline Retail Ltd');
+      r = await call('GET', '/api/seeker/matches', null, vToken1, NT_BASE);
+      check('completed seeker matches the first job', (r.json.matches || []).some(m => m.id === jobA), JSON.stringify(r.json.matches));
+      check('the FIRST matching run sends no match email (baseline set silently)', ntTo(vCreds.email, 'New matches').length === 0, JSON.stringify(ntTo(vCreds.email, 'New matches')));
+      const jobB = await mkJob('Shop Supervisor', 'Secret Shops Kenya Ltd');
+      r = await call('GET', '/api/seeker/matches', null, vToken1, NT_BASE);
+      check('the new job appears in matches', (r.json.matches || []).some(m => m.id === jobB), JSON.stringify(r.json.matches));
+      const matchMails = ntTo(vCreds.email, 'New matches');
+      check('a NEW match sends exactly one notification email', matchMails.length === 1, `found ${matchMails.length}`);
+      check('the match email is count-only (no employer name, no job title leaks)', matchMails.length === 1 && !matchMails[0].text.includes('Secret Shops') && !matchMails[0].text.includes('Shop Supervisor') && /1 new match/.test(matchMails[0].text), matchMails.length ? matchMails[0].text.slice(0, 300) : 'no mail');
+      r = await call('GET', '/api/seeker/matches', null, vToken1, NT_BASE);
+      check('re-running matching sends no further match email', ntTo(vCreds.email, 'New matches').length === 1, `found ${ntTo(vCreds.email, 'New matches').length}`);
+
+      /* Outcome notifications via the admin two-step */
+      r = await call('POST', '/api/seeker/applications', { jobId: jobB }, vToken1, NT_BASE);
+      check('seeker applies to the new job', r.status === 201 && !!r.json.application.id, JSON.stringify(r.json));
+      const ntAppId = r.json.application.id;
+      const outcomeMails = () => ntTo(vCreds.email, 'application outcome');
+      r = await call('POST', `/api/admin/applications/${ntAppId}/stage-outcome`, { outcome: 'Shortlisted' }, ntAdmin, NT_BASE);
+      check('staging an outcome sends no email (seeker sees nothing yet)', r.status === 200 && outcomeMails().length === 0, `found ${outcomeMails().length}`);
+      r = await call('POST', `/api/admin/applications/${ntAppId}/approve-outcome`, {}, ntAdmin, NT_BASE);
+      check('approving a decided outcome emails the seeker once', r.status === 200 && outcomeMails().length === 1 && outcomeMails()[0].subject.includes('Shortlisted'), JSON.stringify(outcomeMails().map(m => m.subject)));
+      r = await call('POST', `/api/admin/applications/${ntAppId}/stage-outcome`, { outcome: 'Shortlisted' }, ntAdmin, NT_BASE);
+      r = await call('POST', `/api/admin/applications/${ntAppId}/approve-outcome`, {}, ntAdmin, NT_BASE);
+      check('re-approving the SAME outcome sends no second email', r.status === 200 && outcomeMails().length === 1, `found ${outcomeMails().length}`);
+      r = await call('POST', `/api/admin/applications/${ntAppId}/stage-outcome`, { outcome: 'Selected / Passed' }, ntAdmin, NT_BASE);
+      r = await call('POST', `/api/admin/applications/${ntAppId}/approve-outcome`, {}, ntAdmin, NT_BASE);
+      check('a DIFFERENT decided outcome emails again', r.status === 200 && outcomeMails().length === 2 && outcomeMails()[1].subject.includes('Selected / Passed'), JSON.stringify(outcomeMails().map(m => m.subject)));
+
+      /* Release + employer-decision notifications through an invite */
+      r = await call('POST', '/api/admin/invites', { employerName: 'Notify Hotels', contactEmail: 'hr@notify-hotels.example' }, ntAdmin, NT_BASE);
+      const ntInviteId = r.json.invite.id;
+      const ntInviteToken = r.json.token;
+      r = await call('POST', `/api/employer/${ntInviteToken}/intake`, {
+        company: 'Notify Hotels', contactPerson: 'Notify HR', contactEmail: 'hr@notify-hotels.example',
+        title: 'Retail Store Manager', location: 'Nairobi', field: 'Retail', category: 'Retail',
+        workMode: 'onsite', skills: ['retail management', 'customer service', 'stock control'],
+        roles: ['store manager'], keywords: ['retail']
+      }, null, NT_BASE);
+      check('notify invite intake succeeds', r.status === 201, JSON.stringify(r.json));
+      await call('POST', `/api/admin/invites/${ntInviteId}/approve`, {}, ntAdmin, NT_BASE);
+      r = await call('GET', '/api/seeker/matches', null, vToken1, NT_BASE);
+      const inviteJobId = (r.json.matches || []).map(m => m.id).find(id => id !== jobA && id !== jobB);
+      check('the invite job matches the seeker too', !!inviteJobId, JSON.stringify(r.json.matches));
+      r = await call('POST', '/api/seeker/applications', { jobId: inviteJobId }, vToken1, NT_BASE);
+      check('seeker applies to the invite job', r.status === 201 && !!r.json.application.id, JSON.stringify(r.json));
+      const releaseMails = () => ntTo(vCreds.email, 'employer can now see your profile');
+      await call('POST', `/api/admin/invites/${ntInviteId}/confirm-fee`, { seekerId: vId }, ntAdmin, NT_BASE);
+      r = await call('POST', `/api/admin/invites/${ntInviteId}/release`, { seekerId: vId }, ntAdmin, NT_BASE);
+      check('release emails the seeker once', r.status === 200 && releaseMails().length === 1, `found ${releaseMails().length}`);
+      r = await call('POST', `/api/admin/invites/${ntInviteId}/release`, { seekerId: vId }, ntAdmin, NT_BASE);
+      check('a repeat release sends no second email', r.status === 200 && releaseMails().length === 1, `found ${releaseMails().length}`);
+      const beforeDecision = outcomeMails().length;
+      r = await call('POST', `/api/employer/${ntInviteToken}/decision`, { seekerId: vId, decision: 'taking' }, null, NT_BASE);
+      check('employer decision emails the Selected outcome once', r.status === 200 && outcomeMails().length === beforeDecision + 1 && outcomeMails()[outcomeMails().length - 1].subject.includes('Selected / Passed'), JSON.stringify(outcomeMails().map(m => m.subject)));
+      r = await call('POST', `/api/employer/${ntInviteToken}/decision`, { seekerId: vId, decision: 'taking' }, null, NT_BASE);
+      check('a repeated identical decision sends no second email', r.status === 200 && outcomeMails().length === beforeDecision + 1, `found ${outcomeMails().length}`);
+
+      /* Expired verification token: register a second seeker, reboot the
+       * instance with that seeker's expiry edited into the past on disk
+       * (the store is a JSON file), and the emailed token must be 400. */
+      const wCreds = { name: 'Expiry Seeker', email: 'expiry.seeker@example.com', password: 'expiry-pass-1' };
+      r = await call('POST', '/api/seeker/register', wCreds, null, NT_BASE);
+      check('expiry-flow seeker registers', r.status === 201, JSON.stringify(r.json));
+      const wMails = ntTo(wCreds.email, 'Verify your MatchWork email');
+      const wTokMatch = wMails.length && wMails[0].text.match(/#verify=([0-9a-f]{64})/);
+      const wToken = wTokMatch ? wTokMatch[1] : 'missing-token';
+      ntChild.kill('SIGTERM');
+      await new Promise(res => setTimeout(res, 400));
+      const ntDb = JSON.parse(fs.readFileSync(ntData, 'utf8'));
+      const wRec = ntDb.seekers.find(s => s.email === wCreds.email);
+      wRec.emailVerifyExpiresAt = Date.now() - 1000;
+      fs.writeFileSync(ntData, JSON.stringify(ntDb, null, 2));
+      ntChild = bootNotify();
+      check('notify server reboots for the expiry check', await waitForHealth(50, NT_BASE));
+      r = await call('POST', '/api/auth/verify-email', { token: wToken }, null, NT_BASE);
+      check('an EXPIRED verification token is rejected (400)', r.status === 400, JSON.stringify(r.json));
+      r = await call('POST', '/api/seeker/login', { email: wCreds.email, password: wCreds.password }, null, NT_BASE);
+      check('the expired-token seeker can still log in (verification never blocks)', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+    } finally {
+      ntChild.kill('SIGTERM');
+      fs.rmSync(ntDir, { recursive: true, force: true });
     }
 
     /* --- Self-service password reset over REAL SMTP (local TLS stub) ---
@@ -414,7 +582,7 @@ async function main() {
         const SMTP_APP_PORT = PORT + 3;
         const SMTP_BASE = `http://127.0.0.1:${SMTP_APP_PORT}`;
         const smtpChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-          env: { ...process.env, PORT: String(SMTP_APP_PORT), DATA_FILE: path.join(smtpDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(stubPort), SMTP_USER: 'admin@matchwork.co.ke', SMTP_PASS: 'stub-app-password', MAIL_FROM: 'no-reply@matchwork.co.ke', NODE_TLS_REJECT_UNAUTHORIZED: '0', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '' },
+          env: { ...process.env, PORT: String(SMTP_APP_PORT), DATA_FILE: path.join(smtpDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(stubPort), SMTP_USER: 'admin@matchwork.co.ke', SMTP_PASS: 'stub-app-password', MAIL_FROM: 'no-reply@matchwork.co.ke', NODE_TLS_REJECT_UNAUTHORIZED: '0', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
           stdio: ['ignore', 'pipe', 'pipe']
         });
         let smtpLog = '';
@@ -429,7 +597,9 @@ async function main() {
           check('forgot-password over SMTP returns the generic 200', r.status === 200 && r.json.message === 'If an account exists for that email, a reset link is on its way. The link works for 1 hour.', JSON.stringify(r.json));
           let mail = '';
           for (let i = 0; i < 25 && !mail; i++) {
-            mail = received.find(m => m.includes('To: ' + smtpCreds.email)) || '';
+            // The seeker also gets a registration verification email over
+            // SMTP — pick the RESET one (the only message with a #reset= link).
+            mail = received.find(m => m.includes('To: ' + smtpCreds.email) && m.includes('#reset=')) || '';
             if (!mail) await new Promise(res2 => setTimeout(res2, 200));
           }
           check('the SMTP stub received the reset email (client completed the SMTP conversation)', !!mail, smtpLog.trim().split('\n').slice(-3).join(' | '));
@@ -448,6 +618,149 @@ async function main() {
     } finally {
       if (smtpStub) smtpStub.close();
       fs.rmSync(smtpDir, { recursive: true, force: true });
+    }
+
+    /* --- Password reset over the ZOHO MAIL API (local HTTP stub) ---
+     * A sixth server instance with ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET /
+     * ZOHO_REFRESH_TOKEN set and ZOHO_ACCOUNTS_URL / ZOHO_MAIL_API_BASE
+     * pointed at a plain-HTTP stub in THIS process impersonating both
+     * Zoho hosts (the real API is HTTPS; the base URLs are env-overridable
+     * exactly so this stub can stand in). Proves the HTTPS mailer end to
+     * end — the route around Render Free's SMTP port block:
+     *   register → the verification email goes out through the stub →
+     *   forgot-password → the reset email is "sent" through the stub →
+     *   the stub saw a form-encoded refresh_token exchange carrying the
+     *   client id, ONE token call across both sends (token cached), an
+     *   accounts lookup that picked the account owning MAIL_FROM (the
+     *   stub offers a decoy account first), and a message POST with the
+     *   Zoho-oauthtoken header and the #reset= link in the JSON content
+     *   → the emailed token completes the reset.
+     * Then a SEVENTH instance (empty token cache) against the stub with
+     * the token stage flipped to refuse: forgot-password must still
+     * answer the generic 200, no send may reach the stub, the failure is
+     * logged at stage=token, and the client secret appears in NO log. */
+    const httpLib = require('http');
+    const zohoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-zoho-'));
+    const ZOHO_PORT = PORT + 5;
+    const ZOHO_BASE = `http://127.0.0.1:${ZOHO_PORT}`;
+    const ZOHO_FAIL_PORT = PORT + 6;
+    const ZOHO_FAIL_BASE = `http://127.0.0.1:${ZOHO_FAIL_PORT}`;
+    const ZOHO_SECRET = 'stub-client-secret';
+    const zohoSeen = { tokenCalls: 0, tokenRequests: [], accountCalls: 0, sends: [] };
+    let zohoFailToken = false;
+    let zohoStub = null;
+    try {
+      zohoStub = httpLib.createServer((req, res) => {
+        let body = '';
+        req.on('data', c => { body += c; });
+        req.on('end', () => {
+          const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+          if (req.method === 'POST' && req.url === '/oauth/v2/token') {
+            zohoSeen.tokenCalls++;
+            zohoSeen.tokenRequests.push({ contentType: req.headers['content-type'] || '', body });
+            if (zohoFailToken) return send(400, { error: 'invalid_code' });
+            return send(200, { access_token: 'stub-access-token', token_type: 'Bearer', expires_in: 3600 });
+          }
+          if (req.method === 'GET' && req.url === '/api/accounts') {
+            zohoSeen.accountCalls++;
+            return send(200, { status: { code: 200, description: 'success' }, data: [
+              { accountId: 'acct-decoy', emailAccounts: [{ mailId: 'someone-else@example.com' }] },
+              { accountId: 'acct-matchwork', emailAccounts: [{ mailId: 'no-reply@matchwork.co.ke' }] }
+            ] });
+          }
+          const m = /^\/api\/accounts\/([^/]+)\/messages$/.exec(req.url || '');
+          if (req.method === 'POST' && m) {
+            let parsed = null;
+            try { parsed = JSON.parse(body); } catch (e) { /* asserted below */ }
+            zohoSeen.sends.push({ accountId: decodeURIComponent(m[1]), auth: req.headers.authorization || '', body: parsed });
+            return send(200, { status: { code: 200, description: 'success' }, data: { messageId: 'stub-msg-1' } });
+          }
+          return send(404, { status: { code: 404, description: 'not found' } });
+        });
+      });
+      await new Promise(res => zohoStub.listen(0, '127.0.0.1', res));
+      const zohoStubBase = `http://127.0.0.1:${zohoStub.address().port}`;
+      const zohoEnv = (port, dataFile) => ({
+        ...process.env, PORT: String(port), DATA_FILE: dataFile, ADMIN_PASSWORD,
+        MAIL_CAPTURE_FILE: '', MAIL_FROM: 'no-reply@matchwork.co.ke',
+        SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '',
+        ZOHO_CLIENT_ID: 'stub-client-id', ZOHO_CLIENT_SECRET: ZOHO_SECRET, ZOHO_REFRESH_TOKEN: 'stub-refresh-token',
+        ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: zohoStubBase, ZOHO_MAIL_API_BASE: zohoStubBase,
+        MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: ''
+      });
+      const GENERIC_MSG = 'If an account exists for that email, a reset link is on its way. The link works for 1 hour.';
+      const zohoChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+        env: zohoEnv(ZOHO_PORT, path.join(zohoDir, 'db.json')),
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      let zohoLog = '';
+      zohoChild.stdout.on('data', d => { zohoLog += d; });
+      zohoChild.stderr.on('data', d => { zohoLog += d; });
+      try {
+        check('zoho-api server boots', await waitForHealth(50, ZOHO_BASE));
+        const zohoCreds = { name: 'Zoho Seeker', email: 'zoho.seeker@example.com', password: 'zoho-old-pass-1' };
+        r = await call('POST', '/api/seeker/register', zohoCreds, null, ZOHO_BASE);
+        check('zoho-flow seeker registers on the zoho-api server', r.status === 201, JSON.stringify(r.json));
+        // Registration sends a verification email (fire-and-forget) —
+        // wait until the stub has seen that first send.
+        for (let i = 0; i < 25 && !zohoSeen.sends.length; i++) await new Promise(res2 => setTimeout(res2, 200));
+        check('register sends the verification email through the Zoho API stub', zohoSeen.sends.length >= 1, `sends=${zohoSeen.sends.length} | ${zohoLog.trim().split('\n').slice(-2).join(' | ')}`);
+        r = await call('POST', '/api/auth/forgot-password', { email: zohoCreds.email }, null, ZOHO_BASE);
+        check('forgot-password in zoho-api mode returns the generic 200', r.status === 200 && r.json.message === GENERIC_MSG, JSON.stringify(r.json));
+        const resetSend = zohoSeen.sends.find(s => s.body && s.body.toAddress === zohoCreds.email && String(s.body.content || '').includes('#reset='));
+        check('the Zoho stub received the reset email send', !!resetSend, `sends=${zohoSeen.sends.length}`);
+        check('the send used the account owning MAIL_FROM (not the decoy first account)', !!resetSend && resetSend.accountId === 'acct-matchwork', resetSend && resetSend.accountId);
+        check('the send carried the Zoho-oauthtoken auth header', !!resetSend && resetSend.auth === 'Zoho-oauthtoken stub-access-token', resetSend && resetSend.auth);
+        check('the send JSON body has fromAddress/toAddress/subject and the #reset= link in content',
+          !!resetSend && resetSend.body.fromAddress === 'no-reply@matchwork.co.ke' && /reset/i.test(resetSend.body.subject || '') && String(resetSend.body.content || '').includes('https://matchwork.co.ke/#reset='),
+          resetSend ? JSON.stringify(resetSend.body).slice(0, 200) : 'no send');
+        const tokReq = zohoSeen.tokenRequests[0];
+        const tokParams = tokReq ? new URLSearchParams(tokReq.body) : null;
+        check('the token request is form-encoded with grant_type=refresh_token and the client id',
+          !!tokReq && /application\/x-www-form-urlencoded/.test(tokReq.contentType) && !!tokParams && tokParams.get('grant_type') === 'refresh_token' && tokParams.get('client_id') === 'stub-client-id',
+          tokReq && tokReq.contentType);
+        check('the access token is cached (two sends, one token call, one accounts lookup)', zohoSeen.tokenCalls === 1 && zohoSeen.accountCalls === 1, `tokenCalls=${zohoSeen.tokenCalls} accountCalls=${zohoSeen.accountCalls}`);
+        check('no Zoho API failure was logged by the zoho server', !zohoLog.includes('[mail] Zoho API failed'), zohoLog.trim().split('\n').slice(-3).join(' | '));
+        check('the client secret never appears in the zoho server log', !zohoLog.includes(ZOHO_SECRET), 'log leak');
+        const zohoTokMatch = resetSend && String(resetSend.body.content).match(/#reset=([0-9a-f]{64})/);
+        const zohoResetToken = zohoTokMatch ? zohoTokMatch[1] : 'missing-token';
+        r = await call('POST', '/api/auth/reset-password', { token: zohoResetToken, password: 'zoho-new-pass-1' }, null, ZOHO_BASE);
+        check('the Zoho-emailed token completes the reset', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+        r = await call('POST', '/api/seeker/login', { email: zohoCreds.email, password: 'zoho-new-pass-1' }, null, ZOHO_BASE);
+        check('new password logs in after the Zoho reset', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
+      } finally {
+        zohoChild.kill('SIGTERM');
+      }
+
+      /* Token-stage failure: a fresh instance (empty token cache) with
+       * the stub now refusing the exchange. */
+      zohoFailToken = true;
+      const sendsBeforeFail = zohoSeen.sends.length;
+      const zohoFailChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+        env: zohoEnv(ZOHO_FAIL_PORT, path.join(zohoDir, 'db-fail.json')),
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      let zohoFailLog = '';
+      zohoFailChild.stdout.on('data', d => { zohoFailLog += d; });
+      zohoFailChild.stderr.on('data', d => { zohoFailLog += d; });
+      try {
+        check('zoho-fail server boots', await waitForHealth(50, ZOHO_FAIL_BASE));
+        const failCreds = { name: 'Zoho Fail Seeker', email: 'zoho.fail@example.com', password: 'zoho-fail-pass-1' };
+        r = await call('POST', '/api/seeker/register', failCreds, null, ZOHO_FAIL_BASE);
+        check('zoho-fail seeker registers (mail failure never breaks registration)', r.status === 201, JSON.stringify(r.json));
+        r = await call('POST', '/api/auth/forgot-password', { email: failCreds.email }, null, ZOHO_FAIL_BASE);
+        check('forgot-password still answers the generic 200 when the Zoho token stage fails', r.status === 200 && r.json.message === GENERIC_MSG, JSON.stringify(r.json));
+        for (let i = 0; i < 25 && !zohoFailLog.includes('stage=token'); i++) await new Promise(res2 => setTimeout(res2, 200));
+        check('the token-stage failure is logged as [mail] Zoho API failed at stage=token', zohoFailLog.includes('[mail] Zoho API failed at stage=token'), zohoFailLog.trim().split('\n').slice(-3).join(' | '));
+        check('the auth log reports the unsent reset as mode=zoho-api with a token: error', zohoFailLog.includes('mode=zoho-api: token:'), zohoFailLog.trim().split('\n').slice(-3).join(' | '));
+        check('no message send reached the stub while the token stage was failing', zohoSeen.sends.length === sendsBeforeFail, `sends=${zohoSeen.sends.length} before=${sendsBeforeFail}`);
+        check('the client secret never appears in the zoho-fail server log', !zohoFailLog.includes(ZOHO_SECRET), 'log leak');
+      } finally {
+        zohoFailChild.kill('SIGTERM');
+      }
+    } finally {
+      if (zohoStub) zohoStub.close();
+      fs.rmSync(zohoDir, { recursive: true, force: true });
     }
   } finally {
     child.kill('SIGTERM');
