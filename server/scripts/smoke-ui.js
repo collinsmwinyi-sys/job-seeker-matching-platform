@@ -40,7 +40,7 @@ async function waitForServer() {
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   server.stderr.on('data', d => process.stderr.write('[server] ' + d));
@@ -54,6 +54,8 @@ async function main() {
     check('page loads the API wiring (/api.js)', page.includes('<script src="/api.js"></script>'));
     const apiJs = await (await fetch(BASE + '/api.js')).text();
     check('/api.js served and exposes MWCore', apiJs.includes('MWCore') && apiJs.includes('window.MWCore'));
+    check('admin panel page includes the Zoho email connect section', page.includes('id="adminZohoSection"') && page.includes('id="zohoCodeInput"') && page.includes('id="zohoConnectBtn"') && page.includes('id="zohoConnectMsg"') && page.includes('Connect Zoho'));
+    check('/api.js wires the Zoho exchange endpoint + bridge', apiJs.includes('/api/admin/zoho/exchange') && apiJs.includes('mwZohoExchange'));
 
     /* ---- MWCore: the same client the browser runs ---- */
     const MWCore = require(path.join(ROOT, 'public', 'api.js'));
@@ -66,6 +68,16 @@ async function main() {
     const seedSeekers = (await api.admin.seekers()).seekers;
     const seedJobs = (await api.admin.jobs()).jobs;
     check('seed via API loads the sample world', seedRes.ok && seedRes.seeded === true && seedSeekers.length === 6 && seedJobs.length === 25);
+
+    /* ---- Zoho connect: the admin client method the panel button uses ---- */
+    check('MWCore admin client exposes zohoExchange', typeof api.admin.zohoExchange === 'function');
+    /* This throwaway server has no Zoho client configured (envs blanked at
+     * spawn), so a real call must come back with the endpoint's own error —
+     * proving the client posts to the exchange endpoint and the server's
+     * error word propagates to the caller. */
+    let zohoErr = null;
+    try { await api.admin.zohoExchange('smoke-ui-code'); } catch (e) { zohoErr = e; }
+    check('zohoExchange posts to the endpoint and surfaces its error', !!zohoErr && (((zohoErr.body || {}).error) || zohoErr.message) === 'zoho client not configured');
 
     /* ---- 2. Seeker journey through the UI's endpoints ---- */
     const email = 'journey.tester@example.com';
@@ -200,6 +212,20 @@ async function domTest() {
     check('DOM: seeded matches render on the home dashboard', /Retail Store Manager/.test(matchedText));
     const appsText = ev('document.getElementById("homeApps") ? document.getElementById("homeApps").textContent : ""');
     check('DOM: seeded applications render with their outcomes', /Digital Marketing Specialist/.test(appsText) && /Shortlisted/.test(appsText));
+    /* Zoho connect section: rendered in the admin panel, and the page's
+     * own connectZoho() handler drives the api.js bridge — stubbed here
+     * the way activate() defines it — posting the pasted code, showing
+     * both outcomes, and clearing the single-use code after each attempt. */
+    check('DOM: Zoho connect section renders in the admin panel', !!ev('document.getElementById("adminZohoSection")') && !!ev('document.getElementById("zohoConnectBtn")'));
+    ev('window.__zohoCodes = []; window.mwZohoExchange = function (code) { window.__zohoCodes.push(code); return Promise.resolve({ ok: true }); }');
+    ev('document.getElementById("zohoCodeInput").value = "dom-test-code"');
+    await ev('connectZoho()');
+    check('DOM: Connect Zoho posts the pasted code through the bridge', ev('window.__zohoCodes.length') === 1 && ev('window.__zohoCodes[0]') === 'dom-test-code');
+    check('DOM: successful connect shows the connected message and clears the code', /Zoho connected/.test(ev('document.getElementById("zohoConnectMsg").textContent')) && ev('document.getElementById("zohoCodeInput").value') === '');
+    ev('window.mwZohoExchange = function () { var e = new Error("invalid_code"); e.body = { ok: false, error: "invalid_code" }; return Promise.reject(e); }');
+    ev('document.getElementById("zohoCodeInput").value = "dom-bad-code"');
+    await ev('connectZoho()');
+    check('DOM: rejected code shows the error with the server error word and clears the code', /That code was not accepted \(invalid_code\)/.test(ev('document.getElementById("zohoConnectMsg").textContent')) && ev('document.getElementById("zohoCodeInput").value') === '');
   } catch (e) {
     check('DOM test completed without errors (' + e.message + ')', false);
   } finally {

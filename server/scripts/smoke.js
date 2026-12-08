@@ -646,7 +646,7 @@ async function main() {
     const ZOHO_FAIL_PORT = PORT + 6;
     const ZOHO_FAIL_BASE = `http://127.0.0.1:${ZOHO_FAIL_PORT}`;
     const ZOHO_SECRET = 'stub-client-secret';
-    const zohoSeen = { tokenCalls: 0, tokenRequests: [], accountCalls: 0, sends: [] };
+    const zohoSeen = { tokenCalls: 0, tokenRequests: [], exchangeRequests: [], accountCalls: 0, sends: [] };
     let zohoFailToken = false;
     let zohoStub = null;
     try {
@@ -658,6 +658,16 @@ async function main() {
           if (req.method === 'POST' && req.url === '/oauth/v2/token') {
             zohoSeen.tokenCalls++;
             zohoSeen.tokenRequests.push({ contentType: req.headers['content-type'] || '', body });
+            const grantParams = new URLSearchParams(body);
+            if (grantParams.get('grant_type') === 'authorization_code') {
+              // The one-time OAuth exchange (POST /api/admin/zoho/exchange):
+              // only the designated good code yields a refresh token.
+              zohoSeen.exchangeRequests.push({ contentType: req.headers['content-type'] || '', body });
+              if (!zohoFailToken && grantParams.get('code') === 'stub-good-code') {
+                return send(200, { access_token: 'stub-access-token', token_type: 'Bearer', expires_in: 3600, refresh_token: 'stub-exchanged-refresh-token' });
+              }
+              return send(400, { error: 'invalid_code' });
+            }
             if (zohoFailToken) return send(400, { error: 'invalid_code' });
             return send(200, { access_token: 'stub-access-token', token_type: 'Bearer', expires_in: 3600 });
           }
@@ -757,6 +767,97 @@ async function main() {
         check('the client secret never appears in the zoho-fail server log', !zohoFailLog.includes(ZOHO_SECRET), 'log leak');
       } finally {
         zohoFailChild.kill('SIGTERM');
+      }
+
+      /* --- OAuth code exchange (POST /api/admin/zoho/exchange) ---
+       * An EIGHTH instance with the Zoho client id/secret set but NO
+       * ZOHO_REFRESH_TOKEN anywhere: mail starts in mode "none". The
+       * owner-only exchange endpoint trades the console's one-time code
+       * for the refresh token server-side: 501 where the client itself
+       * is unconfigured (the main instance has the env blanked);
+       * forbidden without an owner session; a bad code is a 400
+       * carrying only Zoho's error word and stores nothing; a good code
+       * persists the token in the store settings (never in the
+       * response), after which a forgot-password email sends through
+       * zoho-api mode using the STORED token — and still does after a
+       * reboot, because server.js reloads the stored token at boot. */
+      zohoFailToken = false;
+      const EX_PORT = PORT + 7;
+      const EX_BASE = `http://127.0.0.1:${EX_PORT}`;
+      const exData = path.join(zohoDir, 'db-exchange.json');
+      const exEnv = () => ({
+        ...process.env, PORT: String(EX_PORT), DATA_FILE: exData, ADMIN_PASSWORD,
+        MAIL_CAPTURE_FILE: '', MAIL_FROM: 'no-reply@matchwork.co.ke',
+        SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '',
+        ZOHO_CLIENT_ID: 'stub-client-id', ZOHO_CLIENT_SECRET: ZOHO_SECRET, ZOHO_REFRESH_TOKEN: '',
+        ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: zohoStubBase, ZOHO_MAIL_API_BASE: zohoStubBase,
+        MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: ''
+      });
+      let exChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+        env: exEnv(), stdio: ['ignore', 'pipe', 'pipe']
+      });
+      let exLog = '';
+      const exCapture = (c) => { c.stdout.on('data', d => { exLog += d; }); c.stderr.on('data', d => { exLog += d; }); };
+      exCapture(exChild);
+      try {
+        check('exchange server boots (client set, no refresh token)', await waitForHealth(50, EX_BASE));
+        r = await call('POST', '/api/admin/zoho/exchange', { code: 'stub-good-code' }, adminToken);
+        check('exchange where the Zoho client is NOT configured is 501', r.status === 501 && r.json.ok === false && r.json.error === 'zoho client not configured', `status ${r.status} ${JSON.stringify(r.json)}`);
+        r = await call('POST', '/api/admin/zoho/exchange', { code: 'stub-good-code' }, null, EX_BASE);
+        check('exchange without an admin session is 401', r.status === 401, `status ${r.status}`);
+        r = await call('POST', '/api/admin/login', { password: ADMIN_PASSWORD }, null, EX_BASE);
+        const exAdmin = r.cookie;
+        check('exchange-instance admin login works', r.status === 200 && !!exAdmin, JSON.stringify(r.json));
+        const exCreds = { name: 'Exchange Seeker', email: 'exchange.seeker@example.com', password: 'exchange-pass-1' };
+        r = await call('POST', '/api/seeker/register', exCreds, null, EX_BASE);
+        check('exchange-flow seeker registers', r.status === 201, JSON.stringify(r.json));
+        r = await call('POST', '/api/seeker/login', { email: exCreds.email, password: exCreds.password }, null, EX_BASE);
+        const exSeeker = r.cookie;
+        r = await call('POST', '/api/admin/zoho/exchange', { code: 'stub-good-code' }, exSeeker, EX_BASE);
+        check('exchange with a SEEKER session is 401 (owner admin only)', r.status === 401, `status ${r.status}`);
+        r = await call('POST', '/api/auth/forgot-password', { email: exCreds.email }, null, EX_BASE);
+        check('forgot-password before the exchange still answers the generic 200', r.status === 200 && r.json.message === GENERIC_MSG, JSON.stringify(r.json));
+        check('before the exchange the reset mail is unsent with mode=none (no refresh token yet)', exLog.includes(`Password reset email to ${exCreds.email} was not sent (mode=none`), exLog.trim().split('\n').slice(-3).join(' | '));
+        r = await call('POST', '/api/admin/zoho/exchange', { code: 'stub-bad-code' }, exAdmin, EX_BASE);
+        check("a bad code is 400 with only Zoho's error word", r.status === 400 && r.json.ok === false && r.json.error === 'invalid_code', JSON.stringify(r.json));
+        const exDb1 = JSON.parse(fs.readFileSync(exData, 'utf8'));
+        check('the bad code stored nothing in the settings', !(exDb1.settings && exDb1.settings.zohoRefreshToken), JSON.stringify(exDb1.settings || null));
+        const sendsBeforeExchange = zohoSeen.sends.length;
+        r = await call('POST', '/api/admin/zoho/exchange', { code: 'stub-good-code' }, exAdmin, EX_BASE);
+        check('a good code exchanges to { ok: true }', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
+        check('the exchange response never contains the refresh token', !JSON.stringify(r.json).includes('stub-exchanged-refresh-token'), JSON.stringify(r.json));
+        const exDb2 = JSON.parse(fs.readFileSync(exData, 'utf8'));
+        check('the refresh token is persisted in the store settings', !!exDb2.settings && exDb2.settings.zohoRefreshToken === 'stub-exchanged-refresh-token', JSON.stringify(exDb2.settings || null));
+        const exReq = zohoSeen.exchangeRequests[zohoSeen.exchangeRequests.length - 1];
+        const exParams = exReq ? new URLSearchParams(exReq.body) : null;
+        check('the exchange request is form-encoded: grant_type=authorization_code with the env client id/secret',
+          !!exReq && /application\/x-www-form-urlencoded/.test(exReq.contentType) && !!exParams && exParams.get('grant_type') === 'authorization_code' && exParams.get('code') === 'stub-good-code' && exParams.get('client_id') === 'stub-client-id' && exParams.get('client_secret') === ZOHO_SECRET,
+          exReq && exReq.contentType);
+        r = await call('POST', '/api/auth/forgot-password', { email: exCreds.email }, null, EX_BASE);
+        check('forgot-password after the exchange still answers the generic 200', r.status === 200 && r.json.message === GENERIC_MSG, JSON.stringify(r.json));
+        const exSend = zohoSeen.sends.slice(sendsBeforeExchange).find(s => s.body && s.body.toAddress === exCreds.email && String(s.body.content || '').includes('#reset='));
+        check('after the exchange the reset email sends through the Zoho API stub', !!exSend, `sends=${zohoSeen.sends.length} before=${sendsBeforeExchange}`);
+        const refreshGrants = zohoSeen.tokenRequests.map(t => new URLSearchParams(t.body)).filter(p => p.get('grant_type') === 'refresh_token');
+        const lastGrant = refreshGrants[refreshGrants.length - 1];
+        check('the send exchanged the STORED refresh token (the env has none)', !!lastGrant && lastGrant.get('refresh_token') === 'stub-exchanged-refresh-token', lastGrant && lastGrant.get('refresh_token'));
+        check('the stored refresh token never appears in the exchange-instance log', !exLog.includes('stub-exchanged-refresh-token'), 'log leak');
+
+        /* Reboot on the same data file: the boot wiring must restore
+         * the stored token, so mail keeps sending in zoho-api mode. */
+        const sendsBeforeReboot = zohoSeen.sends.length;
+        exChild.kill('SIGTERM');
+        await new Promise(res2 => setTimeout(res2, 400));
+        exChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+          env: exEnv(), stdio: ['ignore', 'pipe', 'pipe']
+        });
+        exCapture(exChild);
+        check('exchange server reboots on the same data file', await waitForHealth(50, EX_BASE));
+        r = await call('POST', '/api/auth/forgot-password', { email: exCreds.email }, null, EX_BASE);
+        check('forgot-password after the reboot still answers the generic 200', r.status === 200 && r.json.message === GENERIC_MSG, JSON.stringify(r.json));
+        const exSend2 = zohoSeen.sends.slice(sendsBeforeReboot).find(s => s.body && s.body.toAddress === exCreds.email && String(s.body.content || '').includes('#reset='));
+        check('after the reboot the reset email STILL sends through the Zoho API (stored token reloaded at boot)', !!exSend2, `sends=${zohoSeen.sends.length} before=${sendsBeforeReboot}`);
+      } finally {
+        exChild.kill('SIGTERM');
       }
     } finally {
       if (zohoStub) zohoStub.close();
