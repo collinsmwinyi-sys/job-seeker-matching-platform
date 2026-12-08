@@ -143,7 +143,8 @@ var MWCore = (function () {
     },
     auth: {
       forgotPassword: function (email) { return req('POST', '/api/auth/forgot-password', { email: email }); },
-      resetPassword: function (token, password) { return req('POST', '/api/auth/reset-password', { token: token, password: password }); }
+      resetPassword: function (token, password) { return req('POST', '/api/auth/reset-password', { token: token, password: password }); },
+      verifyEmail: function (token) { return req('POST', '/api/auth/verify-email', { token: token }); }
     }
   };
 
@@ -335,6 +336,7 @@ function hydrateSeeker(s, extras) {
   extras = extras || {};
   state.account = {
     name: s.name, email: s.email, verified: !!s.steps.verified,
+    emailVerified: !!s.emailVerified,
     created: (s.createdAt || '').slice(0, 10), sample: !!s.sample
   };
   state.profile = MWCore.profileApiToDemo(s);
@@ -1173,12 +1175,12 @@ var SUBMITS = {
       await api.seeker.register({ name: name, email: email, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
     msg.className = 'formmsg ok';
-    msg.textContent = 'Account saved — now log in with the details you just registered.';
+    msg.textContent = 'Account saved — now log in with the details you just registered. We have also emailed you a link to verify your email address (optional — your account works without it).';
     applyAuthUI(); renderVerify(); renderProgress();
     $('loginEmail').value = email; $('loginPassword').value = '';
     showScreen('login');
     var lm = $('loginMsg'); lm.className = 'formmsg ok';
-    lm.textContent = 'Account saved — now log in with the details you just registered.';
+    lm.textContent = 'Account saved — now log in with the details you just registered. We have also emailed you a link to verify your email address (optional — your account works without it).';
     var lp = $('loginPassword'); if (lp) lp.focus();
   },
   loginForm: async function () {
@@ -1561,6 +1563,7 @@ async function activate() {
    * show the "available on the live site" note instead). */
   window.mwForgotPassword = function (email) { return api.auth.forgotPassword(email); };
   window.mwResetPassword = function (token, password) { return api.auth.resetPassword(token, password); };
+  window.mwVerifyEmail = function (token) { return api.auth.verifyEmail(token); };
 
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
@@ -1586,7 +1589,26 @@ async function activate() {
   }
 
   var hash = location.hash || '';
-  if (/verify=/.test(hash)) { window.showPhoneVerify((hash.match(/verify=([A-Za-z0-9_-]+)/) || [])[1]); return; }
+  var verifyMatch = hash.match(/verify=([A-Za-z0-9_-]+)/);
+  if (verifyMatch) {
+    var vToken = verifyMatch[1];
+    /* #verify= carries TWO kinds of link: phone identity-verification
+     * links and the email-verification link sent at registration. They
+     * are told apart on the server: GET /api/verify/:token validates a
+     * phone link WITHOUT consuming it, and answers 410 for a phone link
+     * that exists but is used/expired — any non-404 answer means the
+     * token belongs to the phone flow. Only a 404 ("not a phone link")
+     * hands the token to POST /api/auth/verify-email, which consumes it;
+     * index.html's showEmailVerified then renders the result. */
+    var isPhoneLink = true;
+    try { await api.verify.get(vToken); }
+    catch (e) { if (!e || e.status !== 410) isPhoneLink = false; }
+    if (isPhoneLink) { window.showPhoneVerify(vToken); return; }
+    var emailOk = true;
+    try { await api.auth.verifyEmail(vToken); } catch (e) { emailOk = false; }
+    if (typeof window.showEmailVerified === 'function') window.showEmailVerified(emailOk);
+    return;
+  }
   if (employerTokenFromHash()) { window.renderEmployerView(); return; }
 
   if (MWCore.getToken('admin')) {

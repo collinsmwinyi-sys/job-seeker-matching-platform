@@ -387,6 +387,18 @@ body.logged-in .pub-link{display:none}
 </div>
 </div>
 
+<!-- ================= EMAIL VERIFIED VIEW (arrived from the registration email link) ================= -->
+<div id="viewVerifyEmail" class="view hidden">
+<div class="centerwrap">
+<section class="card">
+<h2 style="margin-top:0">Email verification</h2>
+<p class="sub" id="verifyEmailMsg">Checking your link…</p>
+<div class="btnrow"><button class="btn" id="verifyEmailLogin" type="button">Continue to Log in</button></div>
+<p class="sub">Verifying your email is optional — your account, matching and applications work exactly the same either way. It just confirms this email address belongs to you.</p>
+</section>
+</div>
+</div>
+
 <div id="viewVerify" class="view hidden">
 <div class="centerwrap" style="max-width:720px">
 <div class="stepbar"><span class="si done">1 · Register</span><span class="si done">2 · Log in</span><span class="si on">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
@@ -2780,6 +2792,35 @@ function initPasswordReset(){
     showScreen("reset");
   }
 }
+/* ---------- Email verification landing ----------
+ * The registration email links back to this page as #verify=<token> —
+ * the SAME hash the phone identity-verification links use. The two are
+ * told apart on the server: in live server mode api.js first asks the
+ * phone-link endpoint (which validates without consuming); only a token
+ * that is not a phone link is offered to POST /api/auth/verify-email,
+ * and api.js then calls window.showEmailVerified(ok) with the result.
+ * In standalone mode no verification email exists (accounts are local),
+ * so showEmailVerified is simply never called. Verification never gates
+ * anything: login, matching and applying work exactly the same. */
+function initEmailVerification(){
+  const b=$("verifyEmailLogin");if(b)b.addEventListener("click",()=>showScreen("login"));
+  window.showEmailVerified=function(ok){
+    window.__mwEmailVerifyActive=true;
+    /* The phone-verification view may have been shown for this hash by
+     * the boot code before api.js could tell the link kinds apart —
+     * undo its full-page takeover before showing this view. */
+    PHONE_VIEW_ACTIVE=false;
+    const pv=$("phoneVerifyView");if(pv)pv.classList.add("hidden");
+    const hdr=document.querySelector("header"),hero=document.querySelector(".hero"),mn=document.querySelector("main"),ft=document.querySelector("footer");
+    if(hdr)hdr.classList.remove("hidden");if(hero)hero.classList.remove("hidden");if(mn)mn.classList.remove("hidden");if(ft)ft.classList.remove("hidden");
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(err){}
+    const msg=$("verifyEmailMsg");
+    if(msg)msg.textContent=ok
+      ?"✓ Your email address is verified — thank you. Log in to continue to your workspace."
+      :"This verification link is invalid or has expired. Your account still works exactly as before — just log in as usual.";
+    showScreen("verifyEmail");
+  };
+}
 function initLegal(){
   const open=e=>{e.preventDefault();showScreen("legal");window.scrollTo({top:0,behavior:"smooth"})};
   ["privacyLink","termsLink","regPrivacyLink","regTermsLink"].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener("click",open)});
@@ -3768,7 +3809,7 @@ function initAdminExtras(){
 
 
 /* ---------- Screen system: one journey screen at a time ---------- */
-const VIEW_IDS={landing:"viewLanding",register:"viewRegister",login:"viewLogin",verify:"viewVerify",app:"viewApp",admin:"adminArea",legal:"viewLegal",forgot:"viewForgot",reset:"viewReset"};
+const VIEW_IDS={landing:"viewLanding",register:"viewRegister",login:"viewLogin",verify:"viewVerify",app:"viewApp",admin:"adminArea",legal:"viewLegal",forgot:"viewForgot",reset:"viewReset",verifyEmail:"viewVerifyEmail"};
 let currentView="landing";
 let currentAppScreen="home";
 function initialsOf(n){const p=(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return"?";return ((p[0][0]||"")+(p.length>1?p[p.length-1][0]||"":"")).toUpperCase()}
@@ -3929,6 +3970,10 @@ function renderSummary(){
 function renderDataTab(){
   const el=$("pcDataList");if(!el)return;const a=state.account||{};const p=state.profile||{};
   const rows=[["Account name",a.name||"—"],["Email",a.email||"—"],["Member since",memberSinceText().replace("MatchWork · ","")],["Verification status",isVerified()?"Verified":"Not submitted"],["Profile saved",p.name?"Yes":"No"],["CV on file",state.cv?state.cv.name:"No"],["Introduction Interview",introStatusText(state.intro)],["Applications",String((state.applications||[]).length)+" on record"]];
+  /* Email verification state (server accounts only — the row appears in
+   * live server mode, or once the address is verified; standalone local
+   * accounts have no verification email, so no row is shown there). */
+  if(a.emailVerified||(typeof window!=="undefined"&&window.__mwServerMode))rows.splice(2,0,["Email status",a.emailVerified?"Verified ✓":"Not verified — use the link in the email we sent when you registered (optional; your account works without it)"]);
   el.innerHTML=rows.map(r=>'<p class="sub" style="margin:6px 0"><strong>'+esc(r[0])+':</strong> '+esc(String(r[1]))+'</p>').join("");
 }
 
@@ -3998,7 +4043,7 @@ function initNav(){
 
 /* Init */
 (function initTheme(){let t="teal";try{t=localStorage.getItem(THEME_KEY)||"teal"}catch(e){}applyTheme(t);const tsf=$("themeSelectFoot");if(tsf)tsf.addEventListener("change",e=>applyTheme(e.target.value))})();
-reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();initLegal();initPasswordReset();renderDemoNotes();renderSampleStatus();
+reconcileSessionsOnBoot();prefillAuth();fillProfile();renderVerify();renderIntro();renderVideo();renderApplications();applyAuthUI();renderProgress();initAdmin();initAdminExtras();initVerification();initLegal();initPasswordReset();initEmailVerification();renderDemoNotes();renderSampleStatus();
 if(canAccessWorkspace()&&state.lastMatches&&introFullyDone()){runMatching()}
 updateMatchNotification();
 renderEmployerView();
