@@ -8,6 +8,7 @@ const auth = require('./auth');
 const { OUTCOMES, MONEY_PLAN } = require('./money');
 const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
+const { notifyOutcome, notifyRelease } = require('./notify');
 const seed = require('./seed');
 
 const router = express.Router();
@@ -189,6 +190,9 @@ router.post('/applications/:id/approve-outcome', (req, res) => {
   if (!app.stagedOutcome) return res.status(409).json({ error: 'Nothing is staged for this application. Stage an outcome first.' });
   app.outcome = app.stagedOutcome.outcome;
   app.stagedOutcome = null;
+  // The approved outcome is now seeker-visible — email it to the seeker
+  // (decided outcomes only, de-duplicated; see notify.js).
+  notifyOutcome(db, app);
   store.save();
   res.json({ ok: true, outcome: app.outcome });
 });
@@ -318,6 +322,9 @@ router.post('/invites/:id/release', (req, res) => {
   if (!rel || rel.feeStatus !== 'paid') return res.status(409).json({ error: 'Confirm the interview fee for this candidate before releasing them.' });
   rel.released = true;
   rel.releasedAt = new Date().toISOString();
+  // Tell the seeker they've been released to the employer (once only —
+  // de-duplicated by rel.releaseNotifiedAt; see notify.js).
+  notifyRelease(db, inv, rel);
   store.save();
   res.json({ ok: true, release: rel });
 });

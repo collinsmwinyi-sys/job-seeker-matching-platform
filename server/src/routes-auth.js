@@ -1,6 +1,7 @@
 'use strict';
 /**
- * Self-service password reset by email (public, no session required).
+ * Self-service password reset by email, and email verification
+ * (public, no session required).
  *
  *   POST /api/auth/forgot-password { email }
  *     ALWAYS answers 200 with the same generic message, whether or not an
@@ -24,6 +25,18 @@
  *
  * Both endpoints are rate-limited per IP (stricter than the global API
  * cap) using the shared ratelimit helper.
+ *
+ *   POST /api/auth/verify-email { token }
+ *     Consumes the email-verification token issued at registration by
+ *     notify.issueEmailVerification() (same storage pattern: only the
+ *     SHA-256 hash lives on the seeker — emailVerifyTokenHash +
+ *     emailVerifyExpiresAt, 24 hours — and the emailed link is
+ *     https://matchwork.co.ke/#verify=<token>). On a hash match that has
+ *     not expired: emailVerified is set (with emailVerifiedAt), the token
+ *     fields are cleared (single-use), and an expired token is burned so
+ *     it cannot be tried again. Invalid and expired links get one
+ *     identical 400 message. Verification is purely additive — it never
+ *     gates login, matching or applying.
  */
 const express = require('express');
 const store = require('./store');
@@ -45,6 +58,10 @@ const forgotLimit = rateLimit({
 const resetLimit = rateLimit({
   windowMs: 15 * 60 * 1000, max: 20,
   message: 'Too many password reset attempts — please wait a few minutes and try again.'
+});
+const verifyLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 20,
+  message: 'Too many verification attempts — please wait a few minutes and try again.'
 });
 
 router.post('/forgot-password', forgotLimit, async (req, res) => {
@@ -101,6 +118,30 @@ router.post('/reset-password', resetLimit, (req, res) => {
   db.sessions = db.sessions.filter(s => !(s.kind === 'seeker' && s.userId === seeker.id));
   store.save();
   res.json({ ok: true, message: 'Your password has been reset — you can now log in with your new password.' });
+});
+
+const INVALID_VERIFY_MESSAGE = 'This verification link is invalid or has expired.';
+
+router.post('/verify-email', verifyLimit, (req, res) => {
+  const { token } = req.body || {};
+  if (!token) return res.status(400).json({ error: INVALID_VERIFY_MESSAGE });
+  const db = store.get();
+  const tokenHash = hashToken(String(token));
+  const seeker = db.seekers.find(s => s.emailVerifyTokenHash && s.emailVerifyTokenHash === tokenHash);
+  if (!seeker) return res.status(400).json({ error: INVALID_VERIFY_MESSAGE });
+  if (!seeker.emailVerifyExpiresAt || Date.now() > seeker.emailVerifyExpiresAt) {
+    // Expired: burn the token so it cannot be tried again.
+    seeker.emailVerifyTokenHash = null;
+    seeker.emailVerifyExpiresAt = null;
+    store.save();
+    return res.status(400).json({ error: INVALID_VERIFY_MESSAGE });
+  }
+  seeker.emailVerified = true;
+  seeker.emailVerifiedAt = new Date().toISOString();
+  seeker.emailVerifyTokenHash = null; // single-use
+  seeker.emailVerifyExpiresAt = null;
+  store.save();
+  res.json({ ok: true, message: 'Your email address is verified — thank you.' });
 });
 
 module.exports = router;

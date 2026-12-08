@@ -197,13 +197,22 @@ async function verifyIdentity(captures) {
   return { outcome: 'pass', provider: 'none' };
 }
 
-/* ============================ Email (SMTP) ============================
- * sendMail({ to, subject, text }) — used today for password-reset email
- * (routes-auth.js). Three modes, in order:
+/* ============================== Email ==============================
+ * sendMail({ to, subject, text }) — used for password-reset, email
+ * verification and notification mail (routes-auth.js, notify.js). Four
+ * modes, in order:
  *   1. MAIL_CAPTURE_FILE set → append a JSON line {to, subject, text, at}
  *      to that file (TEST MODE — used by the smoke tests; never set it in
  *      production). Returns { sent: true, mode: 'capture' }.
- *   2. SMTP configured (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS,
+ *   2. Zoho Mail API configured (ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET /
+ *      ZOHO_REFRESH_TOKEN) → send over HTTPS through Zoho's REST API
+ *      (zohoApiSend below). This is the mode that works where outbound
+ *      SMTP ports are blocked — Render's free tier blocks 25/465/587,
+ *      while the OAuth token exchange and the message send both run on
+ *      port 443. Returns { sent: true, mode: 'zoho-api' } or
+ *      { sent: false, mode: 'zoho-api', error: '<stage>: <message>' }
+ *      with stages token / account / send, diagnosed exactly like SMTP.
+ *   3. SMTP configured (SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS,
  *      MAIL_FROM) → send with the minimal hand-rolled SMTP client below
  *      — no dependencies. It tries the configured port first (465 =
  *      implicit TLS, IPv4 forced); if the connection or greeting stage
@@ -211,9 +220,9 @@ async function verifyIdentity(captures) {
  *      stage has its own timeout and failures are logged/returned with
  *      the stage named (see smtpSend). Returns { sent: true, mode:
  *      'smtp', detail } or { sent: false, mode: 'smtp', error }.
- *   3. Otherwise { sent: false, mode: 'none' }.
+ *   4. Otherwise { sent: false, mode: 'none' }.
  * sendMail NEVER throws: a mail problem must not break the request path.
- * Go-live (Zoho) checklist: FOLLOW_UP.md item 4. */
+ * Go-live (Zoho) checklists: FOLLOW_UP.md item 4. */
 
 const mailFrom = () => String(process.env.MAIL_FROM || 'no-reply@matchwork.co.ke');
 
@@ -221,8 +230,143 @@ function smtpConfigured() {
   return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+function zohoApiConfigured() {
+  return !!(process.env.ZOHO_CLIENT_ID && process.env.ZOHO_CLIENT_SECRET && process.env.ZOHO_REFRESH_TOKEN);
+}
+
 function mailerConfigured() {
-  return !!process.env.MAIL_CAPTURE_FILE || smtpConfigured();
+  return !!process.env.MAIL_CAPTURE_FILE || zohoApiConfigured() || smtpConfigured();
+}
+
+/* ==================== Zoho Mail API transport (HTTPS) ====================
+ * The HTTPS route around blocked SMTP ports: some hosts (Render's free
+ * tier) refuse outbound connections on ports 25/465/587, so the SMTP
+ * client below can never even connect there — but port 443 is open, and
+ * Zoho's Mail REST API runs entirely over it.
+ *
+ * Three stages, mirroring the SMTP diagnostics:
+ *   token   — exchange the long-lived OAuth refresh token for a
+ *             short-lived access token at
+ *             {ZOHO_ACCOUNTS_URL}/oauth/v2/token (form-encoded POST).
+ *             The access token is cached in memory and reused until it
+ *             is within 60s of its expires_in.
+ *   account — resolve which Zoho mail account sends as MAIL_FROM:
+ *             ZOHO_MAIL_ACCOUNT_ID when set, else GET
+ *             {ZOHO_MAIL_API_BASE}/api/accounts and pick the account
+ *             whose email accounts include MAIL_FROM (falling back to
+ *             the first account). The resolved id is cached.
+ *   send    — POST {base}/api/accounts/{accountId}/messages with the
+ *             "Zoho-oauthtoken" auth header and a plaintext JSON body.
+ *             HTTP 200 with Zoho's success status counts as sent.
+ * Every call gets a ~15s AbortController timeout. A failure logs ONE
+ * line — [mail] Zoho API failed at stage=<stage>: <message> — and
+ * zohoApiSend returns error "<stage>: <message>". The client secret,
+ * refresh token and access token are NEVER written to the log or the
+ * error (Zoho's own error descriptions are safe: they name the problem,
+ * not the credential). */
+
+const ZOHO_API_TIMEOUT_MS = 15000;
+
+class ZohoStageError extends Error {
+  constructor(stage, message) {
+    super(message);
+    this.stage = stage;
+  }
+}
+
+const zohoAccountsBase = () => String(process.env.ZOHO_ACCOUNTS_URL || 'https://accounts.zoho.com').replace(/\/+$/, '');
+const zohoMailBase = () => String(process.env.ZOHO_MAIL_API_BASE || 'https://mail.zoho.com').replace(/\/+$/, '');
+
+let zohoTokenCache = { value: null, expiresAt: 0 };
+let zohoAccountIdCache = null;
+
+/** fetch() with a hard timeout, rethrown as a staged error. */
+async function zohoFetch(url, options, stage) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ZOHO_API_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (e) {
+    throw new ZohoStageError(stage, e.name === 'AbortError'
+      ? `timed out after ${ZOHO_API_TIMEOUT_MS / 1000}s`
+      : e.message);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function zohoAccessToken() {
+  if (zohoTokenCache.value && Date.now() < zohoTokenCache.expiresAt - 60000) return zohoTokenCache.value;
+  const res = await zohoFetch(`${zohoAccountsBase()}/oauth/v2/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: String(process.env.ZOHO_CLIENT_ID),
+      client_secret: String(process.env.ZOHO_CLIENT_SECRET),
+      refresh_token: String(process.env.ZOHO_REFRESH_TOKEN)
+    }).toString()
+  }, 'token');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    throw new ZohoStageError('token', data.error_description || data.error || `token endpoint replied HTTP ${res.status} without an access token`);
+  }
+  const ttlSec = Number(data.expires_in) || 3600;
+  zohoTokenCache = { value: String(data.access_token), expiresAt: Date.now() + ttlSec * 1000 };
+  return zohoTokenCache.value;
+}
+
+async function zohoAccountId(token) {
+  if (process.env.ZOHO_MAIL_ACCOUNT_ID) return String(process.env.ZOHO_MAIL_ACCOUNT_ID);
+  if (zohoAccountIdCache) return zohoAccountIdCache;
+  const res = await zohoFetch(`${zohoMailBase()}/api/accounts`, {
+    headers: { Authorization: `Zoho-oauthtoken ${token}` }
+  }, 'account');
+  const data = await res.json().catch(() => ({}));
+  const accounts = data && Array.isArray(data.data) ? data.data : null;
+  if (!res.ok || !accounts || !accounts.length) {
+    throw new ZohoStageError('account', (data && data.status && data.status.description) || `accounts endpoint replied HTTP ${res.status} without accounts`);
+  }
+  const from = mailFrom().toLowerCase();
+  const ownsFrom = (acct) => (Array.isArray(acct.emailAccounts) ? acct.emailAccounts : [])
+    .some(ea => String((ea && ea.mailId) || '').toLowerCase() === from);
+  const chosen = accounts.find(ownsFrom) || accounts[0];
+  const id = chosen && (chosen.accountId || chosen.account_id);
+  if (!id) throw new ZohoStageError('account', 'the accounts response carried no account id');
+  zohoAccountIdCache = String(id);
+  return zohoAccountIdCache;
+}
+
+/** One send through the Zoho Mail API. Never throws. */
+async function zohoApiSend({ to, subject, text }) {
+  let stage = 'token';
+  try {
+    const token = await zohoAccessToken();
+    stage = 'account';
+    const accountId = await zohoAccountId(token);
+    stage = 'send';
+    const res = await zohoFetch(`${zohoMailBase()}/api/accounts/${encodeURIComponent(accountId)}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fromAddress: mailFrom(),
+        toAddress: to,
+        subject,
+        content: text,
+        mailFormat: 'plaintext'
+      })
+    }, 'send');
+    const data = await res.json().catch(() => ({}));
+    const status = (data && data.status) || {};
+    if (res.ok && Number(status.code) === 200) {
+      return { sent: true, mode: 'zoho-api' };
+    }
+    throw new ZohoStageError('send', status.description || `send endpoint replied HTTP ${res.status}`);
+  } catch (e) {
+    const err = e instanceof ZohoStageError ? e : new ZohoStageError(stage, e.message);
+    console.warn(`[mail] Zoho API failed at stage=${err.stage}: ${err.message}`);
+    return { sent: false, mode: 'zoho-api', stage: err.stage, message: err.message, error: `${err.stage}: ${err.message}` };
+  }
 }
 
 /* ===================== SMTP transport (hand-rolled) =====================
@@ -428,6 +572,7 @@ async function sendMail({ to, subject, text } = {}) {
         return { sent: false, mode: 'capture', error: `Mail capture failed: ${e.message}` };
       }
     }
+    if (zohoApiConfigured()) return await zohoApiSend({ to: String(to), subject: String(subject), text: String(text || '') });
     if (smtpConfigured()) return await smtpSend({ to: String(to), subject: String(subject), text: String(text || '') });
     return { sent: false, mode: 'none' };
   } catch (e) {
@@ -477,6 +622,6 @@ const faceMatch = {
 module.exports = {
   mpesa, mpesaConfigured, normalizePhone, getAccessToken, stkPush,
   verifyIdentity, faceProviderName,
-  sendMail, mailerConfigured, smtpConfigured, mailFrom,
+  sendMail, mailerConfigured, smtpConfigured, zohoApiConfigured, mailFrom,
   payments, faceMatch, email, mediaStorage
 };

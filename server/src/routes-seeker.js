@@ -9,6 +9,7 @@ const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
 const { scorePart1 } = require('./interview');
 const { verifyIdentity } = require('./integrations');
+const { issueEmailVerification, notifyNewMatches } = require('./notify');
 
 const router = express.Router();
 
@@ -16,6 +17,7 @@ function publicSeeker(s) {
   const steps = seekerComplete(s);
   return {
     id: s.id, name: s.name, email: s.email, createdAt: s.createdAt,
+    emailVerified: !!s.emailVerified,
     needs_verification: steps.verified ? false : true,
     verification: { status: s.verification.status, docType: s.verification.docType || null },
     profile: s.profile,
@@ -33,6 +35,10 @@ function publicSeeker(s) {
 function emptySeeker(name, email, passwordHash) {
   return {
     id: newId('seeker'), name, email, passwordHash, createdAt: new Date().toISOString(),
+    // Email verification (additive — never gates login or matching):
+    // emailVerified flips via POST /api/auth/verify-email; only the
+    // token's hash is stored (see notify.js / routes-auth.js).
+    emailVerified: false, emailVerifiedAt: null, emailVerifyTokenHash: null, emailVerifyExpiresAt: null,
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
     profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
     interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
@@ -50,6 +56,9 @@ router.post('/register', (req, res) => {
   const normEmail = String(email).trim().toLowerCase();
   if (db.seekers.some(s => s.email === normEmail)) return res.status(409).json({ error: 'An account with this email already exists.' });
   const seeker = emptySeeker(String(name).trim(), normEmail, hashPassword(password));
+  // Issue the email-verification token and email the #verify= link
+  // (fire-and-forget — a mail failure never affects registration).
+  issueEmailVerification(seeker);
   db.seekers.push(seeker);
   store.save();
   res.status(201).json({ ok: true, message: 'Account saved — now log in.', seeker: publicSeeker(seeker) });
@@ -242,8 +251,13 @@ function publicJob(job, extra) {
 // A seeker only ever sees their OWN matches (score >= 50). There is no
 // endpoint anywhere that lists all jobs to a seeker.
 router.get('/matches', auth.requireSeeker, (req, res) => {
+  const db = store.get();
   const steps = seekerComplete(req.seeker);
-  const matches = matchesForSeeker(store.get(), req.seeker)
+  const rawMatches = matchesForSeeker(db, req.seeker);
+  // New-match email notification (fire-and-forget, de-duplicated on the
+  // seeker record — see notify.js). The first run only sets the baseline.
+  if (notifyNewMatches(db, req.seeker, rawMatches)) store.save();
+  const matches = rawMatches
     .map(m => ({ ...publicJob(m.job), score: m.score, matchedSkills: m.matchedSkills, missingSkills: m.missingSkills, reasons: m.reasons }));
   res.json({ steps, complete: steps.complete, matches, notMatchedYet: steps.complete && matches.length === 0 });
 });

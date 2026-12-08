@@ -14,6 +14,7 @@ const { matchesForSeeker, scoreJob } = require('./matching');
 const { scanMessage } = require('./filter');
 const { interviewFeeFor } = require('./money');
 const integrations = require('./integrations');
+const { notifyOutcome } = require('./notify');
 
 const router = express.Router();
 const DOC_KEYS = ['education', 'licence', 'certificate'];
@@ -251,6 +252,9 @@ router.post('/:token/decision', byToken, (req, res) => {
   if (app) {
     app.outcome = decision === 'taking' ? 'Selected / Passed' : 'Not Selected';
     app.stagedOutcome = null;
+    // The decision sets the seeker-visible outcome directly — email it
+    // to the seeker (de-duplicated; see notify.js).
+    notifyOutcome(db, app);
   }
   store.save();
   res.json({ ok: true, decision, note: 'Contact details are released only after the admin confirms the handover.' });
