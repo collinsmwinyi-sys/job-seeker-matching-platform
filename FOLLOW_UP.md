@@ -96,7 +96,7 @@ volunteering (volunteering roles can't be charged — pay-fee refuses).
 - **Then:** replace `server/src/store.js` internals with a Postgres
   implementation keeping the same `load/save/get` interface.
 
-## 4. Email sending (password reset live in code; notifications still to add)
+## 4. Email sending (password reset, verification + notifications built)
 
 **Status: password-reset email BUILT.** Seekers reset their own password
 from the Log in screen: `POST /api/auth/forgot-password` always answers
@@ -106,12 +106,45 @@ and emails the `https://matchwork.co.ke/#reset=<token>` link through
 `integrations.sendMail()`; `POST /api/auth/reset-password` sets the new
 password, burns the token, and invalidates the seeker's sessions. The
 admin-assisted reset (admin Seekers tab) remains as the fallback for
-extreme cases. `sendMail` has three modes: `MAIL_CAPTURE_FILE` (test
-mode — appends JSON lines to a file; **never set it in production**),
-SMTP (below), or `none` (reset requests are then only logged
-server-side).
+extreme cases. `sendMail` has four modes, in order: `MAIL_CAPTURE_FILE`
+(test mode — appends JSON lines to a file; **never set it in
+production**), the **Zoho Mail API** (below), SMTP (below that), or
+`none` (reset requests are then only logged server-side).
 
-**Go-live checklist (Zoho SMTP — the mailbox setup is already under way):**
+**Zoho Mail API mode: BUILT.** Render's free tier blocks outbound SMTP
+ports 25/465/587, so the SMTP mode below can never connect there — the
+production logs proved it (`SMTP failed at stage=connect … timed out`).
+The Zoho API mode is the HTTPS route around that block: when
+`ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET` and `ZOHO_REFRESH_TOKEN` are all
+set, `sendMail` exchanges the refresh token for an access token
+(cached in memory), resolves the mail account that owns `MAIL_FROM`
+(`ZOHO_MAIL_ACCOUNT_ID` overrides the lookup), and POSTs the message to
+Zoho's Mail REST API — all over port 443, which the free tier does not
+block. Failures are diagnosed by stage (`token` / `account` / `send`)
+in the same one-line log style as SMTP, and never break the request
+path. This makes reset, verification and notification email send on
+the current free service; SMTP remains wired as the fallback once the
+paid plan makes its ports reachable.
+
+**Go-live checklist (Zoho Mail API — the mode that works on Render Free):**
+1. In the Zoho API Console (api-console.zoho.com), create a **Self
+   Client** for the MatchWork account and note its **Client ID** and
+   **Client Secret**.
+2. Generate an authorization code for the scopes
+   `ZohoMail.accounts.READ` and `ZohoMail.messages.CREATE` and exchange
+   it for a **refresh token** (it does not expire; guard it like a
+   password).
+3. In the Render dashboard, set the env vars (names are already
+   declared in `server/render.yaml`): `ZOHO_CLIENT_ID`,
+   `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, and `MAIL_FROM` (already
+   set). `ZOHO_MAIL_ACCOUNT_ID` is optional — leave it unset and the
+   account owning `MAIL_FROM` is discovered automatically.
+4. Test on the live site: request a password reset for a real account,
+   confirm the email arrives (check spam the first time), and complete
+   the reset from the link. The Render logs should show no
+   `[mail] Zoho API failed` line.
+
+**Go-live checklist (Zoho SMTP fallback — needs the paid Render plan):**
 1. Make sure `no-reply@matchwork.co.ke` exists as a Zoho mailbox and
    that the domain's MX/SPF/DKIM records are live (the Zoho domain
    setup).
@@ -126,9 +159,34 @@ server-side).
 4. Test on the live site: request a password reset for a real account,
    confirm the email arrives (check spam the first time), and complete
    the reset from the link.
-5. **Still to build on top of `sendMail`:** email verification on
-   register, and notifications when a match or approved outcome lands
-   (today those are in-app only, despite "you'll be notified" copy).
+5. **Email verification + notifications: BUILT** (on top of the same
+   `sendMail`; sending activates exactly when reset email does — the
+   Zoho Mail API mode above works on the free plan today, and SMTP
+   joins it as a fallback on the paid plan). All of it lives in
+   `server/src/notify.js`, fire-and-forget, de-duplicated on the records:
+   - **Email verification on register:** registration issues a token
+     (SHA-256 hash stored on the seeker, 24-hour expiry — the reset
+     pattern) and emails `https://matchwork.co.ke/#verify=<token>`;
+     `POST /api/auth/verify-email` consumes it (single-use; invalid and
+     expired get one identical 400). Verification is additive — it never
+     gates login, matching or applying — and the seeker's "Your data"
+     tab shows the verified/unverified state. Note the `#verify=` hash
+     is shared with the phone identity-verification links: api.js tells
+     them apart server-side (the phone endpoint validates without
+     consuming and 410s a known link; only a 404 hands the token to the
+     email endpoint).
+   - **New-match notifications:** the seeker's matching run
+     (`GET /api/seeker/matches`) compares against
+     `seeker.notifiedMatchJobIds`; the first run sets the baseline
+     silently, later runs email once per newly appearing match. The
+     email is count-only — no job titles, no employer names.
+   - **Outcome notifications:** the admin approve-outcome step and the
+     employer decision endpoint email decided outcomes only
+     (Shortlisted, Selected / Passed, Waitlisted, Not Selected,
+     Closed), de-duplicated by `app.lastOutcomeNotified`; the admin
+     release action emails once per release
+     (`rel.releaseNotifiedAt`). Outcome/release emails name the role
+     title, never the employer's name.
 
 ## 5. Video/audio interview storage + capture storage
 - **Credentials/spend needed:** object storage bucket (S3 / Cloudflare R2 /
