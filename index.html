@@ -682,6 +682,15 @@ body.logged-in .pub-link{display:none}
 <div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
 <p class="formmsg" id="sampleStatus"></p>
 </div>
+<div id="adminZohoSection" style="margin:14px 0">
+<h3>Email (Zoho Mail API)</h3>
+<p class="sub">MatchWork sends its email — password resets, email address verification, and match and outcome notifications — through the Zoho Mail API. Use this section to connect Zoho sending, or to reconnect it if the connection is ever replaced.</p>
+<p class="sub">In the Zoho API console (Self Client 'MatchWork' → Generate Code, scopes ZohoMail.accounts.READ,ZohoMail.messages.CREATE), generate a code, then paste it here within its validity window.</p>
+<label for="zohoCodeInput">One-time Zoho code</label>
+<input type="text" id="zohoCodeInput" autocomplete="off" placeholder="Paste the code from the Zoho API console">
+<div class="btnrow"><button class="btn" id="zohoConnectBtn" type="button">Connect Zoho</button></div>
+<p class="formmsg" id="zohoConnectMsg"></p>
+</div>
 <div class="btnrow" id="adminTabBar" style="margin:12px 0">
 <button type="button" class="btn small" data-atab="tabJobs">Jobs</button>
 <button type="button" class="btn ghost small" data-atab="tabSeekers">Seekers</button>
@@ -2585,6 +2594,7 @@ function renderAdmin(){
   const title=$("adminPanelTitle");if(title)title.textContent=owner?"Owner Admin Panel":"Staff Workspace — Jobs only";
   const tabbar=$("adminTabBar");if(tabbar)tabbar.classList.toggle("hidden",!owner);
   const sampleSec=$("adminSampleSection");if(sampleSec)sampleSec.classList.toggle("hidden",!owner);
+  const zohoSec=$("adminZohoSection");if(zohoSec)zohoSec.classList.toggle("hidden",!owner);
   const spw=$("staffPwBox");if(spw)spw.classList.toggle("hidden",owner);
   if(owner){showAdminTab(adminTab||"tabJobs")}else{
     ["tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.add("hidden")});
@@ -3766,6 +3776,32 @@ function renderSampleStatus(){
   if(sampleDataPresent()){el.className="formmsg ok";el.textContent="Sample data is loaded. Demo logins (admin only — not shown on the public Log in page): sample seekers sign in with their sample emails and password demo1234; sample staff sign in here as kevin.staff@matchwork.demo / demo1234."}
   else{el.className="formmsg";el.textContent="No sample data is loaded right now."}
 }
+/* Email (Zoho Mail API): the owner connects Zoho sending by pasting the
+ * one-time code from the Zoho API console into the admin panel section.
+ * Server mode: api.js's mwZohoExchange posts the code to
+ * POST /api/admin/zoho/exchange, which swaps it for the refresh token
+ * server-side (the token never reaches this page). Standalone: there is
+ * no server to exchange with, so the live-site note is shown instead —
+ * the same degradation as password reset by email. Codes are single-use,
+ * so the field is cleared after every attempt, successful or not. */
+async function connectZoho(){
+  const input=$("zohoCodeInput"),msg=$("zohoConnectMsg");if(!input||!msg)return;
+  const code=input.value.trim();
+  msg.className="formmsg";msg.textContent="";
+  if(typeof window.mwZohoExchange!=="function"){msg.textContent="Connecting Zoho is available on the live site, matchwork.co.ke.";input.value="";return}
+  if(!code){msg.className="formmsg err";msg.textContent="Paste the one-time code from the Zoho API console first.";return}
+  const btn=$("zohoConnectBtn");if(btn)btn.disabled=true;
+  try{
+    await window.mwZohoExchange(code);
+    msg.className="formmsg ok";msg.textContent="Zoho connected — email will now send via the Zoho API.";
+  }catch(e){
+    const err=(e&&e.body&&e.body.error)||(e&&e.message)||"unknown error";
+    msg.className="formmsg err";msg.textContent="That code was not accepted ("+err+"). Generate a fresh code in the Zoho API console and try again.";
+  }finally{
+    input.value="";
+    if(btn)btn.disabled=false;
+  }
+}
 function renderDemoNotes(){
   const has=sampleDataPresent();
   /* Sample data is used, but sample login details are NEVER shown on the
@@ -3817,6 +3853,7 @@ function initAdminExtras(){
   });
   const sl=$("sampleLoadBtn");if(sl)sl.onclick=()=>{loadSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress()};
   const sr=$("sampleRemoveBtn");if(sr)sr.onclick=()=>{if(!confirm("Remove all sample data? Anything you created yourself stays."))return;removeSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress();fillProfile();renderApplications()};
+  const zb=$("zohoConnectBtn");if(zb)zb.onclick=()=>connectZoho();
 }
 
 

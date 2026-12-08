@@ -25,7 +25,8 @@ function emptyDb() {
     payments: [],       // Payments ledger rows
     blockedLog: [],     // redacted copies of blocked chat messages (admin-only)
     verifyLinks: [],    // phone verification links: { tokenHash, seekerId, email, expiresAt(ms), used }
-    uploads: []         // uploaded file metadata: { id, seekerId, kind, fileName, size, storedName, uploadedAt } — bytes live on disk (routes-files.js)
+    uploads: [],        // uploaded file metadata: { id, seekerId, kind, fileName, size, storedName, uploadedAt } — bytes live on disk (routes-files.js)
+    settings: {}        // singleton server settings: { zohoRefreshToken } — the Zoho Mail API refresh token persisted by the one-time OAuth exchange (routes-admin.js); never exposed through any API response
   };
 }
 

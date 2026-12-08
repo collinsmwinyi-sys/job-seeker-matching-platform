@@ -12,6 +12,14 @@ const store = require('./src/store');
 
 store.load();
 
+/* Zoho Mail API: a refresh token persisted by the one-time OAuth code
+ * exchange (POST /api/admin/zoho/exchange) is handed to the mailer so
+ * API mode survives restarts without ZOHO_REFRESH_TOKEN in the env. */
+const { setStoredZohoRefreshToken } = require('./src/integrations');
+if (store.get().settings && store.get().settings.zohoRefreshToken) {
+  setStoredZohoRefreshToken(store.get().settings.zohoRefreshToken);
+}
+
 const { rateLimit, securityHeaders } = require('./src/ratelimit');
 
 const app = express();

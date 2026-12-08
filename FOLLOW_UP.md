@@ -115,8 +115,10 @@ production**), the **Zoho Mail API** (below), SMTP (below that), or
 ports 25/465/587, so the SMTP mode below can never connect there — the
 production logs proved it (`SMTP failed at stage=connect … timed out`).
 The Zoho API mode is the HTTPS route around that block: when
-`ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET` and `ZOHO_REFRESH_TOKEN` are all
-set, `sendMail` exchanges the refresh token for an access token
+`ZOHO_CLIENT_ID` and `ZOHO_CLIENT_SECRET` are set and a refresh token
+exists — from the `ZOHO_REFRESH_TOKEN` env var, or one stored
+server-side by the one-time OAuth exchange endpoint (checklist step 3
+below) — `sendMail` exchanges the refresh token for an access token
 (cached in memory), resolves the mail account that owns `MAIL_FROM`
 (`ZOHO_MAIL_ACCOUNT_ID` overrides the lookup), and POSTs the message to
 Zoho's Mail REST API — all over port 443, which the free tier does not
@@ -130,15 +132,31 @@ paid plan makes its ports reachable.
 1. In the Zoho API Console (api-console.zoho.com), create a **Self
    Client** for the MatchWork account and note its **Client ID** and
    **Client Secret**.
-2. Generate an authorization code for the scopes
-   `ZohoMail.accounts.READ` and `ZohoMail.messages.CREATE` and exchange
-   it for a **refresh token** (it does not expire; guard it like a
-   password).
-3. In the Render dashboard, set the env vars (names are already
-   declared in `server/render.yaml`): `ZOHO_CLIENT_ID`,
-   `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, and `MAIL_FROM` (already
-   set). `ZOHO_MAIL_ACCOUNT_ID` is optional — leave it unset and the
-   account owning `MAIL_FROM` is discovered automatically.
+2. In the Render dashboard, set the env vars (names are already
+   declared in `server/render.yaml`): `ZOHO_CLIENT_ID` and
+   `ZOHO_CLIENT_SECRET` (and `MAIL_FROM`, already set), and let the
+   service redeploy. `ZOHO_MAIL_ACCOUNT_ID` is optional — leave it
+   unset and the account owning `MAIL_FROM` is discovered
+   automatically.
+3. Get the **refresh token** (it does not expire; guard it like a
+   password). Zoho's console generates a one-time authorization code
+   but offers no UI to exchange it, so the server does the exchange
+   itself — it already holds the client id/secret from step 2, and the
+   owner only ever handles the short-lived single-use code:
+   - In the console, Generate Code for the Self Client with the scopes
+     `ZohoMail.accounts.READ` and `ZohoMail.messages.CREATE`.
+   - While logged in as the owner admin, POST the code to
+     `POST /api/admin/zoho/exchange` with JSON body `{"code": "…"}`.
+     The server exchanges it at Zoho's token endpoint, persists the
+     refresh token in the data store (`settings.zohoRefreshToken`),
+     and answers only `{ ok: true }` — the token is never returned by
+     any endpoint, and boot wiring reloads it on every restart, so no
+     `ZOHO_REFRESH_TOKEN` env var is needed on this path.
+   - **Alternative:** exchange the code by hand (curl/Postman against
+     `https://accounts.zoho.com/oauth/v2/token`, `grant_type=
+     authorization_code`) and set the resulting token as the
+     `ZOHO_REFRESH_TOKEN` env var on Render instead. The env var takes
+     precedence over the stored token when both exist.
 4. Test on the live site: request a password reset for a real account,
    confirm the email arrives (check spam the first time), and complete
    the reset from the link. The Render logs should show no
