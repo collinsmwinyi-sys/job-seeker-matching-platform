@@ -126,7 +126,8 @@ var MWCore = (function () {
       blockedLog: function () { return req('GET', '/api/admin/blocked-log', null, 'admin'); },
       seedStatus: function () { return req('GET', '/api/admin/seed-status', null, 'admin'); },
       seed: function () { return req('POST', '/api/admin/seed', {}, 'admin'); },
-      unseed: function () { return req('POST', '/api/admin/unseed', {}, 'admin'); }
+      unseed: function () { return req('POST', '/api/admin/unseed', {}, 'admin'); },
+      zohoExchange: function (code) { return req('POST', '/api/admin/zoho/exchange', { code: code }, 'admin'); }
     },
     employer: {
       get: function (t) { return req('GET', '/api/employer/' + t); },
@@ -1564,6 +1565,13 @@ async function activate() {
   window.mwForgotPassword = function (email) { return api.auth.forgotPassword(email); };
   window.mwResetPassword = function (token, password) { return api.auth.resetPassword(token, password); };
   window.mwVerifyEmail = function (token) { return api.auth.verifyEmail(token); };
+  /* Zoho Mail API connect (server mode): the admin panel's "Email (Zoho
+   * Mail API)" section calls this with the one-time code the owner
+   * pasted; the server exchanges it for the refresh token server-side —
+   * the token itself never reaches this page. Undefined in standalone
+   * mode (same typeof-guard pattern as the bridges above), where the
+   * section shows the live-site note instead. */
+  window.mwZohoExchange = function (code) { return api.admin.zohoExchange(code); };
 
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
