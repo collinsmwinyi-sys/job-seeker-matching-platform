@@ -9,9 +9,19 @@ const { OUTCOMES, MONEY_PLAN } = require('./money');
 const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
 const { notifyOutcome, notifyRelease } = require('./notify');
+const { exchangeZohoCode, setStoredZohoRefreshToken } = require('./integrations');
+const { rateLimit } = require('./ratelimit');
 const seed = require('./seed');
 
 const router = express.Router();
+
+/* The Zoho OAuth exchange trades a single-use code for the mail
+ * integration's long-lived credential — throttle it like the other
+ * credential endpoints (cf. routes-auth.js). */
+const zohoExchangeLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 10,
+  message: 'Too many Zoho exchange attempts — please wait a few minutes and try again.'
+});
 
 /* ---------- Admin auth ---------- */
 
@@ -127,6 +137,32 @@ router.delete('/jobs/:id', auth.requireAdmin, auth.requireOwner, (req, res) => {
 /* ---------- Everything below is owner-only ---------- */
 
 router.use(auth.requireAdmin, auth.requireOwner);
+
+/* ---------- Zoho Mail API: one-time OAuth code exchange ----------
+ * Zoho's API Console generates a short-lived, single-use authorization
+ * code for the MatchWork Self Client but offers no UI to exchange it —
+ * and the client id/secret already live in this server's environment
+ * (ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET on Render). So the owner
+ * generates a code in the console and posts it here; the server
+ * exchanges it, persists the refresh token in the store's settings,
+ * and hands it to the mailer (integrations.setStoredZohoRefreshToken;
+ * server.js re-loads it at boot). The token itself is NEVER returned
+ * in the response — { ok: true } is all a success ever says. */
+router.post('/zoho/exchange', zohoExchangeLimit, async (req, res) => {
+  if (!process.env.ZOHO_CLIENT_ID || !process.env.ZOHO_CLIENT_SECRET) {
+    return res.status(501).json({ ok: false, error: 'zoho client not configured' });
+  }
+  const code = String((req.body || {}).code || '').trim();
+  if (!code) return res.status(400).json({ ok: false, error: 'code required' });
+  const result = await exchangeZohoCode(code);
+  if (!result.ok) return res.status(400).json({ ok: false, error: result.error });
+  const db = store.get();
+  if (!db.settings) db.settings = {};
+  db.settings.zohoRefreshToken = result.refreshToken;
+  setStoredZohoRefreshToken(result.refreshToken);
+  store.save();
+  res.json({ ok: true });
+});
 
 /* ---------- Seekers ---------- */
 

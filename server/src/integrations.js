@@ -204,8 +204,11 @@ async function verifyIdentity(captures) {
  *   1. MAIL_CAPTURE_FILE set → append a JSON line {to, subject, text, at}
  *      to that file (TEST MODE — used by the smoke tests; never set it in
  *      production). Returns { sent: true, mode: 'capture' }.
- *   2. Zoho Mail API configured (ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET /
- *      ZOHO_REFRESH_TOKEN) → send over HTTPS through Zoho's REST API
+ *   2. Zoho Mail API configured (ZOHO_CLIENT_ID / ZOHO_CLIENT_SECRET,
+ *      plus a refresh token — from the ZOHO_REFRESH_TOKEN env var, or
+ *      one stored server-side by the one-time OAuth code exchange,
+ *      see setStoredZohoRefreshToken / exchangeZohoCode) → send over
+ *      HTTPS through Zoho's REST API
  *      (zohoApiSend below). This is the mode that works where outbound
  *      SMTP ports are blocked — Render's free tier blocks 25/465/587,
  *      while the OAuth token exchange and the message send both run on
@@ -230,8 +233,30 @@ function smtpConfigured() {
   return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+/* The Zoho refresh token can come from the environment
+ * (ZOHO_REFRESH_TOKEN) or from the one-time OAuth code exchange
+ * (POST /api/admin/zoho/exchange in routes-admin.js): Zoho's console
+ * generates a short-lived authorization code but offers no UI to
+ * exchange it, so the server — which already holds the client
+ * id/secret in env — performs the exchange itself and persists the
+ * resulting refresh token in the data store. server.js hands the
+ * persisted token to setStoredZohoRefreshToken() at boot so API mode
+ * survives restarts. The token value is never logged or returned. */
+let storedZohoRefreshToken = null;
+
+function zohoRefreshToken() {
+  return process.env.ZOHO_REFRESH_TOKEN || storedZohoRefreshToken;
+}
+
+function setStoredZohoRefreshToken(token) {
+  storedZohoRefreshToken = token ? String(token) : null;
+  // An access token minted from a previous refresh token must not be
+  // reused — force the next send to exchange afresh.
+  zohoTokenCache = { value: null, expiresAt: 0 };
+}
+
 function zohoApiConfigured() {
-  return !!(process.env.ZOHO_CLIENT_ID && process.env.ZOHO_CLIENT_SECRET && process.env.ZOHO_REFRESH_TOKEN);
+  return !!(process.env.ZOHO_CLIENT_ID && process.env.ZOHO_CLIENT_SECRET && zohoRefreshToken());
 }
 
 function mailerConfigured() {
@@ -304,7 +329,7 @@ async function zohoAccessToken() {
       grant_type: 'refresh_token',
       client_id: String(process.env.ZOHO_CLIENT_ID),
       client_secret: String(process.env.ZOHO_CLIENT_SECRET),
-      refresh_token: String(process.env.ZOHO_REFRESH_TOKEN)
+      refresh_token: String(zohoRefreshToken())
     }).toString()
   }, 'token');
   const data = await res.json().catch(() => ({}));
@@ -314,6 +339,35 @@ async function zohoAccessToken() {
   const ttlSec = Number(data.expires_in) || 3600;
   zohoTokenCache = { value: String(data.access_token), expiresAt: Date.now() + ttlSec * 1000 };
   return zohoTokenCache.value;
+}
+
+/**
+ * Exchange a one-time OAuth authorization code (generated in the Zoho
+ * API Console for a Self Client) for the long-lived refresh token.
+ * Used once, by POST /api/admin/zoho/exchange (routes-admin.js), so the
+ * code never has to be exchanged by hand. Returns
+ * { ok: true, refreshToken } or { ok: false, error } where error is
+ * only Zoho's own error word (e.g. "invalid_code") — the refresh token
+ * is handed to the caller for persistence and is NEVER logged here.
+ */
+async function exchangeZohoCode(code) {
+  try {
+    const res = await zohoFetch(`${zohoAccountsBase()}/oauth/v2/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: String(code),
+        client_id: String(process.env.ZOHO_CLIENT_ID),
+        client_secret: String(process.env.ZOHO_CLIENT_SECRET)
+      }).toString()
+    }, 'token');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.refresh_token) return { ok: true, refreshToken: String(data.refresh_token) };
+    return { ok: false, error: String(data.error || 'exchange_failed') };
+  } catch (e) {
+    return { ok: false, error: 'exchange_failed' };
+  }
 }
 
 async function zohoAccountId(token) {
@@ -623,5 +677,6 @@ module.exports = {
   mpesa, mpesaConfigured, normalizePhone, getAccessToken, stkPush,
   verifyIdentity, faceProviderName,
   sendMail, mailerConfigured, smtpConfigured, zohoApiConfigured, mailFrom,
+  setStoredZohoRefreshToken, exchangeZohoCode,
   payments, faceMatch, email, mediaStorage
 };
