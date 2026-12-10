@@ -406,6 +406,85 @@ async function domTest() {
       ev('document.getElementById("tabSettings").contains(document.getElementById("adminSampleSection"))') === true &&
       ev('document.getElementById("tabSettings").contains(document.getElementById("adminZohoSection"))') === true);
 
+    /* ---- Compact admin lists: one compact row per record, the full
+     * record (photos, documents, actions) hidden in details that open
+     * on click — one open at a time per section. ---- */
+    const rowHeads = sel => 'document.querySelectorAll("' + sel + ' [data-crow]")';
+    const openCount = sel => ev('document.querySelectorAll("' + sel + ' .cdetails:not(.hidden)").length');
+    const rowIdxByText = (sel, text) => ev('Array.from(' + rowHeads(sel) + ').findIndex(r => r.textContent.includes(' + JSON.stringify(text) + '))');
+    const detailsOpenFor = (sel, text) => ev('(() => { const r = Array.from(' + rowHeads(sel) + ').find(x => x.textContent.includes(' + JSON.stringify(text) + ')); return !!r && !r.parentElement.querySelector(".cdetails").classList.contains("hidden"); })()');
+    const detailsTextFor = (sel, text) => ev('(() => { const r = Array.from(' + rowHeads(sel) + ').find(x => x.textContent.includes(' + JSON.stringify(text) + ')); return r ? r.parentElement.querySelector(".cdetails").textContent : ""; })()');
+    async function waitRows(sel, n) {
+      for (let i = 0; i < 40; i++) { await sleep(250); if (ev('document.querySelectorAll("' + sel + ' [data-crow]").length') >= n) break; }
+    }
+
+    /* Seekers: compact rows (name, email, field, verified/paused chips). */
+    ev('document.querySelector(\'[data-atab="tabSeekers"]\').click()');
+    await waitRows('#adminSeekers', 6);
+    check('DOM: Seekers renders one compact row per seeker with all details closed',
+      ev('document.querySelectorAll("#adminSeekers [data-crow]").length') >= 6 && openCount('#adminSeekers') === 0 &&
+      rowIdxByText('#adminSeekers', 'amina.demo@example.com') >= 0);
+    ev(rowHeads('#adminSeekers') + '[' + rowIdxByText('#adminSeekers', 'amina.demo@example.com') + '].click()');
+    check('DOM: clicking a seeker row opens its full record (progress, matches, actions)',
+      openCount('#adminSeekers') === 1 && detailsOpenFor('#adminSeekers', 'amina.demo@example.com') &&
+      /Reset password/.test(detailsTextFor('#adminSeekers', 'amina.demo@example.com')) &&
+      /Matched jobs/.test(detailsTextFor('#adminSeekers', 'amina.demo@example.com')));
+    ev(rowHeads('#adminSeekers') + '[' + rowIdxByText('#adminSeekers', 'catherine.demo@example.com') + '].click()');
+    check('DOM: opening a second seeker closes the first (one open at a time)',
+      openCount('#adminSeekers') === 1 && detailsOpenFor('#adminSeekers', 'catherine.demo@example.com') &&
+      !detailsOpenFor('#adminSeekers', 'amina.demo@example.com'));
+
+    /* Applications: compact rows (seeker, job, status, date). */
+    ev('document.querySelector(\'[data-atab="tabApps"]\').click()');
+    await waitRows('#adminApps', 5);
+    check('DOM: Applications renders one compact row per application with all details closed',
+      ev('document.querySelectorAll("#adminApps [data-crow]").length') >= 5 && openCount('#adminApps') === 0);
+    ev(rowHeads('#adminApps') + '[0].click()');
+    check('DOM: clicking an application row opens the outcome controls in its details',
+      openCount('#adminApps') === 1 &&
+      ev('!!document.querySelector("#adminApps .cdetails:not(.hidden) [data-appstatus]")') === true);
+    ev(rowHeads('#adminApps') + '[1].click()');
+    check('DOM: opening a second application closes the first',
+      openCount('#adminApps') === 1 &&
+      ev('document.querySelectorAll("#adminApps .cdetails")[0].classList.contains("hidden")') === true);
+
+    /* Employer Links: compact rows (employer, role, status). */
+    ev('document.querySelector(\'[data-atab="tabInvites"]\').click()');
+    await waitRows('#adminInvites', 2);
+    check('DOM: Employer Links renders one compact row per employer with all details closed',
+      ev('document.querySelectorAll("#adminInvites [data-crow]").length') >= 2 && openCount('#adminInvites') === 0);
+    ev(rowHeads('#adminInvites') + '[' + rowIdxByText('#adminInvites', 'Nairobi retail chain') + '].click()');
+    check('DOM: clicking an employer row opens the full link record (link, candidates)',
+      openCount('#adminInvites') === 1 && detailsOpenFor('#adminInvites', 'Nairobi retail chain') &&
+      ev('!!document.querySelector("#adminInvites .cdetails:not(.hidden) [data-inv-link]")') === true &&
+      /Matched candidates/.test(detailsTextFor('#adminInvites', 'Nairobi retail chain')));
+    ev(rowHeads('#adminInvites') + '[' + rowIdxByText('#adminInvites', 'Journey Hotels Ltd') + '].click()');
+    check('DOM: opening a second employer closes the first',
+      openCount('#adminInvites') === 1 && detailsOpenFor('#adminInvites', 'Journey Hotels Ltd') &&
+      !detailsOpenFor('#adminInvites', 'Nairobi retail chain'));
+
+    /* Verifications: compact rows (name, email, document, status, date);
+     * the Revoke action inside the details still works end to end. */
+    ev('document.querySelector(\'[data-atab="tabVerifications"]\').click()');
+    await waitRows('#adminVerifications', 4);
+    check('DOM: Verifications renders one compact row per record with all details (photos) closed',
+      ev('document.querySelectorAll("#adminVerifications [data-crow]").length') >= 4 && openCount('#adminVerifications') === 0 &&
+      rowIdxByText('#adminVerifications', 'amina.demo@example.com') >= 0);
+    ev(rowHeads('#adminVerifications') + '[' + rowIdxByText('#adminVerifications', 'amina.demo@example.com') + '].click()');
+    check('DOM: clicking a verification row opens its photos and the Revoke action',
+      openCount('#adminVerifications') === 1 && detailsOpenFor('#adminVerifications', 'amina.demo@example.com') &&
+      /Selfie/.test(detailsTextFor('#adminVerifications', 'amina.demo@example.com')) &&
+      ev('!!document.querySelector("#adminVerifications .cdetails:not(.hidden) .vRevoke")') === true);
+    ev(rowHeads('#adminVerifications') + '[' + rowIdxByText('#adminVerifications', 'brian.demo@example.com') + '].click()');
+    check('DOM: opening a second verification closes the first',
+      openCount('#adminVerifications') === 1 && detailsOpenFor('#adminVerifications', 'brian.demo@example.com') &&
+      !detailsOpenFor('#adminVerifications', 'amina.demo@example.com'));
+    ev(rowHeads('#adminVerifications') + '[' + rowIdxByText('#adminVerifications', 'amina.demo@example.com') + '].click()');
+    ev('Array.from(document.querySelectorAll("#adminVerifications .match")).find(c => c.textContent.includes("amina.demo@example.com")).querySelector(".vRevoke").click()');
+    const aminaRowText = () => ev('(() => { const r = Array.from(document.querySelectorAll("#adminVerifications [data-crow]")).find(x => x.textContent.includes("amina.demo@example.com")); return r ? r.textContent : ""; })()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (/Revoked/.test(aminaRowText())) break; }
+    check('DOM: Revoke inside the details works — the record now reads Revoked', /Revoked/.test(aminaRowText()));
+
     /* Sign out from the panel: back to the public site as a visitor. */
     ev('document.getElementById("adminLogout").click()');
     for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }

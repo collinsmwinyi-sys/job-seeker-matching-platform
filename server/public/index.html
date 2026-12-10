@@ -60,6 +60,7 @@ video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:
 .composer textarea{flex:1;min-height:46px;max-height:110px;border-radius:12px;margin:0}
 .composer .btn{border-radius:12px;padding:12px 18px}
 .match{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;transition:transform .25s ease,box-shadow .25s ease,background-color .35s ease,border-color .35s ease}.match:hover{transform:translateY(-2px);box-shadow:var(--cardshadowhover)}.matchtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.score{font-size:28px;font-weight:800;color:var(--brand)}
+.crow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;cursor:pointer}.crowmain{min-width:0}.crow .chev{flex:none;font-size:13px;color:var(--muted);transition:transform .2s ease}.crow.open .chev{transform:rotate(180deg)}.cdetails{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--pillbg);color:var(--muted)}.timeline span.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
 .note{background:var(--warnbg);border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
 pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px;color:var(--ink)}
@@ -780,23 +781,23 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabSeekers">
 <h3 style="margin-top:26px">Seekers</h3>
-<p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to.</p>
+<p class="sub">The job seeker stored in this browser — their progress through the flow and what they have matched and applied to. Each seeker is one row — click it to open the full record and its actions.</p>
 <div id="adminSeekers"></div>
 </div>
 <div class="admintabpane hidden" id="tabVerifications">
 <h3 style="margin-top:26px">Verifications</h3>
-<p class="sub">Verification <strong>records</strong>. Most verifications complete the moment a seeker submits their selfie and ID photos. Submissions that used the camera fallback, or that a verification provider could not pass, stay on record below as <strong>Pending review</strong> for a human face check. Each submission stays on record (photos, document type, when they submitted). <strong>Revoke</strong> undoes a verification — for example one made in error — and returns that seeker to unverified.</p>
+<p class="sub">Verification <strong>records</strong>. Most verifications complete the moment a seeker submits their selfie and ID photos. Submissions that used the camera fallback, or that a verification provider could not pass, stay on record below as <strong>Pending review</strong> for a human face check. Each submission stays on record (photos, document type, when they submitted). <strong>Revoke</strong> undoes a verification — for example one made in error — and returns that seeker to unverified. Each record is one row — click it to see the photos and details.</p>
 <div id="adminVerifications"></div>
 </div>
 <div class="admintabpane hidden" id="tabApps">
 <h3 style="margin-top:26px">Applications &amp; Outcomes</h3>
-<p class="sub">Every application from every seeker in this browser, with the applicant's name and the employer they applied to. To change an outcome: pick it in the dropdown, then click <strong>Approve</strong> — nothing is saved, and the seeker sees nothing, until you approve. The approved outcome is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision.</p>
+<p class="sub">Every application from every seeker in this browser, with the applicant's name and the employer they applied to. To change an outcome: pick it in the dropdown, then click <strong>Approve</strong> — nothing is saved, and the seeker sees nothing, until you approve. The approved outcome is saved to the same record the seeker sees, so their “My matches &amp; outcomes” shows your decision. Each application is one row — click it to open the full application and set its outcome.</p>
 <div id="adminApps"></div>
 <p class="formmsg" id="adminAppMsg"></p>
 </div>
 <div class="admintabpane hidden" id="tabInvites">
 <h3 style="margin-top:26px">Employer Invites</h3>
-<p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely. Employers can also <strong>edit their company and job details</strong> through the same link: before approval an edit updates their submission, and after approval it waits here as a <strong>pending edit</strong> — their approved details keep matching until you approve the edit, and rejecting it leaves the previous details in use.</p>
+<p class="sub">Send an employer <strong>one unique link</strong> — that single link carries their whole journey: they submit their company and job details through it (no account, no access to the website), you approve them here, matching runs, and only after you mark the <strong>interview fee PAID</strong> for a candidate and <strong>release</strong> that candidate does the employer see them and interview them inside the platform through the same link. Interview chats are filtered: contact details (emails, phone numbers, WhatsApp/social handles, links, payment numbers — including disguised spellings) are blocked and redacted automatically; after 3 attempts a chat is paused and flagged here. You can unblock a chat, and confirm the official <strong>handover</strong> (which is the only moment a candidate's contact details are released) once an employer confirms they are taking someone. Revoking/freezing a link switches it off completely. Employers can also <strong>edit their company and job details</strong> through the same link: before approval an edit updates their submission, and after approval it waits here as a <strong>pending edit</strong> — their approved details keep matching until you approve the edit, and rejecting it leaves the previous details in use. Each employer is one row — click it to open the full link record.</p>
 <form id="adminInviteForm">
 <label for="aiEmpName">Employer / company name</label>
 <input type="text" id="aiEmpName" required placeholder="e.g. Nairobi retail chain">
@@ -2748,6 +2749,43 @@ function editAdminJob(id){
   showAdminJobForm();
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
 }
+/* ---------- Compact admin lists ----------
+ * Every list-like admin section renders each record as ONE compact row;
+ * the full record (photos, documents, actions) sits in a details block
+ * under the row and opens when the row is clicked. Exactly one record
+ * per section is open at a time — opening one closes the others — and
+ * the open record is remembered across the re-renders the panel's own
+ * actions trigger, so an admin mid-task (e.g. staging an application
+ * outcome) never loses their place. Row heads carry no buttons, inputs
+ * or selects, so a click anywhere on the head is a toggle; every action
+ * lives inside the details. */
+const adminOpenRows={};
+function adminRowOpen(section,key){return adminOpenRows[section]===key}
+function adminRowHeadHTML(section,key,summaryHTML){
+  const open=adminRowOpen(section,key);
+  return '<div class="crow'+(open?" open":"")+'" data-crow="'+esc(key)+'" role="button" tabindex="0" aria-expanded="'+(open?"true":"false")+'"><div class="crowmain">'+summaryHTML+'</div><span class="chev" aria-hidden="true">▾</span></div>';
+}
+function adminRowDetailsHTML(section,key,detailsHTML){
+  return '<div class="cdetails'+(adminRowOpen(section,key)?"":" hidden")+'">'+detailsHTML+'</div>';
+}
+function wireAdminRows(container,section){
+  if(!container)return;
+  container.querySelectorAll("[data-crow]").forEach(head=>{
+    const toggle=()=>{
+      const key=head.getAttribute("data-crow");
+      const wrap=head.parentElement;if(!wrap)return;
+      const det=wrap.querySelector(".cdetails");
+      const willOpen=det?det.classList.contains("hidden"):false;
+      /* One open at a time in this section: close every other record. */
+      container.querySelectorAll(".cdetails").forEach(x=>x.classList.add("hidden"));
+      container.querySelectorAll(".crow").forEach(x=>{x.classList.remove("open");x.setAttribute("aria-expanded","false")});
+      if(willOpen&&det){det.classList.remove("hidden");head.classList.add("open");head.setAttribute("aria-expanded","true");adminOpenRows[section]=key}
+      else adminOpenRows[section]=null;
+    };
+    head.addEventListener("click",toggle);
+    head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
+  });
+}
 function renderAdminSeekers(){
   const el=$("adminSeekers");if(!el)return;const all=allSeekerSnapshots();const keys=Object.keys(all);
   if(!keys.length){el.innerHTML='<p class="sub">No job seekers have registered in this browser yet.</p>';return}
@@ -2757,15 +2795,19 @@ function renderAdminSeekers(){
     const matched=(snap.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
     const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
+    const field=(snap.profile&&snap.profile.field)?(' · '+esc(snap.profile.field)):"";
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+field+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+' <span class="badge '+(a.verified?"b-ok":"b-gray")+'">'+(a.verified?"Verified ✓":"Not verified")+'</span>'+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'</p>';
+    const details='<p class="sub" style="margin:0">Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
+    d.innerHTML=adminRowHeadHTML("seekers",k,summary)+adminRowDetailsHTML("seekers",k,details);
     const rb=document.createElement("div");rb.className="btnrow";const rbtn=document.createElement("button");rbtn.type="button";rbtn.className="btn ghost small";rbtn.textContent="Reset password";rbtn.onclick=()=>resetSeekerPassword(a.email);rb.appendChild(rbtn);
     /* Pause / resume (admin level and above, like verification
      * decisions): a paused seeker cannot sign in and is out of
      * matching until resumed. Nothing on their record is deleted. */
     if(adminLevel()>=2){const pbtn=document.createElement("button");pbtn.type="button";pbtn.className="btn ghost small";pbtn.textContent=a.paused?"Resume":"Pause";pbtn.onclick=()=>toggleSeekerPause(a.email);rb.appendChild(pbtn)}
-    d.appendChild(rb);
+    const det=d.querySelector(".cdetails");if(det)det.appendChild(rb);
     el.appendChild(d);
   });
+  wireAdminRows(el,"seekers");
 }
 /* Admin-assisted password reset: a seeker who forgets their password
  * contacts support@matchwork.co.ke and an admin sets a new one here.
@@ -2853,19 +2895,22 @@ function renderAdminApps(){
     const sc=adminAppScore(row);
     const d=document.createElement("div");d.className="match";
     const opts=['<option value="AI Interview Completed / In Review"'+(shown==="AI Interview Completed / In Review"?" selected":"")+'>AI Interview Completed / In Review</option>'].concat(ADMIN_OUTCOMES.map(o=>'<option value="'+o+'"'+(shown===o?" selected":"")+'>'+o+'</option>')).join("");
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(name)+(row.acct.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4>'
-      +'<p class="sub" style="margin:4px 0">'+esc(email)+'</p>'
-      +'<p class="sub" style="margin:4px 0"><strong>'+esc(title)+'</strong> · '+esc(company)+' · Applied '+esc(a.date||"")+'</p>'
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(name)+'</strong>'+(row.acct.sample?' <span class="badge b-warn">Sample data</span>':"")+' · <strong>'+esc(title)+'</strong> · '+esc(company)+' · Applied '+esc(a.date||"")+' <span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></p>';
+    const details='<p class="sub" style="margin:4px 0">'+esc(email)+'</p>'
       +(sc!==null?'<p class="sub" style="margin:4px 0">Match score: <strong>'+sc+'/100</strong></p>':"")
       +(a.documentsProvided&&a.documentsProvided.length?'<p class="sub" style="margin:4px 0"><strong>Documents provided:</strong> '+a.documentsProvided.map(x=>esc((DOC_REQ_LABELS[x.type]||x.type)+": "+(x.title||"")+(x.fileName?" ("+x.fileName+")":""))+fileViewLink(x.storageId)).join("; ")+'</p>':"")
-      +'</div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div>'
       +'<label>Set outcome <select data-appstatus="'+esc(ck)+'">'+opts+'</select></label>'
       +(staged!==undefined?'<div class="flagbox" style="margin-top:10px"><strong>Outcome ready to approve: '+esc(staged)+'</strong> — the seeker does not see this yet. It is only saved when you approve it.<div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-appapprove="'+esc(ck)+'">Approve</button><button type="button" class="btn ghost" data-appcancel="'+esc(ck)+'">Cancel</button></div></div>':"");
+    d.innerHTML=adminRowHeadHTML("apps",ck,summary)+adminRowDetailsHTML("apps",ck,details);
     el.appendChild(d);
   });
+  wireAdminRows(el,"apps");
   el.querySelectorAll("[data-appstatus]").forEach(s=>s.addEventListener("change",()=>{
     const ck=s.getAttribute("data-appstatus");const row=adminAppRows().find(r=>adminAppCardKey(r)===ck);if(!row)return;
     if(s.value===row.app.status)delete adminOutcomeStaged[ck];else adminOutcomeStaged[ck]=s.value;
+    /* Keep this record's details open across the re-render so the
+     * Approve / Cancel box is right where the admin is working. */
+    adminOpenRows["apps"]=ck;
     const n=$("adminAppMsg");if(n){n.className="formmsg";n.textContent=""}
     renderAdminApps();
   }));
@@ -3650,7 +3695,8 @@ function renderAdminInvites(){
   INVITES.forEach(inv=>{
     const d=document.createElement("div");d.className="match";
     const link=location.href.split("#")[0]+"#employer="+inv.token;
-    let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.paused?'<span class="badge b-warn">Paused</span>':"")+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(inv.employerName)+'</strong>'+(inv.job?' · <strong>'+esc(inv.job.title)+'</strong>':'')+' <span class="badge b-info">Stage: '+esc(inv.stage)+'</span> <span class="badge '+(inv.status==="active"?"b-ok":"b-bad")+'">Link: '+esc(inv.status)+'</span>'+(inv.paused?' <span class="badge b-warn">Paused</span>':"")+(inv.flagged?' <span class="badge b-bad">Flagged — chat issue</span>':"")+'</p>';
+    let h='<p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p>';
     h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button>'+(adminLevel()>=2?'<button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button><button type="button" class="btn ghost small" data-inv-pause="'+inv.token+'">'+(inv.paused?"Resume employer":"Pause employer")+'</button>':"")+'</div>';
     if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
     if(inv.pendingEdit&&adminLevel()>=2){
@@ -3682,8 +3728,9 @@ function renderAdminInvites(){
         h+='</div>';
       });
     }
-    d.innerHTML=h;el.appendChild(d);
+    d.innerHTML=adminRowHeadHTML("invites",inv.token,summary)+adminRowDetailsHTML("invites",inv.token,h);el.appendChild(d);
   });
+  wireAdminRows(el,"invites");
   el.querySelectorAll("[data-inv-copy]").forEach(b=>b.onclick=()=>{
     const inp=el.querySelector('[data-inv-link="'+b.getAttribute("data-inv-copy")+'"]');if(!inp)return;
     const done=()=>{b.textContent="Copied \u2713";setTimeout(()=>{b.textContent="Copy link"},1500)};
@@ -3765,14 +3812,16 @@ function renderAdminVerifications(){
     const revoked=v.status==="revoked";
     const pending=v.status==="pending_review";
     const providerLine=(v.provider&&v.provider!=="none")?('<br>'+(v.provider==="mock"?"TEST MODE — ":"")+'Provider: '+esc(v.provider)+(v.providerReason?(' — '+esc(v.providerReason)):"")):"";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(revoked?"b-bad":pending?"b-warn":"b-ok")+'">'+(revoked?"Revoked":pending?"Pending review":"Verified ✓")+'</span></p></div></div>'
-    +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+(providerLine||'<br>Verification was submitted without a face comparison — no automatic face match was performed. This record is kept for reference.')+'</p>'
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(snap.account.name||"")+'</strong> · '+esc(snap.account.email||"")+' · Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(revoked?"b-bad":pending?"b-warn":"b-ok")+'">'+(revoked?"Revoked":pending?"Pending review":"Verified ✓")+'</span></p>';
+    const details='<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+(providerLine||'<br>Verification was submitted without a face comparison — no automatic face match was performed. This record is kept for reference.')+'</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
     +(!revoked&&!pending&&adminLevel()>=2?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
+    d.innerHTML=adminRowHeadHTML("verifications",snap.account.email||"",summary)+adminRowDetailsHTML("verifications",snap.account.email||"",details);
     el.appendChild(d);
     const em=snap.account.email;
     const rv=d.querySelector(".vRevoke");if(rv)rv.onclick=()=>{setAccountVerified(em,false);setVerificationFor(em,{status:"revoked",revokedAt:new Date().toLocaleString()});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
   });
+  wireAdminRows(el,"verifications");
 }
 
 /* ---------- Payments ledger (owner only) ---------- */
