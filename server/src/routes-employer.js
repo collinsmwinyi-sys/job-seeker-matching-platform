@@ -43,6 +43,11 @@ function byToken(req, res, next) {
   if (!inv || inv.status === 'revoked' || inv.status === 'frozen') {
     return res.status(404).json({ error: 'This link is not active — contact the platform admin.' });
   }
+  // A paused employer's link is closed for everything — page, intake,
+  // edits, chat, decisions, fee payment — until an admin resumes it.
+  if (inv.paused) {
+    return res.status(403).json({ error: 'Your MatchWork employer account is paused — contact MatchWork.' });
+  }
   req.invite = inv;
   next();
 }

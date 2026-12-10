@@ -100,6 +100,7 @@ var MWCore = (function () {
       jobDelete: function (id) { return req('DELETE', '/api/admin/jobs/' + id, null, 'admin'); },
       seekers: function () { return req('GET', '/api/admin/seekers', null, 'admin'); },
       seekerResetPassword: function (id, password) { return req('POST', '/api/admin/seekers/' + id + '/reset-password', { password: password }, 'admin'); },
+      seekerPause: function (id, paused) { return req('POST', '/api/admin/seekers/' + id + '/pause', { paused: !!paused }, 'admin'); },
       revokeVerification: function (id) { return req('POST', '/api/admin/seekers/' + id + '/revoke-verification', {}, 'admin'); },
       applications: function () { return req('GET', '/api/admin/applications', null, 'admin'); },
       stageOutcome: function (id, outcome) { return req('POST', '/api/admin/applications/' + id + '/stage-outcome', { outcome: outcome }, 'admin'); },
@@ -109,6 +110,7 @@ var MWCore = (function () {
       inviteCreate: function (b) { return req('POST', '/api/admin/invites', b, 'admin'); },
       inviteApprove: function (id) { return req('POST', '/api/admin/invites/' + id + '/approve', {}, 'admin'); },
       inviteRevoke: function (id, restore) { return req('POST', '/api/admin/invites/' + id + '/revoke', { restore: !!restore }, 'admin'); },
+      invitePause: function (id, paused) { return req('POST', '/api/admin/invites/' + id + '/pause', { paused: !!paused }, 'admin'); },
       inviteConfirmFee: function (id, seekerId) { return req('POST', '/api/admin/invites/' + id + '/confirm-fee', { seekerId: seekerId }, 'admin'); },
       inviteRelease: function (id, seekerId) { return req('POST', '/api/admin/invites/' + id + '/release', { seekerId: seekerId }, 'admin'); },
       inviteHandover: function (id, seekerId) { return req('POST', '/api/admin/invites/' + id + '/confirm-handover', { seekerId: seekerId }, 'admin'); },
@@ -583,7 +585,7 @@ function snapshotFromAdminSeeker(s) {
   var verified = s.verification && s.verification.status === 'verified';
   return {
     account: {
-      name: s.name, email: s.email, verified: verified, sample: !!s.sample,
+      _serverId: s.id, name: s.name, email: s.email, verified: verified, sample: !!s.sample, paused: !!s.paused,
       created: (s.createdAt || '').slice(0, 10)
     },
     profile: s.profile && (s.profile.location || s.profile.field || (s.profile.skills || []).length) ? {
@@ -678,6 +680,7 @@ function inviteApiToDemo(inv) {
     created: inv.createdAt || '', job: job,
     releases: releases, decisions: decisions, decisionDates: {}, threads: threads, handover: handover,
     flagged: !!(inv.chat && inv.chat.paused),
+    paused: !!inv.paused,
     pendingEdit: inv.pendingRevision ? pendingEditDemo(inv, job, jobRaw) : null,
     editRejected: inv.lastEditRejected ? 'rejected' : undefined,
     sample: !!inv.sample
@@ -993,9 +996,13 @@ function installEmployerOverrides() {
     if (mn) mn.classList.add('hidden'); if (ft) ft.classList.add('hidden');
     var view = $('employerView'); if (view) view.classList.remove('hidden');
     var body = $('empBody'); if (body) body.innerHTML = '<p class="sub">Loading your page…</p>';
-    empLoad(tok).then(function () { origRender(); }).catch(function () {
+    empLoad(tok).then(function () { origRender(); }).catch(function (err) {
       cache.empInvite = {
         _ctx: 'employer', token: tok, employerName: '', contactEmail: '', status: 'revoked', stage: 'invited',
+        /* A paused employer's page load is refused with a paused
+         * message (403) — flag it so the view shows the paused notice
+         * instead of the generic not-active one. */
+        employerPaused: !!(err && /paused/i.test(err.message || '')),
         job: null, releases: {}, decisions: {}, decisionDates: {}, threads: {}, handover: {}, flagged: false
       };
       origRender();
@@ -1433,7 +1440,7 @@ function installIntercepts() {
       window.doLogout();
       return;
     }
-    var el = t && t.closest ? t.closest('[data-inv-fee],[data-inv-release],[data-inv-handover],[data-inv-unblock],[data-inv-revoke],[data-inv-approve],[data-inv-edit-approve],[data-inv-edit-reject],[data-paydel],[data-staff-toggle],[data-staff-reset]') : null;
+    var el = t && t.closest ? t.closest('[data-inv-fee],[data-inv-release],[data-inv-handover],[data-inv-unblock],[data-inv-revoke],[data-inv-pause],[data-inv-approve],[data-inv-edit-approve],[data-inv-edit-reject],[data-paydel],[data-staff-toggle],[data-staff-reset]') : null;
     if (el) { e.preventDefault(); e.stopPropagation(); handleAdminAction(el); }
   }, true);
   /* Post-action syncs for controls whose demo handlers already did the
@@ -1473,6 +1480,11 @@ async function handleAdminAction(el) {
       await api.admin.inviteRevoke(inv._serverId, inv.status === 'active');
       await hydrateInvites(); renderAdminInvites();
       setMsg('adminInviteMsg', true, 'Invite link ' + (inv.status === 'active' ? 'revoked / frozen' : 'restored') + ' for ' + inv.employerName + '.');
+    } else if (el.hasAttribute('data-inv-pause')) {
+      var invP = invByToken(el.getAttribute('data-inv-pause')); if (!invP) return;
+      await api.admin.invitePause(invP._serverId, !invP.paused);
+      await hydrateInvites(); renderAdminInvites();
+      setMsg('adminInviteMsg', true, 'Employer ' + (invP.paused ? 'resumed' : 'paused') + ' — ' + invP.employerName + (invP.paused ? ' can use their link again and their job is matching again.' : ' cannot use their link, and their job is out of matching, until resumed.'));
     } else if (el.hasAttribute('data-inv-approve')) {
       var inv2 = invByToken(el.getAttribute('data-inv-approve')); if (!inv2) return;
       await api.admin.inviteApprove(inv2._serverId);
@@ -1611,6 +1623,21 @@ async function activate() {
     await hydrateSeekersAdmin();
     if (typeof renderAdminSeekers === 'function') renderAdminSeekers();
     alert('Password reset for ' + email + '. They can now log in with the new password.');
+  };
+  /* Pause / resume a seeker (server mode): the Seekers tab button in
+   * index.html calls this with the seeker's email. Pausing ends the
+   * seeker's sessions and takes them out of matching server-side;
+   * resuming restores both. Admin level and above only (the server
+   * enforces it — a staff account gets the refusal as an alert). */
+  window.mwToggleSeekerPause = async function (email) {
+    var s = cache.seekers.find(function (x) { return norm(x.email) === norm(email); });
+    if (!s) { alert('That seeker was not found on the server.'); return; }
+    try {
+      await api.admin.seekerPause(s.id, !s.paused);
+    } catch (e) { alert('That could not be done: ' + e.message); return; }
+    await hydrateSeekersAdmin();
+    if (typeof renderAdminSeekers === 'function') renderAdminSeekers();
+    alert('Account ' + (s.paused ? 'resumed' : 'paused') + ' for ' + email + '.');
   };
   /* Self-service password reset (server mode): the reset views in
    * index.html call these bridges (same typeof-guard pattern as

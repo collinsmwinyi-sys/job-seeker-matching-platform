@@ -59,6 +59,12 @@ function load() {
   // employee must set their own password at first sign-in, which clears
   // it. Records written before the flag existed load as false.
   if (Array.isArray(db.staff)) db.staff.forEach(s => { s.role = staffRoleOf(s); s.mustChangePassword = !!s.mustChangePassword; });
+  // Pause flags (Thomas, 2026-12-10): a paused seeker cannot sign in
+  // or be matched; a paused employer's link is closed and their jobs
+  // leave matching. Records written before the flags existed load
+  // unpaused — no data edit is ever needed.
+  if (Array.isArray(db.seekers)) db.seekers.forEach(s => { s.paused = !!s.paused; });
+  if (Array.isArray(db.invites)) db.invites.forEach(i => { i.paused = !!i.paused; });
   return db;
 }
 

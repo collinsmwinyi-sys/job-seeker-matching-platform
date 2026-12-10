@@ -74,6 +74,10 @@ function requireSeeker(req, res, next) {
   if (!s || s.kind !== 'seeker') return res.status(401).json({ error: 'Seeker login required.' });
   const seeker = store.get().seekers.find(x => x.id === s.userId);
   if (!seeker) return res.status(401).json({ error: 'Account not found.' });
+  // A paused seeker's live session stops working the moment the pause
+  // lands (the pause also deletes their sessions — this is the belt
+  // and braces for any session that survives).
+  if (seeker.paused) return res.status(403).json({ error: 'Your account is paused — contact MatchWork.' });
   req.seeker = seeker;
   next();
 }
