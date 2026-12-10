@@ -974,7 +974,7 @@ function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("re
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
 $("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(target.paused){msg.textContent="Your account is paused — contact MatchWork.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
 function doLogout(){stopVideoStage();state.session=null;save();clearActiveLogin();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
 
@@ -2607,7 +2607,7 @@ function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.s
 function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));if(!Array.isArray(o))return null;o.forEach(j=>{if(!j.work_mode){const d=BACKEND_JOBS.find(b=>b.id===j.id);if(d&&d.work_mode)j.work_mode=d.work_mode}});return o}catch(e){return null}}
 let EFFECTIVE_JOBS=loadJobsOverride()||defaultJobs();
 function effectiveJobs(){return EFFECTIVE_JOBS}
-function matchingJobs(){return EFFECTIVE_JOBS.filter(j=>j.status!=="closed")}
+function matchingJobs(){const pausedJobIds=new Set((typeof INVITES!=="undefined"&&Array.isArray(INVITES)?INVITES:[]).filter(i=>i&&i.paused&&i.job).map(i=>i.job.id));return EFFECTIVE_JOBS.filter(j=>j.status!=="closed"&&!pausedJobIds.has(j.id))}
 function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIVE_JOBS))}catch(e){}}
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
 function refreshSeekerMatches(){if(canAccessWorkspace()&&introFullyDone())runMatching()}
@@ -2686,8 +2686,13 @@ function renderAdminSeekers(){
     const matched=(snap.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
     const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
-    const rb=document.createElement("div");rb.className="btnrow";const rbtn=document.createElement("button");rbtn.type="button";rbtn.className="btn ghost small";rbtn.textContent="Reset password";rbtn.onclick=()=>resetSeekerPassword(a.email);rb.appendChild(rbtn);d.appendChild(rb);
+    d.innerHTML='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'<br>Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
+    const rb=document.createElement("div");rb.className="btnrow";const rbtn=document.createElement("button");rbtn.type="button";rbtn.className="btn ghost small";rbtn.textContent="Reset password";rbtn.onclick=()=>resetSeekerPassword(a.email);rb.appendChild(rbtn);
+    /* Pause / resume (admin level and above, like verification
+     * decisions): a paused seeker cannot sign in and is out of
+     * matching until resumed. Nothing on their record is deleted. */
+    if(adminLevel()>=2){const pbtn=document.createElement("button");pbtn.type="button";pbtn.className="btn ghost small";pbtn.textContent=a.paused?"Resume":"Pause";pbtn.onclick=()=>toggleSeekerPause(a.email);rb.appendChild(pbtn)}
+    d.appendChild(rb);
     el.appendChild(d);
   });
 }
@@ -2706,6 +2711,21 @@ function resetSeekerPassword(email){
   if(state.account&&norm(state.account.email)===norm(email)){state.account.password=np;save();done=true}
   else{const m=loadPark();const snap=m[norm(email)];if(snap&&snap.account){snap.account.password=np;savePark(m);done=true}}
   if(done){alert("Password reset for "+email+". They can now log in with the new password.");renderAdminSeekers()}
+  else alert("That seeker's account was not found in this browser.");
+}
+/* Pause / resume a seeker from the Seekers tab. Server mode: api.js's
+ * mwToggleSeekerPause calls the endpoint (the seeker's sessions end
+ * and matching skips them, server-side). Standalone: the flag flips on
+ * the stored account (the live state, or the parked snapshot) and the
+ * standalone login refuses a paused account. Nothing is deleted —
+ * resuming restores the account exactly as it was. */
+function toggleSeekerPause(email){
+  if(typeof window.mwToggleSeekerPause==="function"){window.mwToggleSeekerPause(email);return}
+  let done=false,nowPaused=false;
+  const flip=a=>{a.paused=!a.paused;nowPaused=!!a.paused};
+  if(state.account&&norm(state.account.email)===norm(email)){flip(state.account);save();done=true}
+  else{const m=loadPark();const snap=m[norm(email)];if(snap&&snap.account){flip(snap.account);savePark(m);done=true}}
+  if(done){alert("Account "+(nowPaused?"paused":"resumed")+" for "+email+".");renderAdminSeekers()}
   else alert("That seeker's account was not found in this browser.");
 }
 const ADMIN_OUTCOMES=["In Review","Shortlisted","Selected / Passed","Waitlisted","Not Selected","Closed"];
@@ -2915,7 +2935,7 @@ function initAdmin(){
     if(staffEmail){
       const st=loadStaff().find(x=>norm(x.email)===norm(staffEmail));
       if(!st){msg.textContent="No staff account with that email. Staff accounts are created by the Overall Admin in the Team tab.";return}
-      if(!st.active){msg.textContent="This staff account has been deactivated.";return}
+      if(!st.active){msg.textContent="This staff account is paused.";return}
       if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
       const stRole=st.role||"staff";
       const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);setAdminMustChangePw(!!st.mustChangePassword);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
@@ -3074,7 +3094,7 @@ function scoreJobForSeeker(j,snap){
   return score;
 }
 function inviteMatches(inv){
-  if(!inv||!inv.job)return[];
+  if(!inv||!inv.job||inv.paused)return[];
   const out=[];const all=allSeekerSnapshots();
   Object.keys(all).forEach(k=>{const sc=scoreJobForSeeker(inv.job,all[k]);if(sc>=50)out.push({key:k,score:sc})});
   return out.sort((a,b)=>b.score-a.score);
@@ -3489,6 +3509,12 @@ function renderEmployerView(){
   if(hdr)hdr.classList.add("hidden");if(hero)hero.classList.add("hidden");if(mn)mn.classList.add("hidden");if(ft)ft.classList.add("hidden");
   const view=$("employerView");if(view)view.classList.remove("hidden");
   const body=$("empBody");const title=$("empTitle");const sub=$("empSub");
+  if(inv&&(inv.paused||inv.employerPaused)){
+    title.textContent="Employer — "+(inv.employerName||"");
+    if(sub)sub.textContent="";
+    body.innerHTML='<div class="note"><strong>Your MatchWork employer account is paused — contact MatchWork.</strong><br>While your account is paused this page is closed and your job is not being matched. Nothing has been deleted — everything returns when the platform team resumes your account.</div>';
+    return true;
+  }
   if(!inv||inv.status!=="active"){
     title.textContent="Employer link";
     if(sub)sub.textContent="";
@@ -3550,8 +3576,8 @@ function renderAdminInvites(){
   INVITES.forEach(inv=>{
     const d=document.createElement("div");d.className="match";
     const link=location.href.split("#")[0]+"#employer="+inv.token;
-    let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
-    h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button>'+(adminLevel()>=2?'<button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button>':"")+'</div>';
+    let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.paused?'<span class="badge b-warn">Paused</span>':"")+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
+    h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button>'+(adminLevel()>=2?'<button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button><button type="button" class="btn ghost small" data-inv-pause="'+inv.token+'">'+(inv.paused?"Resume employer":"Pause employer")+'</button>':"")+'</div>';
     if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
     if(inv.pendingEdit&&adminLevel()>=2){
       const diff=empEditDiff(inv);
@@ -3595,6 +3621,11 @@ function renderAdminInvites(){
     t.status=t.status==="active"?"revoked":"active";saveInvites(INVITES);renderAdminInvites();
     const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Invite link "+(t.status==="active"?"restored":"revoked / frozen")+" for "+t.employerName+"."}
   });
+  el.querySelectorAll("[data-inv-pause]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-pause"));if(!t)return;
+    t.paused=!t.paused;saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Employer "+(t.paused?"paused":"resumed")+" — "+t.employerName+(t.paused?" cannot use their link, and their job is out of matching, until resumed.":".")}
+  });
   el.querySelectorAll("[data-inv-approve]").forEach(b=>b.onclick=()=>{
     const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-approve"));if(!t)return;
     t.stage="approved";saveInvites(INVITES);renderAdminInvites();
@@ -3636,7 +3667,7 @@ function renderAdminTeam(){
     const sRole=s.role||"staff";
     const count=EFFECTIVE_JOBS.filter(j=>{const eb=norm(j.enteredBy||"");return eb===norm(s.name)||eb===norm(s.name+" ("+adminRoleLabel(sRole)+")")}).length;
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Paused")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Pause":"Resume")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
