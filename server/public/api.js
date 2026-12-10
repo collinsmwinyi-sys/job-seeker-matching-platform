@@ -1356,7 +1356,8 @@ var SUBMITS = {
     } catch (e) { setMsg('adminJobMsg', false, e.message); return; }
     var r = await api.admin.jobs(); cache.jobsRaw = r.jobs; EFFECTIVE_JOBS = cache.jobsRaw.map(jobApiToDemoAdmin);
     resetAdminJobForm(); renderAdminJobs(); refreshSeekerMatches();
-    setMsg('adminJobMsg', true, 'Saved — matching now uses the updated backend job list.');
+    showAdminJobsList();
+    setMsg('adminJobListMsg', true, 'Saved — matching now uses the updated backend job list.');
   },
   adminInviteForm: async function () {
     var employerName = $('aiEmpName').value.trim(), contactEmail = $('aiEmpEmail').value.trim();
@@ -1434,7 +1435,7 @@ function installIntercepts() {
     }
     if (t && t.id === 'adminResetJobs') {
       e.preventDefault(); e.stopPropagation();
-      setMsg('adminJobMsg', false, 'On the server edition the backend job list is the one above — add, edit, close or delete jobs individually; there is no built-in default list to reset to.');
+      setMsg('adminJobListMsg', false, 'On the server edition the backend job list is the one above — add, edit, close or delete jobs individually; there is no built-in default list to reset to.');
       return;
     }
     if (t && t.id === 'menuLogout') {

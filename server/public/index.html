@@ -722,9 +722,16 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="adminpanes">
 <div class="admintabpane" id="tabJobs">
+<div id="adminJobsListView">
 <h3>Backend Jobs &amp; Employers</h3>
 <p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
+<div class="btnrow"><button class="btn" type="button" id="adminJobAddBtn">Add a job</button></div>
+<p class="formmsg" id="adminJobListMsg"></p>
 <div id="adminJobsList" style="overflow-x:auto"></div>
+<div class="btnrow"><button class="btn ghost" type="button" id="adminResetJobs">Reset backend jobs to defaults</button></div>
+</div>
+<div id="adminJobFormView" class="hidden">
+<div class="btnrow"><button class="btn ghost" type="button" id="adminJobBackBtn">&larr; Back to list</button></div>
 <h4 id="adminJobFormTitle">Add a backend job</h4>
 <form id="adminJobForm">
 <input type="hidden" id="ajEditId">
@@ -769,7 +776,7 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn" type="submit">Save job</button><button class="btn ghost hidden" type="button" id="adminJobCancel">Cancel edit</button></div>
 <p class="formmsg" id="adminJobMsg"></p>
 </form>
-<div class="btnrow"><button class="btn ghost" type="button" id="adminResetJobs">Reset backend jobs to defaults</button></div>
+</div>
 </div>
 <div class="admintabpane hidden" id="tabSeekers">
 <h3 style="margin-top:26px">Seekers</h3>
@@ -2705,6 +2712,7 @@ function renderAdmin(){
   });
   if(lvl<(ADMIN_TAB_LEVELS[adminTab]||1))adminTab="tabJobs";
   showAdminTab(adminTab||"tabJobs");
+  showAdminJobsList();
   renderAdminJobs();
   renderAdminSeekers();renderAdminVerifications();renderAdminInvites();
   if(lvl>=2)renderAdminApps();
@@ -2713,7 +2721,7 @@ function renderAdmin(){
 }
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
-  if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
+  if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the Add a job button above, or reset to the built-in defaults.</p>';return}
   let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Type</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
     h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button>'+(adminLevel()>=4?' <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button>':"")+'</td></tr>';
@@ -2727,10 +2735,17 @@ function renderAdminJobs(){
 function toggleAdminJob(id){const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;j.status=j.status==="closed"?"open":"closed";persistJobs();renderAdminJobs();refreshSeekerMatches()}
 function deleteAdminJob(id){if(!confirm("Delete this backend job permanently? Seekers will no longer be matched to it."))return;EFFECTIVE_JOBS=EFFECTIVE_JOBS.filter(x=>x.id!==id);persistJobs();renderAdminJobs();refreshSeekerMatches()}
 function resetAdminJobForm(){$("adminJobForm").reset();$("ajEditId").value="";$("adminJobFormTitle").textContent="Add a backend job";$("adminJobCancel").classList.add("hidden");const acf=$("ajContractFields");if(acf)acf.classList.add("hidden")}
+/* The Jobs tab has two views — the list and the add/edit form — flipped
+ * by the one button at the top of each view (Add a job / Back to list).
+ * The list is the default; saving or cancelling returns to it. */
+function showAdminJobsList(){const lv=$("adminJobsListView"),fv=$("adminJobFormView");if(lv)lv.classList.remove("hidden");if(fv)fv.classList.add("hidden")}
+function showAdminJobForm(){const lv=$("adminJobsListView"),fv=$("adminJobFormView");if(lv)lv.classList.add("hidden");if(fv)fv.classList.remove("hidden")}
+function setAdminJobListMsg(text){const m=$("adminJobListMsg");if(!m)return;m.className="formmsg ok";m.textContent=text}
 function editAdminJob(id){
   const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;
   $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");$("ajDocEducation").checked=(j.required_docs||[]).includes("education");$("ajDocLicence").checked=(j.required_docs||[]).includes("licence");$("ajDocCertificate").checked=(j.required_docs||[]).includes("certificate");$("ajDocsNote").value=j.required_docs_note||"";$("ajInterview").value=j.interview_required===false?"no":"yes";$("ajJobType").value=j.job_type==="contract"?"contract":"permanent";$("ajContractMonths").value=j.contract_months||6;$("ajContractRenewable").checked=!!j.contract_renewable;$("ajContractFields").classList.toggle("hidden",j.job_type!=="contract");
   $("adminJobFormTitle").textContent="Edit backend job";$("adminJobCancel").classList.remove("hidden");
+  showAdminJobForm();
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
 }
 function renderAdminSeekers(){
@@ -3004,6 +3019,8 @@ function initAdmin(){
   $("adminLogout").addEventListener("click",()=>adminSignOut());
   const setPwLogout=$("adminSetPwLogout");if(setPwLogout)setPwLogout.addEventListener("click",()=>adminSignOut());
   const navLogout=$("navAdminLogout");if(navLogout)navLogout.addEventListener("click",()=>adminSignOut());
+  $("adminJobAddBtn").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent="";showAdminJobForm()});
+  $("adminJobBackBtn").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent="";showAdminJobsList()});
   $("adminJobForm").addEventListener("submit",e=>{
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
@@ -3016,14 +3033,14 @@ function initAdmin(){
     job.enteredBy=(idx>=0&&EFFECTIVE_JOBS[idx].enteredBy)?EFFECTIVE_JOBS[idx].enteredBy:currentAdminName();
     if(idx>=0)EFFECTIVE_JOBS[idx]=job;else EFFECTIVE_JOBS.push(job);
     persistJobs();resetAdminJobForm();renderAdminJobs();refreshSeekerMatches();
-    const m=$("adminJobMsg");m.className="formmsg ok";m.textContent="Saved — matching now uses the updated backend job list.";
+    showAdminJobsList();setAdminJobListMsg("Saved — matching now uses the updated backend job list.");
   });
-  $("adminJobCancel").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent=""});
+  $("adminJobCancel").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent="";showAdminJobsList()});
   $("adminResetJobs").addEventListener("click",()=>{
     if(!confirm("Reset the backend jobs to the built-in defaults? Your added, edited and closed jobs will be replaced by the original list."))return;
     try{localStorage.removeItem(JOBS_KEY)}catch(e){}
     EFFECTIVE_JOBS=defaultJobs();resetAdminJobForm();renderAdminJobs();refreshSeekerMatches();
-    const m=$("adminJobMsg");m.className="formmsg ok";m.textContent="Backend jobs reset to the built-in defaults.";
+    setAdminJobListMsg("Backend jobs reset to the built-in defaults.");
   });
   renderAdmin();
 }
