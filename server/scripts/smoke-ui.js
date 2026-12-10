@@ -350,6 +350,50 @@ async function domTest() {
     check('DOM: owner sees all panel tabs including Settings',
       ['tabJobs', 'tabSeekers', 'tabVerifications', 'tabApps', 'tabInvites', 'tabPayments', 'tabTeam', 'tabSettings'].every(t => !tabBtnHidden(t)));
     check('DOM: Jobs pane is the default and the only visible pane', vis('tabJobs') && visiblePanes() === 1);
+
+    /* Jobs tab: the list and the add/edit form are separate views,
+     * flipped by the one button at the top of each view. */
+    const jobsListText = () => ev('document.getElementById("adminJobsList").textContent');
+    check('DOM: Jobs tab opens on the list view — Add a job button on top, form hidden',
+      vis('adminJobsListView') && !vis('adminJobFormView') && vis('adminJobAddBtn') && /Retail Store Manager/.test(jobsListText()));
+    ev('document.getElementById("adminJobAddBtn").click()');
+    check('DOM: Add a job swaps the pane to the form view (list hidden, fresh add form)',
+      vis('adminJobFormView') && !vis('adminJobsListView') && vis('adminJobBackBtn') &&
+      ev('document.getElementById("adminJobFormTitle").textContent') === 'Add a backend job' &&
+      ev('document.getElementById("ajEditId").value') === '');
+    ev('document.getElementById("adminJobBackBtn").click()');
+    check('DOM: Back to list returns to the list view without saving',
+      vis('adminJobsListView') && !vis('adminJobFormView') && !/DOM Split Test Job/.test(jobsListText()));
+    /* Save a new job through the real form: back on the list, job in the
+     * table, confirmation showing on the list view. */
+    ev('document.getElementById("adminJobAddBtn").click()');
+    ev('document.getElementById("ajTitle").value = "DOM Split Test Job"');
+    ev('document.getElementById("ajCompany").value = "Split Test Ltd"');
+    ev('document.getElementById("ajLocation").value = "Nairobi, Kenya"');
+    ev('document.getElementById("adminJobForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (vis('adminJobsListView') && /DOM Split Test Job/.test(jobsListText())) break; }
+    check('DOM: saving a new job returns to the list with the job in the table',
+      vis('adminJobsListView') && !vis('adminJobFormView') && /DOM Split Test Job/.test(jobsListText()) &&
+      /Saved/.test(ev('document.getElementById("adminJobListMsg").textContent')));
+    /* Edit on a row opens the same form view, populated; saving the edit
+     * returns to the list with the change showing. */
+    ev('Array.from(document.querySelectorAll("#adminJobsList [data-aedit]")).find(b => b.closest("tr").textContent.includes("DOM Split Test Job")).click()');
+    check('DOM: Edit opens the form view populated with the job',
+      vis('adminJobFormView') && !vis('adminJobsListView') &&
+      ev('document.getElementById("ajTitle").value') === 'DOM Split Test Job' &&
+      ev('document.getElementById("ajCompany").value') === 'Split Test Ltd' &&
+      ev('document.getElementById("adminJobFormTitle").textContent') === 'Edit backend job');
+    ev('document.getElementById("ajTitle").value = "DOM Split Test Job Edited"');
+    ev('document.getElementById("adminJobForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (vis('adminJobsListView') && /DOM Split Test Job Edited/.test(jobsListText())) break; }
+    check('DOM: saving an edit returns to the list with the change in the table',
+      vis('adminJobsListView') && !vis('adminJobFormView') && /DOM Split Test Job Edited/.test(jobsListText()));
+    /* The form's own Cancel edit button returns to the list too. */
+    ev('Array.from(document.querySelectorAll("#adminJobsList [data-aedit]")).find(b => b.closest("tr").textContent.includes("DOM Split Test Job Edited")).click()');
+    ev('document.getElementById("adminJobCancel").click()');
+    check('DOM: Cancel edit returns to the list view',
+      vis('adminJobsListView') && !vis('adminJobFormView'));
+
     ev('document.querySelector(\'[data-atab="tabSeekers"]\').click()');
     check('DOM: clicking Seekers on the left swaps the right pane to Seekers only',
       vis('tabSeekers') && !vis('tabJobs') && visiblePanes() === 1 &&
