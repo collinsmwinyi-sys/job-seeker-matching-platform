@@ -34,9 +34,11 @@ app.use('/api', require('./src/routes-files'));
 app.use(express.json({ limit: '2mb' }));
 
 // Rate limiting (in-memory, per IP): a general cap for the API, and a much
-// stricter cap on credential endpoints (login / admin setup).
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
-const credentialLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many login attempts — please wait a few minutes and try again.' });
+// stricter cap on credential endpoints (login / admin setup). The caps are
+// env-tunable for test harnesses (API_RATE_MAX / CREDENTIAL_RATE_MAX);
+// the defaults below are the production values.
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.API_RATE_MAX) || 100 }));
+const credentialLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.CREDENTIAL_RATE_MAX) || 20, message: 'Too many login attempts — please wait a few minutes and try again.' });
 app.use('/api/seeker/login', credentialLimit);
 app.use('/api/admin/login', credentialLimit);
 app.use('/api/admin/setup', credentialLimit);

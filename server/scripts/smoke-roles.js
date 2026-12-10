@@ -16,7 +16,12 @@
  *     roles, or open owner-only settings;
  *   - the owner CAN everything, including role changes;
  *   - a legacy staff record with NO role field loads and logs in as
- *     plain staff.
+ *     plain staff;
+ *   - the forced first-login password change: a created (or reset)
+ *     employee is flagged — their session can only set their password,
+ *     sign out, or read /me — and once they set it, the flag clears
+ *     and the workspace opens; an unflagged employee cannot self-change
+ *     again (the owner/manager reset is the route, and it re-flags).
  *
  * Run:  node scripts/smoke-roles.js
  */
@@ -82,7 +87,7 @@ async function login(email, password) {
 
 async function main() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, API_RATE_MAX: '1000', CREDENTIAL_RATE_MAX: '200', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -94,8 +99,10 @@ async function main() {
 
     /* ---------- Legacy record: no role field → plain staff ---------- */
     let r = await login('legacy@example.com', 'legacy-pass-1');
-    check('legacy staff record (no role field) logs in as role staff', r.status === 200 && r.json.role === 'staff', JSON.stringify(r.json));
+    check('legacy staff record (no role field) logs in as role staff, never flagged', r.status === 200 && r.json.role === 'staff' && !r.json.mustChangePassword, JSON.stringify(r.json));
     const legacyToken = r.cookie;
+    r = await call('POST', '/api/admin/staff/password', { password: 'legacy-own-pass-1' }, legacyToken);
+    check('legacy staff (never flagged) canNOT self-change a password (403)', r.status === 403, `status ${r.status}`);
     r = await call('GET', '/api/admin/seekers', null, legacyToken);
     check('legacy staff can read the seekers list', r.status === 200, `status ${r.status}`);
     r = await call('GET', '/api/admin/payments', null, legacyToken);
@@ -114,6 +121,7 @@ async function main() {
     const mk = async (name, email, role) => call('POST', '/api/admin/staff', { name, email, password: 'temp-pass-123', role }, owner);
     r = await mk('Sally Staff', 'sally@example.com', 'staff');
     check('owner creates a Staff account (role echoed)', r.status === 201 && r.json.staff.role === 'staff', JSON.stringify(r.json));
+    check('a created employee is flagged to set their own password', r.json.staff.mustChangePassword === true, JSON.stringify(r.json.staff));
     const staffId = r.json.staff.id;
     r = await mk('Adam Admin', 'adam@example.com', 'admin');
     check('owner creates an Admin account', r.status === 201 && r.json.staff.role === 'admin', JSON.stringify(r.json));
@@ -131,14 +139,55 @@ async function main() {
     /* ---------- Logins carry the role; /me never leaks hashes ---------- */
     const sally = await login('sally@example.com', 'temp-pass-123');
     check('staff login returns role staff', sally.status === 200 && sally.json.role === 'staff' && sally.json.staff.role === 'staff', JSON.stringify(sally.json));
+    check('a new employee login reports mustChangePassword', sally.json.mustChangePassword === true, JSON.stringify(sally.json));
     const adam = await login('adam@example.com', 'temp-pass-123');
-    check('admin login returns role admin', adam.status === 200 && adam.json.role === 'admin', JSON.stringify(adam.json));
+    check('admin login returns role admin, flagged', adam.status === 200 && adam.json.role === 'admin' && adam.json.mustChangePassword === true, JSON.stringify(adam.json));
     const mary = await login('mary@example.com', 'temp-pass-123');
-    check('manager login returns role manager', mary.status === 200 && mary.json.role === 'manager', JSON.stringify(mary.json));
+    check('manager login returns role manager, flagged', mary.status === 200 && mary.json.role === 'manager' && mary.json.mustChangePassword === true, JSON.stringify(mary.json));
     r = await call('GET', '/api/admin/me', null, mary.cookie);
-    check('/me reports the manager role and NO password hash', r.status === 200 && r.json.admin.role === 'manager' && !JSON.stringify(r.json).includes('passwordHash'), JSON.stringify(r.json));
+    check('/me reports the manager role, the flag, and NO password hash', r.status === 200 && r.json.admin.role === 'manager' && r.json.admin.mustChangePassword === true && !JSON.stringify(r.json).includes('passwordHash'), JSON.stringify(r.json));
 
-    const staff = sally.cookie, admin = adam.cookie, manager = mary.cookie;
+    /* ---------- FORCED first-login password change ----------
+     * A flagged session can call ONLY the password-set endpoint (and
+     * sign out, and /me): every workspace route refuses until the
+     * employee has set their own password. */
+    let staffSess = sally.cookie;
+    r = await call('GET', '/api/admin/seekers', null, staffSess);
+    check('flagged staff session is refused the seekers list (403 + flag)', r.status === 403 && r.json.mustChangePassword === true, `status ${r.status} ${JSON.stringify(r.json)}`);
+    r = await call('POST', '/api/admin/jobs', { title: 'Gated Job', employer: 'Gated Co' }, staffSess);
+    check('flagged staff session is refused job posting (403)', r.status === 403, `status ${r.status}`);
+    r = await call('GET', '/api/admin/payments', null, staffSess);
+    check('flagged staff session is refused payments (403)', r.status === 403, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'short' }, staffSess);
+    check('the forced change enforces the 8-character minimum (400)', r.status === 400, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'sally-own-pass-1' }, staffSess);
+    check('flagged staff CAN set their own password', r.status === 200 && r.json.admin && r.json.admin.mustChangePassword === false, JSON.stringify(r.json));
+    r = await call('GET', '/api/admin/seekers', null, staffSess);
+    check('the same session opens the workspace once the password is set', r.status === 200, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'sally-second-1' }, staffSess);
+    check('once unflagged, self-service change is refused again (403)', r.status === 403, `status ${r.status}`);
+    r = await login('sally@example.com', 'temp-pass-123');
+    check('the temporary password no longer logs in', r.status === 401, `status ${r.status}`);
+    const sallyRelogin = await login('sally@example.com', 'sally-own-pass-1');
+    check('staff logs in with the password she set herself, unflagged', sallyRelogin.status === 200 && !sallyRelogin.json.mustChangePassword, JSON.stringify(sallyRelogin.json));
+    staffSess = sallyRelogin.cookie;
+
+    /* Adam and Mary complete their forced changes too, so the role
+     * matrix below runs on ungated sessions. */
+    r = await call('POST', '/api/admin/staff/password', { password: 'adam-own-pass-1' }, adam.cookie);
+    check('flagged admin CAN set their own password', r.status === 200, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'mary-own-pass-1' }, mary.cookie);
+    check('flagged manager CAN set their own password', r.status === 200, `status ${r.status}`);
+
+    /* A flagged employee can still sign out. */
+    const mgr2 = await login('mgr2@example.com', 'temp-pass-123');
+    check('the second manager login also reports the flag', mgr2.status === 200 && mgr2.json.mustChangePassword === true, JSON.stringify(mgr2.json));
+    r = await call('GET', '/api/admin/seekers', null, mgr2.cookie);
+    check('a flagged manager session is gated too (403)', r.status === 403, `status ${r.status}`);
+    r = await call('POST', '/api/admin/logout', {}, mgr2.cookie);
+    check('a flagged employee CAN sign out', r.status === 200, `status ${r.status}`);
+
+    const staff = staffSess, admin = adam.cookie, manager = mary.cookie;
 
     /* ---------- Shared fixtures ---------- */
     r = await call('GET', '/api/admin/seekers', null, owner);
@@ -273,9 +322,15 @@ async function main() {
     r = await login('sally@example.com', 'temp-pass-123');
     check('a deactivated staff account cannot log in', r.status === 401, `status ${r.status}`);
     r = await call('PATCH', `/api/admin/staff/${staffId}`, { active: true, password: 'sally-new-pass-1' }, manager);
-    check('manager CAN reactivate + reset a Staff password', r.status === 200 && r.json.staff.active === true, JSON.stringify(r.json));
-    r = await login('sally@example.com', 'sally-new-pass-1');
-    check('staff logs in with the manager-reset password', r.status === 200 && r.json.role === 'staff', JSON.stringify(r.json));
+    check('manager CAN reactivate + reset a Staff password (reset re-flags)', r.status === 200 && r.json.staff.active === true && r.json.staff.mustChangePassword === true, JSON.stringify(r.json));
+    const sallyReset = await login('sally@example.com', 'sally-new-pass-1');
+    check('staff logs in with the manager-reset password, flagged again', sallyReset.status === 200 && sallyReset.json.role === 'staff' && sallyReset.json.mustChangePassword === true, JSON.stringify(sallyReset.json));
+    r = await call('GET', '/api/admin/seekers', null, sallyReset.cookie);
+    check('the reset session is gated again (403)', r.status === 403 && r.json.mustChangePassword === true, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'sally-final-pass-1' }, sallyReset.cookie);
+    check('she sets her own password again after the reset', r.status === 200, `status ${r.status}`);
+    r = await call('GET', '/api/admin/seekers', null, sallyReset.cookie);
+    check('the cycle repeats: the workspace opens again', r.status === 200, `status ${r.status}`);
 
     /* ---------- MANAGER canNOT ---------- */
     r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Mgr', email: 'mgrmadegmgr@example.com', password: 'temp-pass-123', role: 'manager' }, manager);
@@ -302,7 +357,7 @@ async function main() {
     /* ---------- OWNER can: everything ---------- */
     r = await call('PATCH', `/api/admin/staff/${staffId}`, { role: 'admin' }, owner);
     check('owner CAN change a role (staff → admin)', r.status === 200 && r.json.staff.role === 'admin', JSON.stringify(r.json));
-    r = await login('sally@example.com', 'sally-new-pass-1');
+    r = await login('sally@example.com', 'sally-final-pass-1');
     check('the promoted account logs in with its new role', r.status === 200 && r.json.role === 'admin', JSON.stringify(r.json));
     r = await call('PATCH', `/api/admin/staff/${staffId}`, { role: 'staff' }, owner);
     check('owner CAN change the role back', r.status === 200 && r.json.staff.role === 'staff', JSON.stringify(r.json));
@@ -313,11 +368,23 @@ async function main() {
     r = await call('DELETE', `/api/admin/jobs/${staffJobId}`, null, owner);
     check('owner CAN delete a job', r.status === 200, `status ${r.status}`);
 
-    /* Employees can change their OWN password at every staff-kind level. */
-    r = await call('POST', '/api/admin/staff/password', { password: 'mary-own-pass-1' }, manager);
-    check('manager CAN change their own password', r.status === 200, `status ${r.status}`);
+    /* Self-service password change exists ONLY as the forced
+     * first-login change (proven above): once an employee has set
+     * their own password, this endpoint refuses them — the
+     * owner/manager reset is the only route back, and it re-flags. */
+    r = await call('POST', '/api/admin/staff/password', { password: 'mary-another-1' }, manager);
+    check('manager canNOT change their own password once unflagged (403)', r.status === 403, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'adam-another-1' }, admin);
+    check('admin canNOT change their own password once unflagged (403)', r.status === 403, `status ${r.status}`);
+    const sallyFresh = await login('sally@example.com', 'sally-final-pass-1');
+    r = await call('POST', '/api/admin/staff/password', { password: 'sally-another-1' }, sallyFresh.cookie);
+    check('staff canNOT change their own password once unflagged (403)', r.status === 403, `status ${r.status}`);
+    r = await call('POST', '/api/admin/staff/password', { password: 'owner-attempt-1' }, owner);
+    check('the Overall Admin cannot use the employee password endpoint (403)', r.status === 403, `status ${r.status}`);
+    r = await login('mary@example.com', 'mary-another-1');
+    check('the refused self-change did not take effect', r.status === 401, `status ${r.status}`);
     r = await login('mary@example.com', 'mary-own-pass-1');
-    check('manager logs in with the self-changed password', r.status === 200 && r.json.role === 'manager', JSON.stringify(r.json));
+    check('manager still logs in with the password she set at first login', r.status === 200 && r.json.role === 'manager' && !r.json.mustChangePassword, JSON.stringify(r.json));
   } finally {
     child.kill('SIGTERM');
     fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -18,7 +18,7 @@ function emptyDb() {
     seekers: [],        // seeker accounts + profile + verification + interview
     sessions: [],       // { tokenHash, kind: 'seeker'|'admin', userId, createdAt }
     owner: null,        // { passwordHash } — the Overall Admin
-    staff: [],          // { id, name, email, passwordHash, role: 'staff'|'admin'|'manager', active, jobsEntered, createdAt }
+    staff: [],          // { id, name, email, passwordHash, role: 'staff'|'admin'|'manager', mustChangePassword, active, jobsEntered, createdAt }
     jobs: [],           // backend jobs (admin/staff-created or via employer invite)
     applications: [],   // { id, seekerId, jobId, outcome, stagedOutcome, jobInterview, ... }
     invites: [],        // employer invite links and their whole journey state
@@ -54,7 +54,11 @@ function load() {
     save();
   }
   // Legacy staff records (no role, or an unrecognised one) are plain staff.
-  if (Array.isArray(db.staff)) db.staff.forEach(s => { s.role = staffRoleOf(s); });
+  // mustChangePassword (Thomas's rule, 2026-12-10): an employee account is
+  // created — or reset — with a temporary password and the flag set; the
+  // employee must set their own password at first sign-in, which clears
+  // it. Records written before the flag existed load as false.
+  if (Array.isArray(db.staff)) db.staff.forEach(s => { s.role = staffRoleOf(s); s.mustChangePassword = !!s.mustChangePassword; });
   return db;
 }
 
