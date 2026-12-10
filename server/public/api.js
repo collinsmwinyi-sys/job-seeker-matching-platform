@@ -763,7 +763,7 @@ function installAdminOverrides() {
   window.loadInvites = function () { return cache.invites.concat(cache.empInvite ? [cache.empInvite] : []); };
   window.saveInvites = function (list) { if (Array.isArray(list)) cache.invites = list.filter(function (i) { return i._ctx !== 'employer'; }); };
   window.loadStaff = function () {
-    return cache.staff.map(function (s) { return { _serverId: s.id, name: s.name, email: s.email, role: s.role || 'staff', active: s.active, sample: !!s.sample, jobsEntered: s.jobsEntered || 0 }; });
+    return cache.staff.map(function (s) { return { _serverId: s.id, name: s.name, email: s.email, role: s.role || 'staff', mustChangePassword: !!s.mustChangePassword, active: s.active, sample: !!s.sample, jobsEntered: s.jobsEntered || 0 }; });
   };
   window.saveStaff = function () {};
   window.loadPayments = function () { return cache.payments.map(paymentApiToDemo); };
@@ -1297,9 +1297,29 @@ var SUBMITS = {
       msg.className = 'formmsg ok';
       msg.textContent = 'Welcome back — admin panel open below.';
     }
+    /* Forced first-login password change: a flagged employee sees ONLY
+     * the set-password card (renderAdmin), and the server refuses every
+     * other admin call until they set their own password — so there is
+     * nothing to hydrate yet. */
+    setAdminMustChangePw(r.role !== 'owner' && !!r.mustChangePassword);
+    if (adminMustChangePw) { renderAdmin(); if (displaced) showSessionNotice(displacedNotice(displaced, r.role)); return; }
     await hydrateAdminData(); await maybeAutoSeedServer();
     renderAdmin();
     if (displaced) showSessionNotice(displacedNotice(displaced, r.role));
+  },
+  adminSetPwForm: async function () {
+    var np = $('adminSetPwNew').value, np2 = $('adminSetPwNew2').value;
+    var m = $('adminSetPwMsg'); m.className = 'formmsg err';
+    if (np.length < 8) { m.textContent = 'The new password must be at least 8 characters.'; return; }
+    if (np !== np2) { m.textContent = 'The new passwords don\'t match.'; return; }
+    try {
+      await api.admin.staffPassword(np);
+    } catch (e) { m.textContent = e.message; return; }
+    /* The flag has cleared server-side; the workspace opens now. */
+    setAdminMustChangePw(false);
+    $('adminSetPwForm').reset();
+    await hydrateAdminData();
+    renderAdmin();
   },
   adminJobForm: async function () {
     var payKind = $('ajPayKind').value; var pay = null;
@@ -1353,7 +1373,7 @@ var SUBMITS = {
     await hydrateStaff();
     $('adminStaffForm').reset();
     msg.className = 'formmsg ok';
-    msg.textContent = adminRoleLabel(role) + ' account created for ' + name + '. They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.';
+    msg.textContent = adminRoleLabel(role) + ' account created for ' + name + '. They sign in on this admin login screen with their email and the temporary password, and set their own password when they first sign in.';
     renderAdminTeam();
   },
   adminPayForm: async function () {
@@ -1371,16 +1391,6 @@ var SUBMITS = {
     await hydratePayments();
     resetPayForm(); renderAdminPayments();
     setMsg('adminPayMsg', true, 'Payment record saved.');
-  },
-  staffPwForm: async function () {
-    var np = $('staffNewPw').value;
-    var m = $('staffPwMsg'); m.className = 'formmsg err';
-    if (np.length < 8) { m.textContent = 'The new password must be at least 8 characters.'; return; }
-    try {
-      await api.admin.staffPassword(np);
-    } catch (e) { m.textContent = e.message; return; }
-    $('staffPwForm').reset();
-    m.className = 'formmsg ok'; m.textContent = 'Your password has been changed.';
   },
   setPwForm: async function () {
     var m = $('setPwMsg'); m.className = 'formmsg err';
@@ -1405,7 +1415,7 @@ function installIntercepts() {
   document.addEventListener('click', function (e) {
     if (!SERVER) return;
     var t = e.target;
-    if (t && t.id === 'adminLogout') {
+    if (t && (t.id === 'adminLogout' || t.id === 'adminSetPwLogout')) {
       e.preventDefault(); e.stopPropagation();
       if (MWCore.getToken('admin')) { api.admin.logout().catch(function () {}); MWCore.setToken('admin', null); }
       setAdminRole(null); clearActiveLogin(); cache.invites = []; cache.seekers = []; cache.applications = [];
@@ -1514,7 +1524,8 @@ async function handleAdminAction(el) {
       if (!np) return;
       if (np.length < 8) { alert('That password is too short.'); return; }
       await api.admin.staffPatch(s2.id, { password: np });
-      alert('Password reset for ' + s2.name + '. Give them the new temporary password.');
+      alert('Password reset for ' + s2.name + '. Give them the new temporary password — they will set their own password when they next sign in.');
+      await hydrateStaff(); renderAdminTeam();
     }
   } catch (e) {
     alert(e.message);
@@ -1667,7 +1678,11 @@ async function activate() {
       var meA = await api.admin.me();
       var role = meA.admin.role;
       setAdminRole(role, role !== 'owner' && meA.admin.staff ? meA.admin.staff.email : null);
-      await hydrateAdminData();
+      /* A restored session that still owes the forced password change
+       * lands on the set-password card only — no hydration (the server
+       * would refuse every workspace call anyway). */
+      setAdminMustChangePw(role !== 'owner' && !!meA.admin.mustChangePassword);
+      if (!adminMustChangePw) await hydrateAdminData();
       renderAdmin();
     } catch (e) {
       MWCore.setToken('admin', null); setAdminRole(null); renderAdmin();

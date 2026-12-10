@@ -676,6 +676,18 @@ body.logged-in .pub-link{display:none}
 <p class="formmsg" id="adminLoginMsg"></p>
 </form>
 </div>
+<div class="card hidden" id="adminSetPwCard">
+<div class="matchtop"><h2 style="margin:0">Set your password</h2><button class="btn logoutbtn" id="adminSetPwLogout" type="button">Admin log out</button></div>
+<p class="sub">Welcome — your employee account was created with a temporary password. Set your own password now: only then does your workspace open. Nobody else knows this password, not even the Overall Admin. If you ever forget it, the Overall Admin or a manager can reset it for you — and you will set a new one of your own again at that next sign-in.</p>
+<form id="adminSetPwForm">
+<label for="adminSetPwNew">New password (at least 8 characters)</label>
+<input type="password" id="adminSetPwNew" autocomplete="new-password">
+<label for="adminSetPwNew2">Type the new password again</label>
+<input type="password" id="adminSetPwNew2" autocomplete="new-password">
+<div class="btnrow"><button class="btn" type="submit">Set my password</button></div>
+<p class="formmsg" id="adminSetPwMsg"></p>
+</form>
+</div>
 <div class="card hidden" id="adminPanel">
 <div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
 <div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
@@ -756,15 +768,6 @@ body.logged-in .pub-link{display:none}
 <p class="formmsg" id="adminJobMsg"></p>
 </form>
 <div class="btnrow"><button class="btn ghost" type="button" id="adminResetJobs">Reset backend jobs to defaults</button></div>
-<div id="staffPwBox" class="hidden" style="margin-top:22px">
-<h4>Change my password</h4>
-<form id="staffPwForm">
-<label for="staffNewPw">New password (at least 8 characters)</label>
-<input type="password" id="staffNewPw" autocomplete="new-password">
-<div class="btnrow"><button class="btn" type="submit">Change my password</button></div>
-<p class="formmsg" id="staffPwMsg"></p>
-</form>
-</div>
 </div>
 <div class="admintabpane hidden" id="tabSeekers">
 <h3 style="margin-top:26px">Seekers</h3>
@@ -2564,6 +2567,13 @@ const JOBS_KEY="matchwork_jobs_override_v1";
 const ADMIN_SES_KEY="matchwork_admin_session";
 let adminAuthed=false;
 let adminRole=null,adminStaffEmail=null;
+/* Forced first-login password change: while adminMustChangePw is set,
+ * renderAdmin shows ONLY the set-password card — no workspace, no tabs.
+ * The server enforces the same gate on every admin API route. */
+const ADMIN_MCP_KEY="matchwork_admin_mcp";
+let adminMustChangePw=false;
+try{adminMustChangePw=sessionStorage.getItem(ADMIN_MCP_KEY)==="1"}catch(e){}
+function setAdminMustChangePw(v){adminMustChangePw=!!v;try{if(adminMustChangePw)sessionStorage.setItem(ADMIN_MCP_KEY,"1");else sessionStorage.removeItem(ADMIN_MCP_KEY)}catch(e){}}
 try{const __ses=sessionStorage.getItem(ADMIN_SES_KEY);if(__ses==="1"){adminAuthed=true;adminRole="owner"}else if(__ses){const __m=__ses.match(/^(staff|admin|manager):(.*)$/);if(__m){adminAuthed=true;adminRole=__m[1];adminStaffEmail=__m[2]}}}catch(e){}
 async function sha256(text){
   try{
@@ -2580,7 +2590,7 @@ async function sha256(text){
   return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length;
 }
 function adminRecord(){try{return JSON.parse(localStorage.getItem(ADMIN_KEY))||null}catch(e){return null}}
-function setAdminRole(role,email){adminRole=role;adminStaffEmail=email||null;adminAuthed=!!role;try{if(role==="owner")sessionStorage.setItem(ADMIN_SES_KEY,"1");else if(role==="staff"||role==="admin"||role==="manager")sessionStorage.setItem(ADMIN_SES_KEY,role+":"+(email||""));else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+function setAdminRole(role,email){adminRole=role;adminStaffEmail=email||null;adminAuthed=!!role;if(!role)setAdminMustChangePw(false);try{if(role==="owner")sessionStorage.setItem(ADMIN_SES_KEY,"1");else if(role==="staff"||role==="admin"||role==="manager")sessionStorage.setItem(ADMIN_SES_KEY,role+":"+(email||""));else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
 /* Employee roles are cumulative: staff < admin < manager < owner.
  * adminLevel() is the panel's one source for which tabs and actions a
  * signed-in role gets (the server enforces the same gates for real). */
@@ -2613,11 +2623,14 @@ const ADMIN_TAB_LEVELS={tabJobs:1,tabSeekers:1,tabVerifications:1,tabApps:2,tabI
 function renderAdmin(){
   const rec=adminRecord();
   const auth=$("adminAuthCard"),panel=$("adminPanel");if(!auth||!panel)return;
+  const mustSet=adminAuthed&&adminMustChangePw&&adminRole!=="owner";
+  const setPwCard=$("adminSetPwCard");if(setPwCard)setPwCard.classList.toggle("hidden",!mustSet);
   auth.classList.toggle("hidden",adminAuthed);
-  panel.classList.toggle("hidden",!adminAuthed);
+  panel.classList.toggle("hidden",!adminAuthed||mustSet);
   $("adminSetupForm").classList.toggle("hidden",!!rec);
   $("adminLoginForm").classList.toggle("hidden",!rec);
   if(!adminAuthed)return;
+  if(mustSet)return; // forced set-password screen only — no workspace, no tabs
   const owner=adminRole==="owner";
   const lvl=adminLevel();
   const title=$("adminPanelTitle");if(title)title.textContent=owner?"Owner Admin Panel":adminRoleLabel(adminRole)+" Workspace";
@@ -2625,7 +2638,6 @@ function renderAdmin(){
   document.querySelectorAll("[data-atab]").forEach(b=>{b.classList.toggle("hidden",lvl<(ADMIN_TAB_LEVELS[b.getAttribute("data-atab")]||1))});
   const sampleSec=$("adminSampleSection");if(sampleSec)sampleSec.classList.toggle("hidden",!owner);
   const zohoSec=$("adminZohoSection");if(zohoSec)zohoSec.classList.toggle("hidden",!owner);
-  const spw=$("staffPwBox");if(spw)spw.classList.toggle("hidden",owner);
   Object.keys(ADMIN_TAB_LEVELS).forEach(t=>{
     if(lvl<ADMIN_TAB_LEVELS[t]){const p=$(t);if(p)p.classList.add("hidden")}
   });
@@ -2904,7 +2916,7 @@ function initAdmin(){
       if(!st.active){msg.textContent="This staff account has been deactivated.";return}
       if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
       const stRole=st.role||"staff";
-      const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
+      const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);setAdminMustChangePw(!!st.mustChangePassword);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
     }
     if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
     const hash=await sha256($("adminLoginPw").value);
@@ -2912,6 +2924,7 @@ function initAdmin(){
     const displacedRole=claimSession("owner");setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
   });
   $("adminLogout").addEventListener("click",()=>{setAdminRole(null);clearActiveLogin();renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
+  const setPwLogout=$("adminSetPwLogout");if(setPwLogout)setPwLogout.addEventListener("click",()=>{setAdminRole(null);clearActiveLogin();renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
   $("adminJobForm").addEventListener("submit",e=>{
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
@@ -3621,11 +3634,11 @@ function renderAdminTeam(){
     const sRole=s.role||"staff";
     const count=EFFECTIVE_JOBS.filter(j=>{const eb=norm(j.enteredBy||"");return eb===norm(s.name)||eb===norm(s.name+" ("+adminRoleLabel(sRole)+")")}).length;
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong></p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
-  el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 8 characters):");if(!np)return;if(np.length<8){alert("That password is too short.");return}s.hash=fallbackHash(np);saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password.")});
+  el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 8 characters):");if(!np)return;if(np.length<8){alert("That password is too short.");return}s.hash=fallbackHash(np);s.mustChangePassword=true;saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password — they will set their own password when they next sign in.")});
 }
 
 /* ---------- Admin: Verification records ----------
@@ -3893,9 +3906,18 @@ function initAdminExtras(){
     if(l.some(x=>norm(x.email)===norm(email))){msg.textContent="A staff account with that email already exists.";return}
     const newRole=($("asRole")||{}).value||"staff";
     if(newRole==="manager"&&adminRole!=="owner"){msg.textContent="Only the Overall Admin can appoint a Manager.";return}
-    l.push({name:name,email:email,hash:fallbackHash(pw),role:newRole,active:true,sample:false});saveStaff(l);tf.reset();
-    msg.className="formmsg ok";msg.textContent=adminRoleLabel(newRole)+" account created for "+name+". They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.";
+    l.push({name:name,email:email,hash:fallbackHash(pw),role:newRole,mustChangePassword:true,active:true,sample:false});saveStaff(l);tf.reset();
+    msg.className="formmsg ok";msg.textContent=adminRoleLabel(newRole)+" account created for "+name+". They sign in on this admin login screen with their email and the temporary password, and set their own password when they first sign in.";
     renderAdminTeam();
+  });
+  const spf=$("adminSetPwForm");
+  if(spf)spf.addEventListener("submit",e=>{
+    e.preventDefault();const np=$("adminSetPwNew").value,np2=$("adminSetPwNew2").value;const m=$("adminSetPwMsg");m.className="formmsg err";
+    if(np.length<8){m.textContent="The new password must be at least 8 characters.";return}
+    if(np!==np2){m.textContent="The new passwords don't match.";return}
+    const l=loadStaff();const s=l.find(x=>norm(x.email)===norm(adminStaffEmail||""));
+    if(!s){m.textContent="Staff account not found.";return}
+    s.hash=fallbackHash(np);s.mustChangePassword=false;saveStaff(l);setAdminMustChangePw(false);spf.reset();renderAdmin();
   });
   const pf=$("adminPayForm");if(pf)pf.addEventListener("submit",savePaymentFromForm);
   const preset=$("apPreset");
@@ -3904,14 +3926,6 @@ function initAdminExtras(){
   const csv=$("payCsvBtn");if(csv)csv.onclick=exportPaymentsCSV;
   const pc=$("adminPayCancel");if(pc)pc.onclick=()=>resetPayForm();
   resetPayForm();
-  const spw=$("staffPwForm");
-  if(spw)spw.addEventListener("submit",e=>{
-    e.preventDefault();const np=$("staffNewPw").value;const m=$("staffPwMsg");m.className="formmsg err";
-    if(np.length<8){m.textContent="The new password must be at least 8 characters.";return}
-    const l=loadStaff();const s=l.find(x=>norm(x.email)===norm(adminStaffEmail||""));
-    if(!s){m.textContent="Staff account not found.";return}
-    s.hash=fallbackHash(np);saveStaff(l);spw.reset();m.className="formmsg ok";m.textContent="Your password has been changed.";
-  });
   const sl=$("sampleLoadBtn");if(sl)sl.onclick=()=>{loadSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress()};
   const sr=$("sampleRemoveBtn");if(sr)sr.onclick=()=>{if(!confirm("Remove all sample data? Anything you created yourself stays."))return;removeSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress();fillProfile();renderApplications()};
   const zb=$("zohoConnectBtn");if(zb)zb.onclick=()=>connectZoho();
