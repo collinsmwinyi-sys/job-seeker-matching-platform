@@ -62,7 +62,10 @@ router.post('/login', (req, res) => {
   const token = auth.createSession('admin', staff.id);
   auth.setSessionCookie(req, res, token);
   const role = store.staffRoleOf(staff);
-  res.json({ ok: true, role, staff: { id: staff.id, name: staff.name, email: staff.email, role } });
+  // A flagged employee (new account, or a password reset) lands on the
+  // forced set-password screen — the panel reads the flag from here
+  // (and from /me on a session restore).
+  res.json({ ok: true, role, mustChangePassword: !!staff.mustChangePassword, staff: { id: staff.id, name: staff.name, email: staff.email, role } });
 });
 
 router.post('/logout', auth.requireAdmin, (req, res) => {
@@ -73,15 +76,28 @@ router.post('/logout', auth.requireAdmin, (req, res) => {
 
 router.get('/me', auth.requireAdmin, (req, res) => res.json({ admin: auth.adminSummary(req.admin) }));
 
-/* Employees changing their own password (their workspace offers it;
- * the PATCH /staff/:id below is the manager/owner reset path). */
+/* The forced first-login password change (Thomas's rule, 2026-12-10,
+ * mirroring StudyHuman's team flow): an employee account is created —
+ * and reset — with a temporary password and mustChangePassword set.
+ * This endpoint is the ONLY thing a flagged session may call (besides
+ * sign-out and /me; requireAdmin enforces that): it sets the
+ * employee's own password and clears the flag, and the workspace
+ * opens. Once the flag has cleared, employees cannot change their
+ * password here again — the owner/manager reset (PATCH /staff/:id)
+ * is the route, and it re-flags the account. The Overall Admin is a
+ * password-only account and never uses this endpoint. */
 router.post('/staff/password', auth.requireAdmin, (req, res) => {
   if (req.admin.role === 'owner') return res.status(403).json({ error: 'Employee accounts only.' });
+  if (!req.admin.mustChangePassword) {
+    return res.status(403).json({ error: 'Your password is set. If you ever need a new one, the Overall Admin or a manager can reset it for you.' });
+  }
   const { password } = req.body || {};
   if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
   req.admin.staff.passwordHash = hashPassword(password);
+  req.admin.staff.mustChangePassword = false;
+  req.admin.mustChangePassword = false;
   store.save();
-  res.json({ ok: true });
+  res.json({ ok: true, admin: auth.adminSummary(req.admin) });
 });
 
 /* ---------- Jobs (all employee roles + owner) ---------- */
@@ -449,7 +465,7 @@ router.post('/invites/:id/reject-edit', adminPlus, (req, res) => {
  * are owner-only. The owner sees and manages everyone. */
 
 function staffPublic(s) {
-  return { id: s.id, name: s.name, email: s.email, role: store.staffRoleOf(s), active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample };
+  return { id: s.id, name: s.name, email: s.email, role: store.staffRoleOf(s), mustChangePassword: !!s.mustChangePassword, active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample };
 }
 
 router.post('/staff', managerPlus, (req, res) => {
@@ -463,7 +479,9 @@ router.post('/staff', managerPlus, (req, res) => {
   const db = store.get();
   const normEmail = String(email).trim().toLowerCase();
   if (db.staff.some(s => s.email === normEmail)) return res.status(409).json({ error: 'A staff account with this email already exists.' });
-  const staff = { id: newId('staff'), name: String(name), email: normEmail, passwordHash: hashPassword(password), role: wantRole, active: true, jobsEntered: 0, createdAt: new Date().toISOString() };
+  // The password given here is temporary: the flag forces the employee
+  // to set their own password at first sign-in (see /staff/password).
+  const staff = { id: newId('staff'), name: String(name), email: normEmail, passwordHash: hashPassword(password), role: wantRole, mustChangePassword: true, active: true, jobsEntered: 0, createdAt: new Date().toISOString() };
   db.staff.push(staff);
   store.save();
   res.status(201).json({ ok: true, staff: staffPublic(staff) });
@@ -527,7 +545,15 @@ router.patch('/staff/:id', managerPlus, (req, res) => {
     staff.active = !!b.active;
     if (!staff.active) db.sessions = db.sessions.filter(s => s.userId !== staff.id); // deactivation ends sessions
   }
-  if (b.password) staff.passwordHash = hashPassword(b.password); // manager/owner password reset
+  if (b.password) {
+    // Manager/owner password reset: the new password is temporary — the
+    // account is re-flagged so the employee sets their own at next
+    // sign-in, and their live sessions end here (same rule as the
+    // seeker reset) so the temporary password is the only way in.
+    staff.passwordHash = hashPassword(b.password);
+    staff.mustChangePassword = true;
+    db.sessions = db.sessions.filter(s => s.userId !== staff.id);
+  }
   store.save();
   res.json({ ok: true, staff: staffPublic(staff) });
 });

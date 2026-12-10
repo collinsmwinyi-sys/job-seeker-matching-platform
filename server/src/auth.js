@@ -80,10 +80,19 @@ function requireSeeker(req, res, next) {
 
 /**
  * Middleware: requires an admin session. Attaches req.admin as
- * { role: 'owner' } for the Overall Admin, or { role, staff } for an
- * employee, where role is the staff record's cumulative role
- * ('staff' | 'admin' | 'manager'; legacy records without a role are
- * 'staff'). Route gates use requireLevel / requireOwner below.
+ * { role: 'owner' } for the Overall Admin, or { role, staff,
+ * mustChangePassword } for an employee, where role is the staff
+ * record's cumulative role ('staff' | 'admin' | 'manager'; legacy
+ * records without a role are 'staff'). Route gates use requireLevel /
+ * requireOwner below.
+ *
+ * Forced first-login password change (Thomas's rule, 2026-12-10): an
+ * employee whose record carries mustChangePassword — set when the
+ * owner/manager creates the account and again on every owner/manager
+ * password reset — may use ONLY the password-set endpoint, sign out,
+ * and /me (which reports the flag so the panel can show the forced
+ * screen). Every other admin route refuses with 403 until the employee
+ * has set their own password. The Overall Admin is never flagged.
  */
 function requireAdmin(req, res, next) {
   const s = sessionFor(req);
@@ -92,7 +101,16 @@ function requireAdmin(req, res, next) {
   if (s.userId === 'owner') { req.admin = { role: 'owner' }; return next(); }
   const staff = db.staff.find(x => x.id === s.userId);
   if (!staff || !staff.active) return res.status(401).json({ error: 'Staff account is not active.' });
-  req.admin = { role: store.staffRoleOf(staff), staff };
+  req.admin = { role: store.staffRoleOf(staff), staff, mustChangePassword: !!staff.mustChangePassword };
+  if (req.admin.mustChangePassword) {
+    const p = req.path || '';
+    const allowed =
+      (req.method === 'POST' && (p === '/staff/password' || p === '/logout')) ||
+      (req.method === 'GET' && p === '/me');
+    if (!allowed) {
+      return res.status(403).json({ error: 'Set your own password before using the panel.', mustChangePassword: true });
+    }
+  }
   next();
 }
 
@@ -124,7 +142,7 @@ function adminSummary(admin) {
   if (!admin) return null;
   if (admin.role === 'owner') return { role: 'owner' };
   const s = admin.staff;
-  return { role: admin.role, staff: { id: s.id, name: s.name, email: s.email, role: admin.role } };
+  return { role: admin.role, mustChangePassword: !!s.mustChangePassword, staff: { id: s.id, name: s.name, email: s.email, role: admin.role } };
 }
 
 module.exports = { createSession, destroySession, tokenFromReq, sessionFor, setSessionCookie, clearSessionCookie, requireSeeker, requireAdmin, requireOwner, requireLevel, requireAdminPlus, requireManagerPlus, ROLE_LEVEL, adminSummary };

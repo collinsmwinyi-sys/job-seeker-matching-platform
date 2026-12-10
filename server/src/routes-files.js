@@ -111,7 +111,14 @@ router.get('/files/:id', (req, res) => {
   if (!rec) return res.status(404).json({ error: 'File not found.' });
   const s = auth.sessionFor(req);
   let allowed = false;
-  if (s && s.kind === 'admin') allowed = true;                       // owner admin or staff session
+  if (s && s.kind === 'admin') {
+    /* Owner admin or staff session — except an employee who still owes
+     * the forced first-login password change: their session may only
+     * use the panel's password-set endpoint until they set their own
+     * password (requireAdmin enforces the same gate on /api/admin). */
+    const st = s.userId === 'owner' ? null : db.staff.find(x => x.id === s.userId);
+    allowed = !(st && st.mustChangePassword);
+  }
   else if (s && s.kind === 'seeker' && s.userId === rec.seekerId) allowed = true; // the owning seeker
   else if (employerMayView(db, req, rec)) allowed = true;            // released employer, CV / provided docs only
   if (!allowed) {
