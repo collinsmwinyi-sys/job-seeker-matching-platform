@@ -258,6 +258,25 @@ async function domTest() {
     check('DOM: seeded matches render on the home dashboard', /Retail Store Manager/.test(matchedText));
     const appsText = ev('document.getElementById("homeApps") ? document.getElementById("homeApps").textContent : ""');
     check('DOM: seeded applications render with their outcomes', /Digital Marketing Specialist/.test(appsText) && /Shortlisted/.test(appsText));
+    /* Menu count badges: the sidebar pills must equal the real counts the
+     * My Matches page (computeMatches) and the Applications page
+     * (state.applications) themselves list — no separate figures. */
+    const matchCount = ev('computeMatches().length');
+    check('DOM: My Matches badge shows the real match count', matchCount > 0 &&
+      ev('document.getElementById("navMatchesCount").textContent') === String(matchCount) &&
+      ev('document.getElementById("navMatchesCount").classList.contains("hidden")') === false);
+    const appCount = ev('(state.applications || []).length');
+    check('DOM: Applications badge shows the real application count', appCount > 0 &&
+      ev('document.getElementById("navAppsCount").textContent') === String(appCount) &&
+      ev('document.getElementById("navAppsCount").classList.contains("hidden")') === false);
+    /* A new application appearing through the app's own render path updates
+     * the badge in the same session — no reload. */
+    ev('state.applications.push(Object.assign({}, state.applications[0], { jobId: "badge-refresh-check" })); renderApplications()');
+    check('DOM: Applications badge refreshes when a new application appears',
+      ev('document.getElementById("navAppsCount").textContent') === String(appCount + 1));
+    ev('state.applications.pop(); renderApplications()');
+    check('DOM: Applications badge settles back after the extra application is removed',
+      ev('document.getElementById("navAppsCount").textContent') === String(appCount));
     /* Contract jobs: the badge helpers and the rendered match cards. */
     check('DOM: job-type text renders contract length + renewable (and Permanent by default)',
       ev('jobTypeText({job_type:"contract",contract_months:6,contract_renewable:true})') === 'Contract · 6 months · Renewable' &&
@@ -280,6 +299,17 @@ async function domTest() {
     ev('document.getElementById("zohoCodeInput").value = "dom-bad-code"');
     await ev('connectZoho()');
     check('DOM: rejected code shows the error with the server error word and clears the code', /That code was not accepted \(invalid_code\)/.test(ev('document.getElementById("zohoConnectMsg").textContent')) && ev('document.getElementById("zohoCodeInput").value') === '');
+    /* Zero cases: no applications and no matches -> no pills at all. */
+    ev('state.applications = []; renderApplications()');
+    check('DOM: Applications badge hides at zero applications',
+      ev('document.getElementById("navAppsCount").classList.contains("hidden")') === true);
+    /* Signing out through the page's own logout clears the seeker token, so
+     * the matches source itself (computeMatches) returns none — the pill
+     * must hide at a zero count. */
+    ev('doLogout()');
+    check('DOM: My Matches badge hides at zero matches',
+      ev('computeMatches().length') === 0 &&
+      ev('document.getElementById("navMatchesCount").classList.contains("hidden")') === true);
   } catch (e) {
     check('DOM test completed without errors (' + e.message + ')', false);
   } finally {
