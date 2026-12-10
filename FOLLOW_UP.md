@@ -233,3 +233,40 @@ paid plan makes its ports reachable.
 - **Demo hygiene:** the GitHub Pages demo still stores demo passwords in
   browser localStorage (labelled demo-only). Decide whether to keep the
   public demo at all once the server edition is the real product.
+
+## 8. Contract jobs (built Dec 9, 2026 — fee rules for the admin)
+
+Roles can be **Permanent** (the default) or **Contract** (fixed term,
+with a length in months and a renewable flag). Employers choose on the
+intake/edit form, the admin can set it on the backend job form, match
+cards show the type ("Contract · 6 months · Renewable"), and seekers
+can restrict matching to permanent-only or contract-only in their
+profile (default: both kinds).
+
+**Contract pay-per-hire** (`server/src/money.js`) is a share of the
+tier's permanent fee, by contract length — the same bands apply to
+the special hire fees (social work, internship placements);
+volunteering stays free, the interview fee never changes with job
+type, and subscriptions count contract roles exactly like permanent
+ones:
+
+| Contract length | Share | Entry (12,000) | Professional (30,000) | Specialist (65,000) |
+|---|---|---|---|---|
+| Up to 6 months | 50% | 6,000 | 15,000 | 32,500 |
+| 7–12 months | 75% | 9,000 | 22,500 | 48,750 |
+| Over 12 months | 100% | 12,000 | 30,000 | 65,000 |
+
+- **Conversion:** taking a contract hire on permanently costs only the
+  difference between the permanent fee and the contract fee already
+  paid (`conversionFee` / `conversionFeeFor` / `conversionBalance`,
+  floored at 0). There is deliberately **no in-app conversion button**:
+  hire fees are recorded by the admin in the Payments ledger (the
+  employer's "taking" decision never auto-charges), so record a
+  conversion the same way — a Payments entry for the balance amount.
+- **Extension:** extending a contract into a higher band costs the
+  step-up difference (`extensionFee` / `extensionAmount`); extending
+  within the same band costs nothing. Record it in the Payments
+  ledger the same way.
+- A contract role submitted without a length is rejected on the
+  employer routes; the admin form defaults the length to 6 months.
+  In `money.js`, a missing/invalid length prices at the full fee.
