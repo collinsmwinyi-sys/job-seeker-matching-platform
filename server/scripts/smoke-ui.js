@@ -54,6 +54,29 @@ async function main() {
     check('page loads the API wiring (/api.js)', page.includes('<script src="/api.js"></script>'));
     const apiJs = await (await fetch(BASE + '/api.js')).text();
     check('/api.js served and exposes MWCore', apiJs.includes('MWCore') && apiJs.includes('window.MWCore'));
+
+    /* ---- 1b. SEO pack: head metadata + sitemap/robots served ---- */
+    check('SEO: keyword-led title with brand', page.includes('<title>MatchWork — Get Matched to Jobs in Kenya, Privately</title>'));
+    check('SEO: meta description present', page.includes('<meta name="description" content="MatchWork privately matches verified job seekers in Kenya'));
+    check('SEO: robots meta allows indexing', page.includes('<meta name="robots" content="index, follow">'));
+    check('SEO: canonical points at https://matchwork.co.ke/', page.includes('<link rel="canonical" href="https://matchwork.co.ke/">'));
+    check('SEO: Open Graph tags present', page.includes('property="og:site_name" content="MatchWork"') && page.includes('property="og:url" content="https://matchwork.co.ke/"') && page.includes('property="og:title"'));
+    check('SEO: Twitter card tags present', page.includes('<meta name="twitter:card" content="summary">') && page.includes('<meta name="twitter:title"'));
+    const ldMatch = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    let ldOk = false;
+    try {
+      const ld = JSON.parse(ldMatch[1]);
+      const types = (ld['@graph'] || []).map(n => n['@type']);
+      ldOk = types.includes('Organization') && types.includes('WebSite') &&
+        ld['@graph'].every(n => n.url === 'https://matchwork.co.ke/');
+    } catch (e) { ldOk = false; }
+    check('SEO: JSON-LD parses with Organization + WebSite for matchwork.co.ke', ldOk);
+    const sitemapRes = await fetch(BASE + '/sitemap.xml');
+    const sitemap = await sitemapRes.text();
+    check('SEO: /sitemap.xml served and lists the homepage', sitemapRes.status === 200 && sitemap.includes('<loc>https://matchwork.co.ke/</loc>'));
+    const robotsRes = await fetch(BASE + '/robots.txt');
+    const robotsTxt = await robotsRes.text();
+    check('SEO: /robots.txt served, allows all, names the sitemap', robotsRes.status === 200 && robotsTxt.includes('User-agent: *') && robotsTxt.includes('Allow: /') && robotsTxt.includes('Sitemap: https://matchwork.co.ke/sitemap.xml'));
     check('admin panel page includes the Zoho email connect section', page.includes('id="adminZohoSection"') && page.includes('id="zohoCodeInput"') && page.includes('id="zohoConnectBtn"') && page.includes('id="zohoConnectMsg"') && page.includes('Connect Zoho'));
     check('/api.js wires the Zoho exchange endpoint + bridge', apiJs.includes('/api/admin/zoho/exchange') && apiJs.includes('mwZohoExchange'));
     check('page includes the contract-jobs UI (employer + admin job-type fields, seeker preference, match badge)',
