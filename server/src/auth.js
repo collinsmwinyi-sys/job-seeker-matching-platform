@@ -52,8 +52,15 @@ function sessionFor(req) {
   return s;
 }
 
-function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+function setSessionCookie(req, res, token) {
+  /* Secure exactly when this request itself arrived over HTTPS
+   * (directly, or via the proxy's X-Forwarded-Proto). Marking the
+   * cookie Secure on a plain-HTTP origin (e.g. the VPS before its
+   * DNS/HTTPS switch) makes the browser refuse to send it back, so
+   * every authenticated call fails as "login required" even though
+   * the login itself succeeded. */
+  const proto = String((req && req.headers && req.headers['x-forwarded-proto']) || '').split(',')[0].trim();
+  const secure = (req && (req.secure || proto === 'https')) ? '; Secure' : '';
   res.setHeader('Set-Cookie', `mw_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=604800${secure}`);
 }
 

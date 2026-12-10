@@ -6,6 +6,8 @@
  *  - closed jobs never match
  *  - a job whose work mode is not among the seeker's chosen modes
  *  - an unpaid internship for a seeker whose preference is "paid only"
+ *  - a contract job for a "permanent only" seeker, or a permanent job
+ *    for a "contract only" seeker (profile.jobTypePref; default 'any')
  *
  * Score (0-100):
  *  - skill overlap: up to 55  (matched job skills / total job skills)
@@ -40,6 +42,13 @@ function scoreJob(seeker, job) {
   }
   if (job.pay && job.pay.kind === 'unpaid' && profile.internPayPref === 'paid-only') {
     return { score: 0, matchedSkills: [], missingSkills: normList(job.skills), reasons: ['Unpaid internship hidden by your pay preference.'] };
+  }
+  const jobType = job.jobType === 'contract' ? 'contract' : 'permanent';
+  if (profile.jobTypePref === 'permanent-only' && jobType === 'contract') {
+    return { score: 0, matchedSkills: [], missingSkills: normList(job.skills), reasons: ['Contract roles are hidden by your job-type preference.'] };
+  }
+  if (profile.jobTypePref === 'contract-only' && jobType === 'permanent') {
+    return { score: 0, matchedSkills: [], missingSkills: normList(job.skills), reasons: ['Permanent roles are hidden by your job-type preference.'] };
   }
 
   const seekerSkills = new Set(normList(profile.skills));

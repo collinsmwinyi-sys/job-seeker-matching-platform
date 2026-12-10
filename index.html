@@ -489,7 +489,7 @@ body.logged-in .pub-link{display:none}
 <div class="chatpanel">
 <div class="chathead"><div class="cav">M</div><div><div class="cn">MatchWork Interviewer</div><div class="cs">Job-specific interview — a conversation about this role; I'll follow up on your answers as we go</div></div></div>
 <div class="chat" id="jobChat"></div>
-<div class="composer"><textarea id="jobInput" rows="2" placeholder="Type your reply… (your interview starts when you press Apply on a matched job)"></textarea><button class="btn" id="jobSend" type="button" disabled>Send</button></div>
+<div class="composer"><textarea id="jobInput" spellcheck="true" rows="2" placeholder="Type your reply… (your interview starts when you press Apply on a matched job)"></textarea><button class="btn" id="jobSend" type="button" disabled>Send</button></div>
 </div>
 <div id="jobResult" style="margin-top:14px"></div>
 </section>
@@ -533,9 +533,9 @@ body.logged-in .pub-link{display:none}
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="pathwayChk" value="intern" checked style="width:auto;margin-top:3px"><span><strong>Internships — Learn &amp; Launch</strong> (trainee: NGO intern, social services intern, programme intern)</span></label>
 <p class="sub" style="margin:6px 0 0">The three pathways sit inside this one category, and shared impact skills — empathy, community, mentoring, case support, communication — count across all pathways when you are matched.</p>
 </div>
-<label for="fSkills">Skills (separate with commas)</label><input id="fSkills" required placeholder="e.g. customer service, sales, Excel, team leadership">
-<label for="fExp">Experience</label><textarea id="fExp" required placeholder="Briefly describe your work experience, most recent role, and years of experience."></textarea>
-<label for="fRoles">Desired roles (separate with commas)</label><input id="fRoles" required placeholder="e.g. Store Manager, Sales Associate, Operations Manager">
+<label for="fSkills">Skills (separate with commas)</label><input id="fSkills" spellcheck="true" required placeholder="e.g. customer service, sales, Excel, team leadership">
+<label for="fExp">Experience</label><textarea id="fExp" spellcheck="true" required placeholder="Briefly describe your work experience, most recent role, and years of experience."></textarea>
+<label for="fRoles">Desired roles (separate with commas)</label><input id="fRoles" spellcheck="true" required placeholder="e.g. Store Manager, Sales Associate, Operations Manager">
 <label>Work modes I'm open to</label>
 <p class="sub" style="margin:0 0 6px">Opportunities can be <strong>Remote</strong> (work from anywhere), <strong>Hybrid</strong> (part at the workplace, part from home) or <strong>On-site</strong> (at the workplace). Tick every mode you're open to — you're only matched to opportunities in the modes you pick. All three are ticked by default.</p>
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="checkbox" class="modeChk" value="remote" checked style="width:auto;margin-top:3px"><span><strong>🌐 Remote</strong> — work from anywhere; the job's location doesn't tie you to a place</span></label>
@@ -545,6 +545,11 @@ body.logged-in .pub-link{display:none}
 <p class="sub" style="margin:0 0 6px">Internships come in paid and unpaid forms, and every internship match is clearly labelled <strong>Paid internship</strong> (with its stipend) or <strong>Unpaid internship</strong> (training &amp; experience, no salary) before you apply. Choose what you want to be matched to:</p>
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="internPayPref" value="any" checked style="width:auto;margin-top:3px"><span><strong>Paid or unpaid internships</strong> — show me both kinds</span></label>
 <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="internPayPref" value="paid_only" style="width:auto;margin-top:3px"><span><strong>Paid internships only</strong> — never show me an unpaid internship</span></label>
+<label>Job type I'm looking for</label>
+<p class="sub" style="margin:0 0 6px">Roles are either <strong>Permanent</strong> or <strong>Contract</strong> (fixed term — the length is shown on every match card, e.g. "Contract · 6 months"). Choose what you want to be matched to:</p>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="jobTypePref" value="any" checked style="width:auto;margin-top:3px"><span><strong>Permanent or contract roles</strong> — show me both kinds</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="jobTypePref" value="permanent_only" style="width:auto;margin-top:3px"><span><strong>Permanent roles only</strong> — never show me a contract role</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:8px 0"><input type="radio" name="jobTypePref" value="contract_only" style="width:auto;margin-top:3px"><span><strong>Contract roles only</strong> — never show me a permanent role</span></label>
 <div class="btnrow"><button class="btn" type="submit">Save my profile</button><span id="profileSaved" class="badge b-ok hidden">Profile saved ✓</span></div>
 </form>
 
@@ -558,7 +563,7 @@ body.logged-in .pub-link{display:none}
 <div id="docList"></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
 <div><label for="docType">Document type</label><select id="docType"><option value="education">Education certificate(s)</option><option value="licence">Professional licence</option><option value="certificate">Other certificate(s)</option></select></div>
-<div style="flex:1;min-width:180px"><label for="docTitle">Title</label><input id="docTitle" placeholder="e.g. Diploma in Business Management"></div>
+<div style="flex:1;min-width:180px"><label for="docTitle">Title</label><input id="docTitle" spellcheck="true" placeholder="e.g. Diploma in Business Management"></div>
 <div><label for="docFile">File</label><input type="file" id="docFile"></div>
 <button class="btn" type="button" id="docAddBtn">Add document</button>
 </div>
@@ -578,7 +583,7 @@ body.logged-in .pub-link{display:none}
 <div class="chatpanel">
 <div class="chathead"><div class="cav">M</div><div><div class="cn">MatchWork Interviewer</div><div class="cs">Introduction interview · Part 1 — a conversation, not a test. Press Enter to send.</div></div></div>
 <div class="chat" id="introChat"></div>
-<div class="composer"><textarea id="introInput" rows="2" placeholder="Type your reply…"></textarea><button class="btn" id="introSend" type="button" disabled>Send</button></div>
+<div class="composer"><textarea id="introInput" spellcheck="true" rows="2" placeholder="Type your reply…"></textarea><button class="btn" id="introSend" type="button" disabled>Send</button></div>
 </div>
 <div class="btnrow">
 <button class="btn" id="introStart" type="button">Start introduction interview</button>
@@ -685,7 +690,11 @@ body.logged-in .pub-link{display:none}
 <div id="adminZohoSection" style="margin:14px 0">
 <h3>Email (Zoho Mail API)</h3>
 <p class="sub">MatchWork sends its email — password resets, email address verification, and match and outcome notifications — through the Zoho Mail API. Use this section to connect Zoho sending, or to reconnect it if the connection is ever replaced.</p>
-<p class="sub">In the Zoho API console (Self Client 'MatchWork' → Generate Code, scopes ZohoMail.accounts.READ,ZohoMail.messages.CREATE), generate a code, then paste it here within its validity window.</p>
+<p class="sub">First time on this server: paste the Self Client's Client ID and Client Secret from the Zoho API console — they are saved on this server only, never shown again. Then, in the console (Self Client → Generate Code, scopes ZohoMail.accounts.READ,ZohoMail.messages.CREATE), generate a code and paste it here within its validity window.</p>
+<label for="zohoClientIdInput">Zoho Client ID</label>
+<input type="text" id="zohoClientIdInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
+<label for="zohoClientSecretInput">Zoho Client Secret</label>
+<input type="password" id="zohoClientSecretInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
 <label for="zohoCodeInput">One-time Zoho code</label>
 <input type="text" id="zohoCodeInput" autocomplete="off" placeholder="Paste the code from the Zoho API console">
 <div class="btnrow"><button class="btn" id="zohoConnectBtn" type="button">Connect Zoho</button></div>
@@ -708,7 +717,7 @@ body.logged-in .pub-link{display:none}
 <form id="adminJobForm">
 <input type="hidden" id="ajEditId">
 <label for="ajTitle">Job title</label>
-<input type="text" id="ajTitle" required>
+<input type="text" id="ajTitle" spellcheck="true" required>
 <label for="ajCompany">Employer / company</label>
 <input type="text" id="ajCompany" required>
 <label for="ajLocation">Location</label>
@@ -722,21 +731,29 @@ body.logged-in .pub-link{display:none}
 <label for="ajPayKind">Internship pay (if this is an internship)</label>
 <select id="ajPayKind"><option value="">Not an internship / no pay label</option><option value="paid">Paid internship</option><option value="unpaid">Unpaid internship</option></select>
 <label for="ajPayDetail">Pay detail (stipend or training detail)</label>
-<input type="text" id="ajPayDetail" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
+<input type="text" id="ajPayDetail" spellcheck="true" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
 <label for="ajStatus">Status</label>
 <select id="ajStatus"><option value="open">Open</option><option value="closed">Closed</option></select>
 <label for="ajSkills">Skills (comma-separated)</label>
-<input type="text" id="ajSkills" placeholder="e.g. communication, empathy, case support">
+<input type="text" id="ajSkills" spellcheck="true" placeholder="e.g. communication, empathy, case support">
 <label for="ajRoles">Desired roles it matches (comma-separated)</label>
-<input type="text" id="ajRoles" placeholder="e.g. social worker, support worker">
+<input type="text" id="ajRoles" spellcheck="true" placeholder="e.g. social worker, support worker">
 <label for="ajKeywords">Keywords (comma-separated)</label>
-<input type="text" id="ajKeywords" placeholder="e.g. community, support, families">
+<input type="text" id="ajKeywords" spellcheck="true" placeholder="e.g. community, support, families">
 <fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0"><legend class="sub" style="padding:0 6px"><strong>Documents to ask candidates for (optional)</strong></legend>
 <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajDocEducation" style="width:auto"> Education certificate(s)</label>
 <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajDocLicence" style="width:auto"> Professional licence</label>
 <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajDocCertificate" style="width:auto"> Other certificate(s)</label>
-<label for="ajDocsNote">Document details (optional)</label><input type="text" id="ajDocsNote" placeholder="e.g. KCSE certificate and a valid nursing licence">
+<label for="ajDocsNote">Document details (optional)</label><input type="text" id="ajDocsNote" spellcheck="true" placeholder="e.g. KCSE certificate and a valid nursing licence">
 <label for="ajInterview">Candidate interview for this role</label><select id="ajInterview"><option value="yes">Yes — candidates do a job interview here on MatchWork</option><option value="no">No — I'll decide from their profile, CV and introduction interview</option></select></fieldset>
+<fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0"><legend class="sub" style="padding:0 6px"><strong>Job type</strong></legend>
+<label for="ajJobType">Permanent or contract?</label><select id="ajJobType"><option value="permanent">Permanent</option><option value="contract">Contract (fixed term)</option></select>
+<div id="ajContractFields" class="hidden">
+<label for="ajContractMonths">Contract length (months)</label><input type="number" id="ajContractMonths" min="1" step="1" value="6">
+<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajContractRenewable" style="width:auto"> This contract can be renewed</label>
+</div>
+<p class="sub" style="margin:6px 0 0">Contract pay-per-hire is charged at the contract rate for its length: half the standard fee up to 6 months, three-quarters for 7–12 months, full fee beyond 12 months. Converting a contract hire to permanent costs only the difference.</p>
+</fieldset>
 <div class="btnrow"><button class="btn" type="submit">Save job</button><button class="btn ghost hidden" type="button" id="adminJobCancel">Cancel edit</button></div>
 <p class="formmsg" id="adminJobMsg"></p>
 </form>
@@ -801,7 +818,7 @@ body.logged-in .pub-link{display:none}
 <label for="apEmployer">Employer</label>
 <input type="text" id="apEmployer" required placeholder="e.g. Nairobi retail chain">
 <label for="apJob">Job</label>
-<input type="text" id="apJob" placeholder="e.g. Retail Store Manager">
+<input type="text" id="apJob" spellcheck="true" placeholder="e.g. Retail Store Manager">
 <label for="apCandidate">Candidate (if relevant)</label>
 <input type="text" id="apCandidate" placeholder="e.g. Amina Njoroge">
 <label for="apType">Type</label>
@@ -815,7 +832,7 @@ body.logged-in .pub-link{display:none}
 <label for="apRef">Reference (e.g. M-Pesa code)</label>
 <input type="text" id="apRef" placeholder="e.g. QK7X2P9LMN">
 <label for="apNotes">Notes</label>
-<input type="text" id="apNotes" placeholder="Optional">
+<input type="text" id="apNotes" spellcheck="true" placeholder="Optional">
 <div class="btnrow"><button class="btn" type="submit">Save payment record</button><button class="btn ghost hidden" type="button" id="adminPayCancel">Cancel edit</button></div>
 <p class="formmsg" id="adminPayMsg"></p>
 </form>
@@ -1022,9 +1039,10 @@ function togglePathways(){const box=$("pathwayBox");if(box)box.classList.toggle(
 function selectedPathways(){return Array.from(document.querySelectorAll(".pathwayChk")).filter(c=>c.checked).map(c=>c.value)}
 function openPathways(p){return (p.pathways&&p.pathways.length)?p.pathways:ALL_PATHWAYS}
 function selectedInternPayPref(){const r=document.querySelector('input[name="internPayPref"]:checked');return r?r.value:"any"}
-function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")"+fileViewLink(state.cv.storageId);if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}renderDocuments()}
+function selectedJobTypePref(){const r=document.querySelector('input[name="jobTypePref"]:checked');return r?r.value:"any"}
+function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const jtp=p.jobTypePref||"any";document.querySelectorAll('input[name="jobTypePref"]').forEach(r=>r.checked=r.value===jtp);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")"+fileViewLink(state.cv.storageId);if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}renderDocuments()}
 $("fField").addEventListener("change",togglePathways);
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&introFullyDone())runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),jobTypePref:selectedJobTypePref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&introFullyDone())runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
 function renderDocuments(){const el=$("docList");if(!el)return;const docs=state.documents||[];if(!docs.length){el.innerHTML='<p class="sub">No documents added yet.</p>';return}el.innerHTML=docs.map((d,i)=>'<p class="sub" style="margin:4px 0"><strong>'+esc(DOC_REQ_LABELS[d.type]||d.type)+':</strong> '+esc(d.title||"")+(d.fileName?' — '+esc(d.fileName):'')+fileViewLink(d.storageId)+' <button type="button" class="btn ghost" data-doc-remove="'+i+'">Remove</button></p>').join("");el.querySelectorAll("[data-doc-remove]").forEach(b=>b.onclick=()=>{state.documents.splice(Number(b.getAttribute("data-doc-remove")),1);save();renderDocuments();if(typeof syncProfileDocs==="function")syncProfileDocs()})}
 const docAddBtn=$("docAddBtn");if(docAddBtn)docAddBtn.onclick=()=>{const title=$("docTitle").value.trim();const f=$("docFile").files[0];if(!title&&!f){$("docMsg").textContent="Give the document a title or choose a file first.";return}state.documents=state.documents||[];const newDoc={type:$("docType").value,title:title||(f?f.name:""),fileName:f?f.name:""};state.documents.push(newDoc);save();if(f&&typeof window.mwUploadFile==="function")window.mwUploadFile("document",f,newDoc);renderDocuments();if(typeof syncProfileDocs==="function")syncProfileDocs();$("docTitle").value="";$("docFile").value="";$("docMsg").textContent="Document added."};
 $("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();if(typeof window.mwUploadFile==="function")window.mwUploadFile("cv",f,info);fillProfile();renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()};r.readAsText(f)}else{state.cv=info;save();if(typeof window.mwUploadFile==="function")window.mwUploadFile("cv",f,info);$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()});
@@ -2201,7 +2219,7 @@ function buildVideoStage(speak){
   +'<div class="btnrow"><button class="btn" id="vRecBtn" type="button" disabled>● Record answer</button><button class="btn ghost" id="vStopBtn" type="button" disabled>■ Stop</button></div>'
   +'<p class="sub">Aim for about 30–90 seconds. You can stop any time after a few seconds, then watch your answer back and keep it or re-record it.</p>'
   +'<div id="vReview" class="hidden"><h4 style="margin:12px 0 6px">Your answer — watch it back</h4><video id="vPlay" controls playsinline></video><audio id="vPlayAudio" controls style="width:100%" class="hidden"></audio><div class="btnrow"><button class="btn" id="vKeepBtn" type="button">Keep this answer</button><button class="btn ghost" id="vRedoBtn" type="button">Re-record</button></div></div>'
-  +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
+  +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" spellcheck="true" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
   +(kept?'<p style="margin-top:12px">'+kept+'</p>':"")
   +'</div></div>';
   vWireSpeakBtns();
@@ -2384,14 +2402,14 @@ function modeBadge(j){const m=jobMode(j);return '<span class="badge '+(m==="remo
 function seekerModes(p){if(p&&Array.isArray(p.workModes))return p.workModes.filter(m=>ALL_WORK_MODES.includes(m));return ALL_WORK_MODES.slice()}
 function modeFits(p,j){return seekerModes(p).includes(jobMode(j))}
 function selectedWorkModes(){return Array.from(document.querySelectorAll(".modeChk")).filter(c=>c.checked).map(c=>c.value)}
-function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!introFullyDone())return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;return true}).sort((a,b)=>b.score-a.score)}
+function computeMatches(){const p=state.profile||{};if(!canAccessWorkspace()||!p.name||!state.cv||!introFullyDone())return[];const mySkills=splitList(p.skills);const myRoles=splitList(p.roles);const introText=norm((state.intro.answers||[]).join(" ")+" "+(p.experience||""));return matchingJobs().map(j=>{const matched=j.skills.filter(s=>mySkills.some(ms=>ms.includes(s)||s.includes(ms))||introText.includes(s));const missing=j.skills.filter(s=>!matched.includes(s));let score=Math.round((matched.length/Math.max(1,j.skills.length))*62);if(norm(p.field)===norm(j.field))score+=16;if(j.roles.some(r=>myRoles.some(mr=>mr.includes(r)||r.includes(mr))))score+=14;j.keywords.forEach(k=>{if(introText.includes(k))score+=2});score=Math.min(99,score+Math.round((state.intro.score||50)/25));return {job:j,score:score,matched:matched,missing:missing,modeOk:modeFits(p,j)}}).filter(m=>{if(!m.modeOk)return false;if(m.score<50)return false;if(p.internPayPref==="paid_only"&&isInternship(m.job)&&!(m.job.pay&&m.job.pay.kind==="paid"))return false;if(p.jobTypePref==="permanent_only"&&m.job.job_type==="contract")return false;if(p.jobTypePref==="contract_only"&&m.job.job_type!=="contract")return false;return true}).sort((a,b)=>b.score-a.score)}
 function unseenMatchIds(){if(!canAccessWorkspace()||!state.profile||!state.profile.name||!state.cv||!introFullyDone())return[];const seen=state.seenMatches||[];return computeMatches().map(m=>m.job.id).filter(id=>!seen.includes(id))}
 function updateMatchNotification(){const b=$("matchNotify");if(!b)return;const unseen=canAccessWorkspace()?unseenMatchIds():[];if(!unseen.length){b.classList.add("hidden");return}b.classList.remove("hidden");$("matchNotifyText").textContent="You have "+unseen.length+" new match"+(unseen.length===1?"":"es")+" waiting for you."}
 $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);computeMatches().forEach(m=>seen.add(m.job.id));state.seenMatches=Array.from(seen);save();runMatching();showAppScreen("matches")};
 $("videoBackBtn").onclick=()=>showAppScreen("profile");
 $("videoHomeBtn").onclick=()=>showAppScreen("home");
 function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — we\'re still looking for you</h3><p class="sub">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
-out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>{const j=effectiveJobs().find(x=>x.id===b.getAttribute("data-apply"));if(j&&j.interview_required===false)applyWithoutInterview(j.id);else startJobInterview(b.getAttribute("data-apply"))});wireDocUploads(out);updateMatchNotification()}
+out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>{const j=effectiveJobs().find(x=>x.id===b.getAttribute("data-apply"));if(j&&j.interview_required===false)applyWithoutInterview(j.id);else startJobInterview(b.getAttribute("data-apply"))});wireDocUploads(out);updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
@@ -2607,9 +2625,9 @@ function renderAdmin(){
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
   if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
-  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
+  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Type</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
-    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
+    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
   });
   h+='</tbody></table>';
   el.innerHTML=h;
@@ -2619,10 +2637,10 @@ function renderAdminJobs(){
 }
 function toggleAdminJob(id){const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;j.status=j.status==="closed"?"open":"closed";persistJobs();renderAdminJobs();refreshSeekerMatches()}
 function deleteAdminJob(id){if(!confirm("Delete this backend job permanently? Seekers will no longer be matched to it."))return;EFFECTIVE_JOBS=EFFECTIVE_JOBS.filter(x=>x.id!==id);persistJobs();renderAdminJobs();refreshSeekerMatches()}
-function resetAdminJobForm(){$("adminJobForm").reset();$("ajEditId").value="";$("adminJobFormTitle").textContent="Add a backend job";$("adminJobCancel").classList.add("hidden")}
+function resetAdminJobForm(){$("adminJobForm").reset();$("ajEditId").value="";$("adminJobFormTitle").textContent="Add a backend job";$("adminJobCancel").classList.add("hidden");const acf=$("ajContractFields");if(acf)acf.classList.add("hidden")}
 function editAdminJob(id){
   const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;
-  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");$("ajDocEducation").checked=(j.required_docs||[]).includes("education");$("ajDocLicence").checked=(j.required_docs||[]).includes("licence");$("ajDocCertificate").checked=(j.required_docs||[]).includes("certificate");$("ajDocsNote").value=j.required_docs_note||"";$("ajInterview").value=j.interview_required===false?"no":"yes";
+  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");$("ajDocEducation").checked=(j.required_docs||[]).includes("education");$("ajDocLicence").checked=(j.required_docs||[]).includes("licence");$("ajDocCertificate").checked=(j.required_docs||[]).includes("certificate");$("ajDocsNote").value=j.required_docs_note||"";$("ajInterview").value=j.interview_required===false?"no":"yes";$("ajJobType").value=j.job_type==="contract"?"contract":"permanent";$("ajContractMonths").value=j.contract_months||6;$("ajContractRenewable").checked=!!j.contract_renewable;$("ajContractFields").classList.toggle("hidden",j.job_type!=="contract");
   $("adminJobFormTitle").textContent="Edit backend job";$("adminJobCancel").classList.remove("hidden");
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
 }
@@ -2881,6 +2899,7 @@ function initAdmin(){
     const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),work_mode:$("ajWorkMode").value,field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
     const pw=$("ajPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
     const adocs=readAdminDocFields();if(adocs.length)job.required_docs=adocs;const adn=$("ajDocsNote").value.trim();if(adn)job.required_docs_note=adn;job.interview_required=$("ajInterview").value!=="no";
+    if($("ajJobType").value==="contract"){job.job_type="contract";const am=parseInt($("ajContractMonths").value,10);job.contract_months=(isFinite(am)&&am>=1)?am:6;job.contract_renewable=$("ajContractRenewable").checked}else{job.job_type="permanent";job.contract_months=null;job.contract_renewable=false}
     const idx=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
     job.enteredBy=(idx>=0&&EFFECTIVE_JOBS[idx].enteredBy)?EFFECTIVE_JOBS[idx].enteredBy:currentAdminName();
     if(idx>=0)EFFECTIVE_JOBS[idx]=job;else EFFECTIVE_JOBS.push(job);
@@ -3015,6 +3034,8 @@ function scoreJobForSeeker(j,snap){
   score=Math.min(99,score+Math.round((intro.score||50)/25));
   if(!modeFits(p,j))return -1;
   if(p.internPayPref==="paid_only"&&isInternship(j)&&!(j.pay&&j.pay.kind==="paid"))return -1;
+  if(p.jobTypePref==="permanent_only"&&j.job_type==="contract")return -1;
+  if(p.jobTypePref==="contract_only"&&j.job_type!=="contract")return -1;
   return score;
 }
 function inviteMatches(inv){
@@ -3097,7 +3118,7 @@ function renderSeekerThread(d,app){
   if(thread.paused){
     h+='<div class="flagbox"><strong>This chat has been paused</strong> because contact details were shared in it. The platform admin has been alerted and can unblock it. Your account and your other matches are not affected.</div>';
   }else{
-    h+='<label for="'+sid+'_ta">Reply to the employer</label><textarea id="'+sid+'_ta" placeholder="Type your reply\u2026"></textarea><div class="btnrow"><button type="button" class="btn" id="'+sid+'_send">Send reply</button></div>';
+    h+='<label for="'+sid+'_ta">Reply to the employer</label><textarea id="'+sid+'_ta" spellcheck="true" placeholder="Type your reply\u2026"></textarea><div class="btnrow"><button type="button" class="btn" id="'+sid+'_send">Send reply</button></div>';
     if((thread.candidateStrikes||0)>0)h+='<p class="formmsg err">Warning: '+(thread.candidateStrikes)+' of your messages in this chat were blocked for containing contact details. After 3 blocked messages the chat is paused and the admin is alerted.</p>';
   }
   wrap.innerHTML=h;d.appendChild(wrap);
@@ -3122,17 +3143,18 @@ function empIntakeHTML(inv){
   +'<label for="empContact">Contact person</label><input id="empContact" required placeholder="e.g. Sarah HR Manager">'
   +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(inv.contactEmail||"")+'">'
   +'<h3>Your job</h3>'
-  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" required placeholder="e.g. Retail Store Manager">'
+  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" spellcheck="true" required placeholder="e.g. Retail Store Manager">'
   +'<label for="empJobLoc">Location</label><input id="empJobLoc" required placeholder="e.g. Nairobi, Kenya">'
   +'<label for="empWorkMode">Work mode</label><select id="empWorkMode"><option value="onsite">🏢 On-site — at the location above</option><option value="hybrid">🔀 Hybrid — part at the location, part from home</option><option value="remote">🌐 Remote — work from anywhere</option></select>'
   +'<label for="empJobField">Field / industry</label><select id="empJobField">'+fieldOpts+'</select>'
   +'<label for="empPathway">Community Impact &amp; Care pathway (if relevant)</label><select id="empPathway"><option value="">None</option><option value="social">Social Work — Professional Care</option><option value="volunteer">Volunteering — Give Your Time</option><option value="intern">Internships — Learn &amp; Launch</option></select>'
   +'<label for="empPayKind">Internship pay (if this job is an internship)</label><select id="empPayKind"><option value="">Not an internship / no pay label</option><option value="paid">Paid internship</option><option value="unpaid">Unpaid internship</option></select>'
-  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">'
-  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" required placeholder="e.g. sales, team leadership, customer service">'
-  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" placeholder="e.g. store manager, retail manager">'
-  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" placeholder="e.g. retail, store, customers">'
+  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" spellcheck="true" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">'
+  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" spellcheck="true" required placeholder="e.g. sales, team leadership, customer service">'
+  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" spellcheck="true" placeholder="e.g. store manager, retail manager">'
+  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" spellcheck="true" placeholder="e.g. retail, store, customers">'
   +empDocsFieldsHTML(null)
+  +empTypeFieldsHTML(null)
   +'<div class="btnrow"><button class="btn" type="submit">Submit details to the platform</button></div>'
   +'<p class="sub" style="margin-top:10px">After you submit, this link shows your status. The admin must confirm your details before matching starts, and candidate details are only ever released to you per candidate, after the interview fee is paid and the admin releases them.</p>'
   +'</form>';
@@ -3148,7 +3170,7 @@ const DOC_REQ_LABELS={education:"Education certificate(s)",licence:"Professional
 const DOC_REQ_KEYS=["education","licence","certificate"];
 function jobDocsText(job){const docs=(job&&job.required_docs)||[];if(!docs.length)return "None";const labels=docs.map(k=>DOC_REQ_LABELS[k]||k).join(", ");return labels+((job&&job.required_docs_note)?" \u2014 "+job.required_docs_note:"")}
 function docsOnFileText(job){const mine=state.documents||[];return ((job&&job.required_docs)||[]).map(k=>{const has=mine.some(d=>d.type===k);return (DOC_REQ_LABELS[k]||k)+": "+(has?"on file":"not on file yet \u2014 add it in Step 4 (Profile & CV)")}).join("<br>")}
-function jobDocsHTML(job){let h="";const docs=(job&&job.required_docs)||[];if(docs.length){const mine=state.documents||[];h+='<div data-job-docs="'+esc(job.id)+'"><p class="sub"><strong>Documents this employer will ask for:</strong> '+esc(jobDocsText(job))+'<br>'+docsOnFileText(job)+'</p>';docs.filter(k=>!mine.some(d=>d.type===k)).forEach(k=>{h+='<div class="docup" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><label><strong>Upload \u2014 '+esc(DOC_REQ_LABELS[k]||k)+'</strong></label><input type="file" data-doc-file="'+k+'" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"><label>Document title</label><input type="text" data-doc-title="'+k+'" placeholder="'+esc(DOC_PLACEHOLDERS[k]||"")+'"><div class="btnrow"><button type="button" class="btn" data-doc-upload="'+k+'">Upload</button></div></div>'});h+='<p class="formmsg err hidden" data-doc-msg></p></div>'}if(job&&job.interview_required===false){h+='<p class="sub"><strong>No job interview for this role</strong> \u2014 the employer decides from your profile, CV and introduction interview.</p>'}return h}
+function jobDocsHTML(job){let h="";const docs=(job&&job.required_docs)||[];if(docs.length){const mine=state.documents||[];h+='<div data-job-docs="'+esc(job.id)+'"><p class="sub"><strong>Documents this employer will ask for:</strong> '+esc(jobDocsText(job))+'<br>'+docsOnFileText(job)+'</p>';docs.filter(k=>!mine.some(d=>d.type===k)).forEach(k=>{h+='<div class="docup" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><label><strong>Upload \u2014 '+esc(DOC_REQ_LABELS[k]||k)+'</strong></label><input type="file" data-doc-file="'+k+'" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"><label>Document title</label><input type="text" spellcheck="true" data-doc-title="'+k+'" placeholder="'+esc(DOC_PLACEHOLDERS[k]||"")+'"><div class="btnrow"><button type="button" class="btn" data-doc-upload="'+k+'">Upload</button></div></div>'});h+='<p class="formmsg err hidden" data-doc-msg></p></div>'}if(job&&job.interview_required===false){h+='<p class="sub"><strong>No job interview for this role</strong> \u2014 the employer decides from your profile, CV and introduction interview.</p>'}return h}
 const DOC_PLACEHOLDERS={education:"e.g. Diploma in Nursing",licence:"e.g. Nursing Council licence",certificate:"e.g. First Aid certificate"};
 function missingDocTypes(job){const mine=state.documents||[];return ((job&&job.required_docs)||[]).filter(k=>!mine.some(d=>d.type===k))}
 function providedDocsFor(job){const req=(job&&job.required_docs)||[];return (state.documents||[]).filter(d=>req.indexOf(d.type)>=0).map(d=>({type:d.type,title:d.title||"",fileName:d.fileName||""}))}
@@ -3203,12 +3225,28 @@ function empDocsFieldsHTML(job){const docs=(job&&job.required_docs)||[];const ch
 +'<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="empDocEducation"'+chk("education")+' style="width:auto"> Education certificate(s)</label>'
 +'<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="empDocLicence"'+chk("licence")+' style="width:auto"> Professional licence</label>'
 +'<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="empDocCertificate"'+chk("certificate")+' style="width:auto"> Other certificate(s)</label>'
-+'<label for="empDocsNote">Document details (optional)</label><input id="empDocsNote" placeholder="e.g. KCSE certificate and a valid nursing licence" value="'+esc((job&&job.required_docs_note)||"")+'">'
++'<label for="empDocsNote">Document details (optional)</label><input id="empDocsNote" spellcheck="true" placeholder="e.g. KCSE certificate and a valid nursing licence" value="'+esc((job&&job.required_docs_note)||"")+'">'
 +'<label for="empInterview">Candidate interview for this role</label><select id="empInterview"><option value="yes"'+(noInt?"":" selected")+'>Yes \u2014 candidates do a job interview here on MatchWork</option><option value="no"'+(noInt?" selected":"")+'>No \u2014 I\'ll decide from their profile, CV and introduction interview</option></select></fieldset>'}
+/* Job type: permanent vs contract (fixed term). Contract roles carry a
+   length in months and a renewable flag; match cards show the type to
+   seekers, and the pay-per-hire for a contract is charged at the
+   contract rate for its length (see the note in the fieldset). */
+function jobTypeText(job){if(job&&job.job_type==="contract"){let t="Contract \u00B7 "+(job.contract_months?job.contract_months+" month"+(Number(job.contract_months)===1?"":"s"):"length to be confirmed");if(job.contract_renewable)t+=" \u00B7 Renewable";return t}return "Permanent"}
+function jobTypeBadge(job){return ' <span class="badge b-brand">'+esc(jobTypeText(job))+'</span>'}
+function empTypeFieldsHTML(job){const isC=job&&job.job_type==="contract";return '<fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0"><legend class="sub" style="padding:0 6px"><strong>Job type</strong></legend>'
++'<label for="empJobType">Is this a permanent or a contract role?</label><select id="empJobType"><option value="permanent"'+(isC?"":" selected")+'>Permanent</option><option value="contract"'+(isC?" selected":"")+'>Contract (fixed term)</option></select>'
++'<div id="empContractFields"'+(isC?"":' class="hidden"')+'>'
++'<label for="empContractMonths">Contract length (months)</label><input id="empContractMonths" type="number" min="1" step="1" value="'+esc(isC&&job.contract_months?job.contract_months:"6")+'">'
++'<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="empContractRenewable"'+(isC&&job.contract_renewable?" checked":"")+' style="width:auto"> This contract can be renewed</label>'
++'</div>'
++'<p class="sub" style="margin:6px 0 0">The pay-per-hire fee for a contract role is charged at the contract rate for its length: half the standard fee for up to 6 months, three-quarters for 7\u201312 months, and the full fee beyond 12 months. If you later take a contract hire on permanently, only the difference is charged.</p>'
++'</fieldset>'}
+function readEmpTypeFields(){const t=$("empJobType")?$("empJobType").value:"permanent";if(t!=="contract")return{job_type:"permanent",contract_months:null,contract_renewable:false};const m=parseInt($("empContractMonths")?$("empContractMonths").value:"",10);return{job_type:"contract",contract_months:(isFinite(m)&&m>=1)?m:6,contract_renewable:!!($("empContractRenewable")&&$("empContractRenewable").checked)}}
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="empJobType"){const f=$("empContractFields");if(f)f.classList.toggle("hidden",e.target.value!=="contract")}if(e.target&&e.target.id==="ajJobType"){const f=$("ajContractFields");if(f)f.classList.toggle("hidden",e.target.value!=="contract")}});
 
 function empFieldRows(v){
   const j=(v&&v.job)||{};
-  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
+  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Job type",jobTypeText(j)],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
 }
 function empRowsHTML(v){return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0">'+empFieldRows(v).map(r=>'<p class="sub" style="margin:3px 0"><strong>'+esc(r[0])+':</strong> '+esc(r[1])+'</p>').join("")+'</div>'}
 function empValsChanged(a,b){const ra=empFieldRows(a),rb=empFieldRows(b);return ra.some((r,i)=>r[1]!==rb[i][1])}
@@ -3232,17 +3270,18 @@ function empEditFormHTML(inv){
   +'<label for="empContact">Contact person</label><input id="empContact" required value="'+esc(src.contactPerson||"")+'">'
   +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(src.contactEmail||"")+'">'
   +'<h3>Your job</h3>'
-  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" required value="'+esc(j.title||"")+'">'
+  +'<label for="empJobTitle">Job title</label><input id="empJobTitle" spellcheck="true" required value="'+esc(j.title||"")+'">'
   +'<label for="empJobLoc">Location</label><input id="empJobLoc" required value="'+esc(j.location||"")+'">'
   +'<label for="empWorkMode">Work mode</label><select id="empWorkMode"><option value="onsite"'+sel(jobMode(j)==="onsite")+'>🏢 On-site — at the location above</option><option value="hybrid"'+sel(jobMode(j)==="hybrid")+'>🔀 Hybrid — part at the location, part from home</option><option value="remote"'+sel(jobMode(j)==="remote")+'>🌐 Remote — work from anywhere</option></select>'
   +'<label for="empJobField">Field / industry</label><select id="empJobField">'+fieldOpts+'</select>'
   +'<label for="empPathway">Community Impact &amp; Care pathway (if relevant)</label><select id="empPathway"><option value=""'+sel(!j.pathway)+'>None</option><option value="social"'+sel(j.pathway==="social")+'>Social Work — Professional Care</option><option value="volunteer"'+sel(j.pathway==="volunteer")+'>Volunteering — Give Your Time</option><option value="intern"'+sel(j.pathway==="intern")+'>Internships — Learn &amp; Launch</option></select>'
   +'<label for="empPayKind">Internship pay (if this job is an internship)</label><select id="empPayKind"><option value=""'+sel(!(j.pay&&j.pay.kind))+'>Not an internship / no pay label</option><option value="paid"'+sel(j.pay&&j.pay.kind==="paid")+'>Paid internship</option><option value="unpaid"'+sel(j.pay&&j.pay.kind==="unpaid")+'>Unpaid internship</option></select>'
-  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" value="'+esc(j.pay?j.pay.detail||"":"")+'">'
-  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" required value="'+esc((j.skills||[]).join(", "))+'">'
-  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" value="'+esc((j.roles||[]).join(", "))+'">'
-  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" value="'+esc((j.keywords||[]).join(", "))+'">'
+  +'<label for="empPayDetail">Pay detail (stipend, or training detail for unpaid)</label><input id="empPayDetail" spellcheck="true" value="'+esc(j.pay?j.pay.detail||"":"")+'">'
+  +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" spellcheck="true" required value="'+esc((j.skills||[]).join(", "))+'">'
+  +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" spellcheck="true" value="'+esc((j.roles||[]).join(", "))+'">'
+  +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" spellcheck="true" value="'+esc((j.keywords||[]).join(", "))+'">'
   +empDocsFieldsHTML(j)
+  +empTypeFieldsHTML(j)
   +'<div class="btnrow"><button class="btn" type="submit">'+(inv.stage==="approved"?"Save changes — send to admin for approval":"Save changes")+'</button><button type="button" class="btn ghost" data-emp-edit-cancel>Cancel</button></div>'
   +'</form>';
 }
@@ -3257,6 +3296,7 @@ function readEmpEditForm(inv){
   const edocs=readEmpDocFields();if(edocs.length)job.required_docs=edocs;else delete job.required_docs;
   const edn=$("empDocsNote").value.trim();if(edn)job.required_docs_note=edn;else delete job.required_docs_note;
   job.interview_required=$("empInterview").value!=="no";
+  const tf=readEmpTypeFields();job.job_type=tf.job_type;job.contract_months=tf.contract_months;job.contract_renewable=tf.contract_renewable;
   if(pay)job.pay=pay;else delete job.pay;
   return{company:job.company,contactPerson:$("empContact").value.trim(),contactEmail:$("empEmail").value.trim()||inv.contactEmail,job:job};
 }
@@ -3302,7 +3342,7 @@ function releasedCandidateHTML(inv,m,domId){
     if(thread.paused){
       h+='<div class="flagbox"><strong>This chat has been paused</strong> because contact details were shared in it. The platform admin has been alerted and can unblock it.</div>';
     }else{
-      h+='<label>Your message</label><textarea data-emp-ta="'+domId+'" placeholder="Ask your interview questions here\u2026"></textarea><div class="btnrow"><button type="button" class="btn" data-emp-send="'+domId+'">Send message</button></div>';
+      h+='<label>Your message</label><textarea data-emp-ta="'+domId+'" spellcheck="true" placeholder="Ask your interview questions here\u2026"></textarea><div class="btnrow"><button type="button" class="btn" data-emp-send="'+domId+'">Send message</button></div>';
     }
     if(decision){
       h+='<p style="margin-top:12px"><span class="badge '+(decision==="taking"?"b-ok":"b-bad")+'">Your decision: '+(decision==="taking"?"We are taking them":"Not taking them")+'</span>'+(decision==="taking"?(handover?' <span class="sub">Handover confirmed — contact details released above.</span>':' <span class="sub">Waiting for the admin to confirm the official handover and release contact details.</span>'):"")+'</p>';
@@ -3326,6 +3366,7 @@ function bindEmployerActions(inv){
       const idocs=readEmpDocFields();if(idocs.length)job.required_docs=idocs;
       const idn=$("empDocsNote").value.trim();if(idn)job.required_docs_note=idn;
       job.interview_required=$("empInterview").value!=="no";
+      const itf=readEmpTypeFields();job.job_type=itf.job_type;job.contract_months=itf.contract_months;job.contract_renewable=itf.contract_renewable;
       inv.company=job.company;inv.contactPerson=$("empContact").value.trim();inv.contactEmail=$("empEmail").value.trim()||inv.contactEmail;
       inv.job=job;inv.stage="submitted";inv.submittedDate=new Date().toLocaleString();
       if(!EFFECTIVE_JOBS.some(j=>j.id===job.id)){EFFECTIVE_JOBS.push(job);persistJobs()}
@@ -3787,12 +3828,15 @@ function renderSampleStatus(){
 async function connectZoho(){
   const input=$("zohoCodeInput"),msg=$("zohoConnectMsg");if(!input||!msg)return;
   const code=input.value.trim();
+  const cidEl=$("zohoClientIdInput"),csecEl=$("zohoClientSecretInput");
+  const clientId=cidEl?cidEl.value.trim():"",clientSecret=csecEl?csecEl.value.trim():"";
   msg.className="formmsg";msg.textContent="";
   if(typeof window.mwZohoExchange!=="function"){msg.textContent="Connecting Zoho is available on the live site, matchwork.co.ke.";input.value="";return}
   if(!code){msg.className="formmsg err";msg.textContent="Paste the one-time code from the Zoho API console first.";return}
   const btn=$("zohoConnectBtn");if(btn)btn.disabled=true;
   try{
-    await window.mwZohoExchange(code);
+    await window.mwZohoExchange(code,clientId,clientSecret);
+    if(csecEl)csecEl.value="";
     msg.className="formmsg ok";msg.textContent="Zoho connected — email will now send via the Zoho API.";
   }catch(e){
     const err=(e&&e.body&&e.body.error)||(e&&e.message)||"unknown error";
@@ -3930,7 +3974,7 @@ function renderNeedsYou(){
 function matchCardEl(m){
   const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);
   const d=document.createElement("div");d.className="match";
-  d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+((m.job.pathway&&PATHWAYS[m.job.pathway])||m.job.pay?'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+'</p>':"")+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';
+  d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';
   const b=d.querySelector("[data-apply]");if(b)b.onclick=()=>{if(m.job.interview_required===false)applyWithoutInterview(m.job.id);else startJobInterview(m.job.id)};wireDocUploads(d);
   return d;
 }

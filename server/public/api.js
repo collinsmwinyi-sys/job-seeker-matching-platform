@@ -127,7 +127,7 @@ var MWCore = (function () {
       seedStatus: function () { return req('GET', '/api/admin/seed-status', null, 'admin'); },
       seed: function () { return req('POST', '/api/admin/seed', {}, 'admin'); },
       unseed: function () { return req('POST', '/api/admin/unseed', {}, 'admin'); },
-      zohoExchange: function (code) { return req('POST', '/api/admin/zoho/exchange', { code: code }, 'admin'); }
+      zohoExchange: function (code, clientId, clientSecret) { return req('POST', '/api/admin/zoho/exchange', { code: code, clientId: clientId || '', clientSecret: clientSecret || '' }, 'admin'); }
     },
     employer: {
       get: function (t) { return req('GET', '/api/employer/' + t); },
@@ -172,6 +172,9 @@ var MWCore = (function () {
     var pw = PATHWAY_DEMO[j.pathway || ''];
     if (pw) out.pathway = pw;
     if (j.pay) out.pay = j.pay;
+    out.job_type = j.jobType === 'contract' ? 'contract' : 'permanent';
+    out.contract_months = out.job_type === 'contract' ? (j.contractMonths || null) : null;
+    out.contract_renewable = out.job_type === 'contract' ? !!j.contractRenewable : false;
     out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs.filter(function (k) { return ['education', 'licence', 'certificate'].indexOf(k) >= 0; }) : [];
     out.required_docs_note = j.requiredDocsNote || '';
     out.interview_required = j.interviewRequired !== false;
@@ -189,6 +192,9 @@ var MWCore = (function () {
       pay: j.pay || null, status: j.status || 'open'
     };
     out.pathway = j.pathway ? (PATHWAY_API[j.pathway] || null) : null;
+    out.jobType = j.job_type === 'contract' ? 'contract' : 'permanent';
+    out.contractMonths = out.jobType === 'contract' ? (Number(j.contract_months) || null) : null;
+    out.contractRenewable = out.jobType === 'contract' ? !!j.contract_renewable : false;
     out.requiredDocs = Array.isArray(j.required_docs) ? j.required_docs : [];
     out.requiredDocsNote = j.required_docs_note || '';
     out.interviewRequired = j.interview_required !== false;
@@ -203,6 +209,7 @@ var MWCore = (function () {
       skills: (p.skills || []).join(', '), experience: p.experience || '',
       roles: (p.desiredRoles || []).join(', '), pathways: p.pathways || [],
       internPayPref: p.internPayPref === 'paid-only' ? 'paid_only' : (p.internPayPref || 'any'),
+      jobTypePref: p.jobTypePref === 'permanent-only' ? 'permanent_only' : p.jobTypePref === 'contract-only' ? 'contract_only' : 'any',
       workModes: (p.workModes && p.workModes.length) ? p.workModes : ['remote', 'hybrid', 'onsite']
     };
   }
@@ -216,6 +223,7 @@ var MWCore = (function () {
       pathways: p.pathways || [], skills: splitListKeep(p.skills), experience: p.experience || '',
       desiredRoles: splitListKeep(p.roles), workModes: p.workModes || ['remote', 'hybrid', 'onsite'],
       internPayPref: p.internPayPref === 'paid_only' ? 'paid-only' : 'any',
+      jobTypePref: p.jobTypePref === 'permanent_only' ? 'permanent-only' : p.jobTypePref === 'contract_only' ? 'contract-only' : 'any',
       cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : '',
       cvStorageId: cv ? (cv.storageId || '') : '',
       documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '', storageId: d.storageId || '' }; })
@@ -851,6 +859,9 @@ function empJobDemo(j) {
   var pw = MWCore.PATHWAY_DEMO[j.pathway || ''];
   if (pw) out.pathway = pw;
   if (j.pay) out.pay = j.pay;
+  out.job_type = j.jobType === 'contract' ? 'contract' : 'permanent';
+  out.contract_months = out.job_type === 'contract' ? (j.contractMonths || null) : null;
+  out.contract_renewable = out.job_type === 'contract' ? !!j.contractRenewable : false;
   out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs : [];
   out.required_docs_note = j.requiredDocsNote || '';
   out.interview_required = j.interviewRequired !== false;
@@ -915,6 +926,10 @@ async function empLoad(token) {
     if (data.pendingRevision.requiredDocs !== undefined) merged.required_docs = data.pendingRevision.requiredDocs || [];
     if (data.pendingRevision.requiredDocsNote !== undefined) merged.required_docs_note = data.pendingRevision.requiredDocsNote || '';
     if (data.pendingRevision.interviewRequired !== undefined) merged.interview_required = data.pendingRevision.interviewRequired !== false;
+    if (data.pendingRevision.jobType !== undefined) merged.job_type = data.pendingRevision.jobType === 'contract' ? 'contract' : 'permanent';
+    if (data.pendingRevision.contractMonths !== undefined) merged.contract_months = data.pendingRevision.contractMonths || null;
+    if (data.pendingRevision.contractRenewable !== undefined) merged.contract_renewable = !!data.pendingRevision.contractRenewable;
+    if (merged.job_type !== 'contract') { merged.contract_months = null; merged.contract_renewable = false; }
     inv.pendingEdit = { company: merged.company, contactPerson: '', contactEmail: '', job: merged, submittedAt: '' };
   }
   cache.empData = data;
@@ -974,6 +989,7 @@ function installEmployerOverrides() {
         var payKind = $('empPayKind').value; var pay = null;
         if (payKind) pay = { kind: payKind, label: payKind === 'paid' ? 'Paid internship' : 'Unpaid internship', detail: $('empPayDetail').value.trim() || (payKind === 'paid' ? 'Stipend (amount set by employer)' : 'Training & experience — no salary') };
         var pw = $('empPathway').value;
+        var tf = (typeof readEmpTypeFields === 'function') ? readEmpTypeFields() : { job_type: 'permanent', contract_months: null, contract_renewable: false };
         try {
           await api.employer.intake(inv.token, {
             company: $('empCompany').value.trim(), contactPerson: $('empContact').value.trim(),
@@ -981,6 +997,7 @@ function installEmployerOverrides() {
             location: $('empJobLoc').value.trim(), field: $('empJobField').value,
             category: $('empJobField').value === MWCore.IMPACT_FIELD_STR ? 'Community Impact & Care' : '',
             pathway: pw ? (MWCore.PATHWAY_API[pw] || null) : null, pay: pay,
+            jobType: tf.job_type, contractMonths: tf.contract_months, contractRenewable: !!tf.contract_renewable,
             workMode: $('empWorkMode').value,
             skills: MWCore.splitListKeep($('empSkills').value), roles: MWCore.splitListKeep($('empRoles').value),
             keywords: MWCore.splitListKeep($('empKeywords').value),
@@ -1010,6 +1027,9 @@ function installEmployerOverrides() {
             field: vals.job.field === MWCore.IMPACT_FIELD_STR ? 'Community Impact & Care' : vals.job.field,
             category: vals.job.field === MWCore.IMPACT_FIELD_STR ? 'Community Impact & Care' : '',
             pathway: vals.job.pathway ? (MWCore.PATHWAY_API[vals.job.pathway] || null) : null,
+            jobType: vals.job.job_type === 'contract' ? 'contract' : 'permanent',
+            contractMonths: vals.job.job_type === 'contract' ? (vals.job.contract_months || null) : null,
+            contractRenewable: vals.job.job_type === 'contract' ? !!vals.job.contract_renewable : false,
             workMode: vals.job.work_mode, skills: vals.job.skills, roles: vals.job.roles,
             keywords: vals.job.keywords, pay: vals.job.pay || null,
             requiredDocs: vals.job.required_docs || [], requiredDocsNote: vals.job.required_docs_note || '',
@@ -1571,7 +1591,7 @@ async function activate() {
    * the token itself never reaches this page. Undefined in standalone
    * mode (same typeof-guard pattern as the bridges above), where the
    * section shows the live-site note instead. */
-  window.mwZohoExchange = function (code) { return api.admin.zohoExchange(code); };
+  window.mwZohoExchange = function (code, clientId, clientSecret) { return api.admin.zohoExchange(code, clientId, clientSecret); };
 
   ADMIN_CONFIGURED = !!health.adminConfigured;
 

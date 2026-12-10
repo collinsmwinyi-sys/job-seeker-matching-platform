@@ -40,7 +40,7 @@ function emptySeeker(name, email, passwordHash) {
     // token's hash is stored (see notify.js / routes-auth.js).
     emailVerified: false, emailVerifiedAt: null, emailVerifyTokenHash: null, emailVerifyExpiresAt: null,
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
-    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
+    profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', jobTypePref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
     interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
   };
 }
@@ -73,7 +73,7 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Email or password is incorrect.' });
   }
   const token = auth.createSession('seeker', seeker.id);
-  auth.setSessionCookie(res, token);
+  auth.setSessionCookie(req, res, token);
   // Cookie-only auth: the session token is never returned in the body.
   res.json({ ok: true, seeker: publicSeeker(seeker) });
 });
@@ -105,6 +105,9 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
   for (const k of ['pathways', 'skills', 'desiredRoles', 'workModes']) {
     if (Array.isArray(b[k])) p[k] = b[k].map(x => String(x));
   }
+  // Job-type preference: 'any' (default) shows both kinds; an exclusive
+  // preference filters the other kind out of matching entirely.
+  if (['any', 'permanent-only', 'contract-only'].includes(b.jobTypePref)) p.jobTypePref = b.jobTypePref;
   if (Array.isArray(b.documents)) {
     const DOC_KEYS = ['education', 'licence', 'certificate'];
     p.documents = b.documents
@@ -242,6 +245,9 @@ function publicJob(job, extra) {
     id: job.id, title: job.title, employer: job.employer, location: job.location,
     field: job.field, category: job.category || '', pathway: job.pathway || null,
     workMode: job.workMode, pay: job.pay || null, skills: job.skills || [],
+    jobType: job.jobType === 'contract' ? 'contract' : 'permanent',
+    contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null,
+    contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false,
     requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '',
     interviewRequired: job.interviewRequired !== false,
     ...(extra || {})

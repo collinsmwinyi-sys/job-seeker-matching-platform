@@ -26,8 +26,115 @@ function interviewFeeFor(job) {
   return MONEY_PLAN.interviewFee.regular;
 }
 
+/* ---------- Contract roles (owner-approved Dec 9, 2026) ----------
+ * A contract (fixed-term) hire is charged as a share of the SAME
+ * permanent pay-per-hire fee, by contract length:
+ *   up to 6 months: 50% · 7–12 months: 75% · over 12 months: 100%.
+ * The same bands apply to the special hire fees (social work,
+ * internships). Volunteering stays free and the interview fee never
+ * changes with job type. A missing/invalid contract length prices at
+ * the full fee (no accidental discount). */
+
+/** The contract share (0.5 / 0.75 / 1) of a fee for a contract length. */
+function contractShare(months) {
+  const m = Number(months);
+  if (!Number.isFinite(m) || m < 1) return 1;
+  if (m <= 6) return 0.5;
+  if (m <= 12) return 0.75;
+  return 1;
+}
+
+/** A base (permanent) fee adjusted for a contract of `months` months. */
+function contractAmount(baseFee, months) {
+  return Math.round(Number(baseFee) * contractShare(months));
+}
+
+/** Pay-per-hire for a contract role in a Money Plan tier. */
+function contractFee(tier, months) {
+  const base = MONEY_PLAN.payPerHire[tier];
+  if (base == null) return null;
+  return contractAmount(base, months);
+}
+
+/** Social-work hire fee for a contract role. */
+function contractSocialWorkFee(months) {
+  return contractAmount(MONEY_PLAN.socialWorkHire, months);
+}
+
+/** Internship placement fee for a contract role ('paid' | 'unpaid'). */
+function contractInternshipFee(kind, months) {
+  const base = MONEY_PLAN.internshipPlacement[kind === 'unpaid' ? 'unpaid' : 'paid'];
+  return contractAmount(base, months);
+}
+
+/**
+ * The pay-per-hire fee for a job, given its Money Plan tier (the tier
+ * only matters for ordinary roles; pathway roles use their special
+ * fees). Permanent roles return the unadjusted fee; contract roles
+ * return the banded share. Volunteering is always 0.
+ */
+function hireFeeFor(job, tier) {
+  if (!job) return null;
+  const share = job.jobType === 'contract' ? contractShare(job.contractMonths) : 1;
+  if (job.pathway === 'volunteering') return 0;
+  if (job.pathway === 'social-work') return Math.round(MONEY_PLAN.socialWorkHire * share);
+  if (job.pathway === 'internships') {
+    const base = job.pay && job.pay.kind === 'unpaid'
+      ? MONEY_PLAN.internshipPlacement.unpaid : MONEY_PLAN.internshipPlacement.paid;
+    return Math.round(base * share);
+  }
+  const base = MONEY_PLAN.payPerHire[tier];
+  if (base == null) return null;
+  return Math.round(base * share);
+}
+
+/**
+ * Converting a contract hire to permanent costs only the difference
+ * between the permanent fee and the contract fee already paid —
+ * never a second full fee, and never negative.
+ */
+function conversionFee(tier, months) {
+  const base = MONEY_PLAN.payPerHire[tier];
+  if (base == null) return null;
+  return Math.max(0, base - contractFee(tier, months));
+}
+
+/** Conversion balance for any base (permanent) fee. */
+function conversionBalance(baseFee, months) {
+  return Math.max(0, Number(baseFee) - contractAmount(baseFee, months));
+}
+
+/** Conversion balance for a specific job (0 for permanent roles). */
+function conversionFeeFor(job, tier) {
+  if (!job || job.jobType !== 'contract') return 0;
+  const permanent = hireFeeFor({ ...job, jobType: 'permanent', contractMonths: null }, tier);
+  const contract = hireFeeFor(job, tier);
+  if (permanent == null || contract == null) return null;
+  return Math.max(0, permanent - contract);
+}
+
+/**
+ * Extending a contract into a longer band costs the step-up
+ * difference between the two bands — nothing if the band is the
+ * same (or the new length is shorter).
+ */
+function extensionFee(tier, fromMonths, toMonths) {
+  const base = MONEY_PLAN.payPerHire[tier];
+  if (base == null) return null;
+  return Math.max(0, contractFee(tier, toMonths) - contractFee(tier, fromMonths));
+}
+
+/** Extension step-up for any base (permanent) fee. */
+function extensionAmount(baseFee, fromMonths, toMonths) {
+  return Math.max(0, contractAmount(baseFee, toMonths) - contractAmount(baseFee, fromMonths));
+}
+
 const OUTCOMES = ['In Review', 'AI Interview Completed / In Review', 'Shortlisted', 'Selected / Passed', 'Waitlisted', 'Not Selected', 'Closed'];
 const DOC_TYPES = ['national-id', 'drivers-licence', 'passport'];
 const DOC_BACK_REQUIRED = ['national-id', 'drivers-licence']; // passport back is optional
 
-module.exports = { MONEY_PLAN, interviewFeeFor, OUTCOMES, DOC_TYPES, DOC_BACK_REQUIRED };
+module.exports = {
+  MONEY_PLAN, interviewFeeFor, OUTCOMES, DOC_TYPES, DOC_BACK_REQUIRED,
+  contractShare, contractAmount, contractFee, contractSocialWorkFee, contractInternshipFee,
+  hireFeeFor, conversionFee, conversionBalance, conversionFeeFor, extensionFee, extensionAmount
+};

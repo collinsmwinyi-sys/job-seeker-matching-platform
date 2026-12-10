@@ -20,6 +20,23 @@ const router = express.Router();
 const DOC_KEYS = ['education', 'licence', 'certificate'];
 const cleanDocs = v => Array.isArray(v) ? v.map(String).filter(k => DOC_KEYS.includes(k)) : [];
 
+/**
+ * Job type fields from a request body. Permanent is the default and
+ * carries no contract fields. A contract role REQUIRES a length in
+ * months — returns { error } instead of { fields } when it is missing
+ * or invalid. When `base` (the current job) is given, omitted fields
+ * fall back to it (the edit flow).
+ */
+function jobTypeFields(b, base) {
+  const type = b.jobType !== undefined ? b.jobType : (base && base.jobType);
+  if (type !== 'contract') return { fields: { jobType: 'permanent', contractMonths: null, contractRenewable: false } };
+  const monthsRaw = b.contractMonths !== undefined ? b.contractMonths : (base && base.contractMonths);
+  const months = Number(monthsRaw);
+  if (!Number.isFinite(months) || months < 1) return { error: 'Contract length (in months) is required for a contract role.' };
+  const renewable = b.contractRenewable !== undefined ? b.contractRenewable : (base && base.contractRenewable);
+  return { fields: { jobType: 'contract', contractMonths: Math.round(months), contractRenewable: !!renewable } };
+}
+
 function byToken(req, res, next) {
   const db = store.get();
   const inv = db.invites.find(i => i.tokenHash === hashToken(req.params.token));
@@ -84,7 +101,7 @@ router.get('/:token', byToken, (req, res) => {
   };
   if (inv.jobId) {
     const job = db.jobs.find(j => j.id === inv.jobId);
-    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
+    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, jobType: job.jobType === 'contract' ? 'contract' : 'permanent', contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null, contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
   }
   if (inv.status === 'approved') {
     const matches = matchedSeekers(db, inv);
@@ -106,11 +123,14 @@ router.post('/:token/intake', byToken, (req, res) => {
   if (inv.status !== 'created') return res.status(409).json({ error: 'Details have already been submitted for this link.' });
   const b = req.body || {};
   if (!b.title) return res.status(400).json({ error: 'Job title is required.' });
+  const jt = jobTypeFields(b);
+  if (jt.error) return res.status(400).json({ error: jt.error });
   const job = {
     id: newId('job'), title: String(b.title), employer: String(b.company || inv.employerName),
     location: b.location || '', field: b.field || '', category: b.category || '', pathway: b.pathway || null,
     skills: Array.isArray(b.skills) ? b.skills.map(String) : [], roles: Array.isArray(b.roles) ? b.roles.map(String) : [],
     keywords: Array.isArray(b.keywords) ? b.keywords.map(String) : [], workMode: b.workMode || 'onsite',
+    ...jt.fields,
     requiredDocs: cleanDocs(b.requiredDocs), requiredDocsNote: b.requiredDocsNote ? String(b.requiredDocsNote) : '',
     interviewRequired: b.interviewRequired !== false,
     pay: b.pay || null, status: 'open', source: 'invite', inviteId: inv.id,
@@ -137,6 +157,11 @@ router.post('/:token/edit', byToken, (req, res) => {
   for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (b[k] !== undefined) fields[k] = b[k];
   for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(b[k])) fields[k] = b[k].map(String);
   if (b.pay !== undefined) fields.pay = b.pay;
+  if (b.jobType !== undefined || b.contractMonths !== undefined || b.contractRenewable !== undefined) {
+    const jt = jobTypeFields(b, job);
+    if (jt.error) return res.status(400).json({ error: jt.error });
+    Object.assign(fields, jt.fields);
+  }
   if (Array.isArray(b.requiredDocs)) fields.requiredDocs = cleanDocs(b.requiredDocs);
   if (b.requiredDocsNote !== undefined) fields.requiredDocsNote = String(b.requiredDocsNote);
   if (b.interviewRequired !== undefined) fields.interviewRequired = b.interviewRequired !== false;
