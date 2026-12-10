@@ -485,6 +485,80 @@ async function domTest() {
     for (let i = 0; i < 40; i++) { await sleep(250); if (/Revoked/.test(aminaRowText())) break; }
     check('DOM: Revoke inside the details works — the record now reads Revoked', /Revoked/.test(aminaRowText()));
 
+    /* ---- Row numbers & record IDs: the PEOPLE lists (Seekers,
+     * Verifications, Applications, Team) lead each row with a
+     * sequential number (1, 2, 3… in the order shown, restarting per
+     * section); the OTHER lists (Jobs, Payments, Employer Links)
+     * lead with the record's own ID instead. ---- */
+    const rowNums = sel => ev('Array.from(document.querySelectorAll("' + sel + ' .rownum")).map(e => e.textContent)');
+    const seqFromOne = sel => { const ns = rowNums(sel); return ns.length > 0 && ns.every((t, i) => t === (i + 1) + '.'); };
+    const headTextOf = (sel, text) => ev('(() => { const r = Array.from(document.querySelectorAll("' + sel + ' [data-crow]")).find(x => x.textContent.includes(' + JSON.stringify(text) + ')); return r ? r.textContent : ""; })()');
+
+    /* Verifications were just re-rendered by the Revoke above — the
+     * numbers must still run 1, 2, 3… in the order shown. */
+    check('DOM: Verifications rows are numbered from 1 and stay sequential after the Revoke re-render',
+      seqFromOne('#adminVerifications') &&
+      rowNums('#adminVerifications').length === ev('document.querySelectorAll("#adminVerifications [data-crow]").length'));
+
+    /* Seekers: numbered; pausing a seeker re-renders the list and
+     * the numbers stay sequential (then resume her). */
+    ev('document.querySelector(\'[data-atab="tabSeekers"]\').click()');
+    await waitRows('#adminSeekers', 6);
+    check('DOM: Seekers rows are numbered 1, 2, 3 in the order shown',
+      seqFromOne('#adminSeekers') &&
+      rowNums('#adminSeekers').length === ev('document.querySelectorAll("#adminSeekers [data-crow]").length'));
+    ev(rowHeads('#adminSeekers') + '[' + rowIdxByText('#adminSeekers', 'amina.demo@example.com') + '].click()');
+    const aminaDetailBtn = label => ev('(() => { const c = Array.from(document.querySelectorAll("#adminSeekers .match")).find(x => x.textContent.includes("amina.demo@example.com")); if (!c) return false; const b = Array.from(c.querySelectorAll(".cdetails button")).find(x => x.textContent.trim() === ' + JSON.stringify(label) + '); if (!b) return false; b.click(); return true; })()');
+    check('DOM: Amina can be paused from her seeker details', aminaDetailBtn('Pause') === true);
+    for (let i = 0; i < 40; i++) { await sleep(250); if (/Paused/.test(headTextOf('#adminSeekers', 'amina.demo@example.com'))) break; }
+    check('DOM: Seeker numbers stay sequential after the Pause re-render',
+      /Paused/.test(headTextOf('#adminSeekers', 'amina.demo@example.com')) && seqFromOne('#adminSeekers'));
+    check('DOM: Amina can be resumed from her seeker details', aminaDetailBtn('Resume') === true);
+    for (let i = 0; i < 40; i++) { await sleep(250); if (!/Paused/.test(headTextOf('#adminSeekers', 'amina.demo@example.com'))) break; }
+    check('DOM: Seeker numbers stay sequential after the Resume re-render',
+      !/Paused/.test(headTextOf('#adminSeekers', 'amina.demo@example.com')) && seqFromOne('#adminSeekers'));
+
+    /* Applications: numbered people rows. */
+    ev('document.querySelector(\'[data-atab="tabApps"]\').click()');
+    await waitRows('#adminApps', 5);
+    check('DOM: Applications rows are numbered 1, 2, 3 in the order shown',
+      seqFromOne('#adminApps') &&
+      rowNums('#adminApps').length === ev('document.querySelectorAll("#adminApps [data-crow]").length'));
+
+    /* Employer Links: organisations, not people — the row leads
+     * with the invite's own ID, not a sequence number. */
+    ev('document.querySelector(\'[data-atab="tabInvites"]\').click()');
+    await waitRows('#adminInvites', 2);
+    check('DOM: Employer Links rows lead with the invite own ID (inv_...), full ID in the title, and no row numbers',
+      ev('(() => { const es = Array.from(document.querySelectorAll("#adminInvites [data-crow] .recid")); return es.length >= 2 && es.every(e => /^inv_/.test(e.textContent) && e.getAttribute("title") === e.textContent); })()') === true &&
+      ev('document.querySelectorAll("#adminInvites .rownum").length') === 0);
+
+    /* Jobs table: a leading ID column with each job's own ID. */
+    ev('document.querySelector(\'[data-atab="tabJobs"]\').click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('document.querySelectorAll("#adminJobsList table tbody tr").length') >= 10) break; }
+    check('DOM: Jobs table leads with an ID column showing each job own ID',
+      ev('document.querySelector("#adminJobsList table thead th").textContent') === 'ID' &&
+      ev('(() => { const trs = Array.from(document.querySelectorAll("#adminJobsList table tbody tr")); return trs.length >= 10 && trs.every(tr => { const c = tr.querySelector("td .recid"); return !!c && c.textContent.trim().length > 0 && c.getAttribute("title") === c.textContent.trim(); }); })()') === true &&
+      ev('Array.from(document.querySelectorAll("#adminJobsList td .recid")).some(e => e.textContent === "esample2" || e.textContent.indexOf("job_") === 0)') === true &&
+      ev('document.querySelectorAll("#adminJobsList .rownum").length') === 0);
+
+    /* Payments ledger: a leading ID column with each payment's
+     * own ID. */
+    ev('document.querySelector(\'[data-atab="tabPayments"]\').click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('document.querySelectorAll("#adminPaymentsList table tbody tr").length') >= 6) break; }
+    check('DOM: Payments ledger leads with an ID column showing each payment own ID',
+      ev('document.querySelector("#adminPaymentsList table thead th").textContent') === 'ID' &&
+      ev('(() => { const trs = Array.from(document.querySelectorAll("#adminPaymentsList table tbody tr")); return trs.length >= 6 && trs.every(tr => { const c = tr.querySelector("td .recid"); return !!c && c.textContent.indexOf("pay_") === 0; }); })()') === true &&
+      ev('Array.from(document.querySelectorAll("#adminPaymentsList td .recid")).some(e => e.textContent === "pay_sample_fee_amina")') === true &&
+      ev('document.querySelectorAll("#adminPaymentsList .rownum").length') === 0);
+
+    /* Team: numbered people rows. */
+    ev('document.querySelector(\'[data-atab="tabTeam"]\').click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('document.querySelectorAll("#adminTeamList .rownum").length') >= 1) break; }
+    check('DOM: Team rows are numbered 1, 2, 3 in the order shown',
+      seqFromOne('#adminTeamList') &&
+      ev('document.querySelectorAll("#adminTeamList .rownum").length') === ev('document.querySelectorAll("#adminTeamList .match").length'));
+
     /* Sign out from the panel: back to the public site as a visitor. */
     ev('document.getElementById("adminLogout").click()');
     for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }

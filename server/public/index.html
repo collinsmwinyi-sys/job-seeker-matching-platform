@@ -60,7 +60,7 @@ video{width:100%;border-radius:12px;background:#111;aspect-ratio:4/3;object-fit:
 .composer textarea{flex:1;min-height:46px;max-height:110px;border-radius:12px;margin:0}
 .composer .btn{border-radius:12px;padding:12px 18px}
 .match{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;transition:transform .25s ease,box-shadow .25s ease,background-color .35s ease,border-color .35s ease}.match:hover{transform:translateY(-2px);box-shadow:var(--cardshadowhover)}.matchtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.score{font-size:28px;font-weight:800;color:var(--brand)}
-.crow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;cursor:pointer}.crowmain{min-width:0}.crow .chev{flex:none;font-size:13px;color:var(--muted);transition:transform .2s ease}.crow.open .chev{transform:rotate(180deg)}.cdetails{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.crow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;cursor:pointer}.crowmain{min-width:0;display:flex;gap:10px;align-items:flex-start}.crow .chev{flex:none;font-size:13px;color:var(--muted);transition:transform .2s ease}.crow.open .chev{transform:rotate(180deg)}.cdetails{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.rownum{font-weight:800;color:var(--brand);flex:none}.recid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none;white-space:nowrap}td .recid{flex:none}
 .timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.timeline span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--pillbg);color:var(--muted)}.timeline span.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}.timeline span.final-ok{background:var(--ok);color:#fff}.timeline span.final-bad{background:var(--bad);color:#fff}
 .note{background:var(--warnbg);border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}.oknote{background:var(--okbg);border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
 pre{white-space:pre-wrap;background:var(--chatbg);border:1px solid var(--line);padding:12px;border-radius:12px;max-height:220px;overflow:auto;font-size:13px;color:var(--ink)}
@@ -2723,9 +2723,9 @@ function renderAdmin(){
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
   if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the Add a job button above, or reset to the built-in defaults.</p>';return}
-  let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Type</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
+  let h='<table class="admintable"><thead><tr><th>ID</th><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Type</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
-    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button>'+(adminLevel()>=4?' <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button>':"")+'</td></tr>';
+    h+='<tr><td>'+adminRecIdHTML(j.id)+'</td><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button>'+(adminLevel()>=4?' <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button>':"")+'</td></tr>';
   });
   h+='</tbody></table>';
   el.innerHTML=h;
@@ -2761,9 +2761,18 @@ function editAdminJob(id){
  * lives inside the details. */
 const adminOpenRows={};
 function adminRowOpen(section,key){return adminOpenRows[section]===key}
-function adminRowHeadHTML(section,key,summaryHTML){
+/* Row leads: the PEOPLE lists (Seekers, Verifications, Applications,
+ * Team) lead each row with a sequential number — 1, 2, 3… in the order
+ * shown on screen, restarting at 1 per section and renumbering on every
+ * render. The OTHER lists (Jobs, Payments, Employer Links) lead with
+ * the record's own ID instead, in a compact muted chip; a long ID is
+ * shortened with the full ID in the chip's title. */
+function adminRowNumHTML(n){return '<span class="rownum">'+n+'.</span>'}
+function shortRecId(id){id=String(id||"");return id.length<=24?id:(id.slice(0,16)+"…")}
+function adminRecIdHTML(id){id=String(id||"");if(!id)return '<span class="recid">—</span>';return '<span class="recid" title="'+esc(id)+'">'+esc(shortRecId(id))+'</span>'}
+function adminRowHeadHTML(section,key,summaryHTML,leadHTML){
   const open=adminRowOpen(section,key);
-  return '<div class="crow'+(open?" open":"")+'" data-crow="'+esc(key)+'" role="button" tabindex="0" aria-expanded="'+(open?"true":"false")+'"><div class="crowmain">'+summaryHTML+'</div><span class="chev" aria-hidden="true">▾</span></div>';
+  return '<div class="crow'+(open?" open":"")+'" data-crow="'+esc(key)+'" role="button" tabindex="0" aria-expanded="'+(open?"true":"false")+'"><div class="crowmain">'+(leadHTML||"")+summaryHTML+'</div><span class="chev" aria-hidden="true">▾</span></div>';
 }
 function adminRowDetailsHTML(section,key,detailsHTML){
   return '<div class="cdetails'+(adminRowOpen(section,key)?"":" hidden")+'">'+detailsHTML+'</div>';
@@ -2790,7 +2799,7 @@ function renderAdminSeekers(){
   const el=$("adminSeekers");if(!el)return;const all=allSeekerSnapshots();const keys=Object.keys(all);
   if(!keys.length){el.innerHTML='<p class="sub">No job seekers have registered in this browser yet.</p>';return}
   el.innerHTML="";
-  keys.forEach(k=>{
+  keys.forEach((k,idx)=>{
     const snap=all[k];const a=snap.account;if(!a)return;
     const matched=(snap.lastMatches||[]).map(id=>{const j=jobById(id);return j?(j.title+" ("+j.company+")"):id});
     const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
@@ -2798,7 +2807,7 @@ function renderAdminSeekers(){
     const field=(snap.profile&&snap.profile.field)?(' · '+esc(snap.profile.field)):"";
     const summary='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+field+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+' <span class="badge '+(a.verified?"b-ok":"b-gray")+'">'+(a.verified?"Verified ✓":"Not verified")+'</span>'+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'</p>';
     const details='<p class="sub" style="margin:0">Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
-    d.innerHTML=adminRowHeadHTML("seekers",k,summary)+adminRowDetailsHTML("seekers",k,details);
+    d.innerHTML=adminRowHeadHTML("seekers",k,summary,adminRowNumHTML(idx+1))+adminRowDetailsHTML("seekers",k,details);
     const rb=document.createElement("div");rb.className="btnrow";const rbtn=document.createElement("button");rbtn.type="button";rbtn.className="btn ghost small";rbtn.textContent="Reset password";rbtn.onclick=()=>resetSeekerPassword(a.email);rb.appendChild(rbtn);
     /* Pause / resume (admin level and above, like verification
      * decisions): a paused seeker cannot sign in and is out of
@@ -2885,7 +2894,7 @@ function renderAdminApps(){
   const el=$("adminApps");if(!el)return;const rows=adminAppRows();
   if(!rows.length){el.innerHTML='<p class="sub">No applications in this browser yet. When a seeker applies to a matched job, it appears here — with the applicant\'s name and the employer they applied to — and you can set its outcome.</p>';return}
   el.innerHTML="";
-  rows.forEach(row=>{
+  rows.forEach((row,idx)=>{
     const a=row.app;const j=jobById(a.jobId);
     const title=(j&&j.title)||a.title||"";const company=(j&&j.company)||a.company||"";
     const name=row.acct.name||(row.snap.profile&&row.snap.profile.name)||"";
@@ -2901,7 +2910,7 @@ function renderAdminApps(){
       +(a.documentsProvided&&a.documentsProvided.length?'<p class="sub" style="margin:4px 0"><strong>Documents provided:</strong> '+a.documentsProvided.map(x=>esc((DOC_REQ_LABELS[x.type]||x.type)+": "+(x.title||"")+(x.fileName?" ("+x.fileName+")":""))+fileViewLink(x.storageId)).join("; ")+'</p>':"")
       +'<label>Set outcome <select data-appstatus="'+esc(ck)+'">'+opts+'</select></label>'
       +(staged!==undefined?'<div class="flagbox" style="margin-top:10px"><strong>Outcome ready to approve: '+esc(staged)+'</strong> — the seeker does not see this yet. It is only saved when you approve it.<div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-appapprove="'+esc(ck)+'">Approve</button><button type="button" class="btn ghost" data-appcancel="'+esc(ck)+'">Cancel</button></div></div>':"");
-    d.innerHTML=adminRowHeadHTML("apps",ck,summary)+adminRowDetailsHTML("apps",ck,details);
+    d.innerHTML=adminRowHeadHTML("apps",ck,summary,adminRowNumHTML(idx+1))+adminRowDetailsHTML("apps",ck,details);
     el.appendChild(d);
   });
   wireAdminRows(el,"apps");
@@ -3728,7 +3737,7 @@ function renderAdminInvites(){
         h+='</div>';
       });
     }
-    d.innerHTML=adminRowHeadHTML("invites",inv.token,summary)+adminRowDetailsHTML("invites",inv.token,h);el.appendChild(d);
+    d.innerHTML=adminRowHeadHTML("invites",inv.token,summary,adminRecIdHTML(inv._serverId||inv.id||inv.token))+adminRowDetailsHTML("invites",inv.token,h);el.appendChild(d);
   });
   wireAdminRows(el,"invites");
   el.querySelectorAll("[data-inv-copy]").forEach(b=>b.onclick=()=>{
@@ -3788,7 +3797,7 @@ function renderAdminTeam(){
     const sRole=s.role||"staff";
     const count=EFFECTIVE_JOBS.filter(j=>{const eb=norm(j.enteredBy||"");return eb===norm(s.name)||eb===norm(s.name+" ("+adminRoleLabel(sRole)+")")}).length;
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Paused")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Pause":"Resume")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+adminRowNumHTML(i+1)+' '+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Paused")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Pause":"Resume")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
@@ -3806,7 +3815,7 @@ function renderAdminVerifications(){
   const rows=Object.keys(all).map(k=>all[k]).filter(s=>s.verify&&(s.verify.status==="verified"||s.verify.status==="revoked"||s.verify.status==="pending_review"));
   if(!rows.length){el.innerHTML='<p class="sub">No verification records yet. When a seeker submits their selfie and ID photos, the submission appears here as a record — verification itself is automatic, with no approval step.</p>';return}
   el.innerHTML="";
-  rows.forEach(snap=>{
+  rows.forEach((snap,idx)=>{
     const v=snap.verify;const d=document.createElement("div");d.className="match";
     const img=(src,label)=>'<div style="flex:1;min-width:150px"><p class="sub" style="margin:0 0 4px"><strong>'+label+'</strong></p>'+(src&&src!=="fallback"?'<img src="'+src+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="'+label+'">':'<p class="sub">Fallback submitted — no photo.</p>')+'</div>';
     const revoked=v.status==="revoked";
@@ -3816,7 +3825,7 @@ function renderAdminVerifications(){
     const details='<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+(providerLine||'<br>Verification was submitted without a face comparison — no automatic face match was performed. This record is kept for reference.')+'</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
     +(!revoked&&!pending&&adminLevel()>=2?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
-    d.innerHTML=adminRowHeadHTML("verifications",snap.account.email||"",summary)+adminRowDetailsHTML("verifications",snap.account.email||"",details);
+    d.innerHTML=adminRowHeadHTML("verifications",snap.account.email||"",summary,adminRowNumHTML(idx+1))+adminRowDetailsHTML("verifications",snap.account.email||"",details);
     el.appendChild(d);
     const em=snap.account.email;
     const rv=d.querySelector(".vRevoke");if(rv)rv.onclick=()=>{setAccountVerified(em,false);setVerificationFor(em,{status:"revoked",revokedAt:new Date().toLocaleString()});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
@@ -3828,6 +3837,11 @@ function renderAdminVerifications(){
 const PAY_KEY="matchwork_payments_v1";
 function loadPayments(){try{const v=JSON.parse(localStorage.getItem(PAY_KEY));return Array.isArray(v)?v:[]}catch(e){return[]}}
 function savePayments(l){try{localStorage.setItem(PAY_KEY,JSON.stringify(l))}catch(e){}}
+/* Standalone payment records carry their own stored id (the server
+ * edition's records arrive with one as _serverId); new standalone
+ * records are given one here so the ledger's ID column always has the
+ * record's own id to show. */
+function localPayId(){return "pay_"+Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36)}
 function kes(n){return "KES "+Number(n||0).toLocaleString("en-KE")}
 function filteredPayments(){
   let l=loadPayments();
@@ -3856,10 +3870,10 @@ function renderAdminPayments(){
   if(dash)dash.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="badge b-ok">Total received (Confirmed): '+kes(total)+' (~$'+(total/130.14).toFixed(2)+')</span><span class="badge b-info">This month: '+kes(monthTotal)+' (~$'+(monthTotal/130.14).toFixed(2)+')</span><span class="badge b-warn">Pending: '+kes(pend)+'</span><span class="badge b-bad">Refunded: '+kes(ref)+'</span></div>';
   const l=filteredPayments();
   if(!l.length){el.innerHTML='<p class="sub">No payment records match the filters. Add one with the form below.</p>';return}
-  let h='<table class="admintable"><thead><tr><th>Date</th><th>Employer</th><th>Job / Candidate</th><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th><th>Actions</th></tr></thead><tbody>';
+  let h='<table class="admintable"><thead><tr><th>ID</th><th>Date</th><th>Employer</th><th>Job / Candidate</th><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th><th>Actions</th></tr></thead><tbody>';
   l.forEach(p=>{
     const idx=all.indexOf(p);
-    h+='<tr><td>'+esc(p.date||"")+'</td><td>'+esc(p.employer||"")+(p.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(((p.job||"")+(p.candidate?" · "+p.candidate:""))||"—")+'</td><td>'+esc(p.type||"")+'</td><td>'+kes(p.amount)+'</td><td>'+esc(p.method||"")+'</td><td><span class="badge '+(p.status==="Confirmed"?"b-ok":p.status==="Refunded"?"b-bad":"b-warn")+'">'+esc(p.status||"")+'</span></td><td>'+esc(p.reference||"—")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-payedit="'+idx+'">Edit</button> <button type="button" class="btn ghost small" data-paydel="'+idx+'">Delete</button></td></tr>';
+    h+='<tr><td>'+adminRecIdHTML(p._serverId||p.id)+'</td><td>'+esc(p.date||"")+'</td><td>'+esc(p.employer||"")+(p.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(((p.job||"")+(p.candidate?" · "+p.candidate:""))||"—")+'</td><td>'+esc(p.type||"")+'</td><td>'+kes(p.amount)+'</td><td>'+esc(p.method||"")+'</td><td><span class="badge '+(p.status==="Confirmed"?"b-ok":p.status==="Refunded"?"b-bad":"b-warn")+'">'+esc(p.status||"")+'</span></td><td>'+esc(p.reference||"—")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-payedit="'+idx+'">Edit</button> <button type="button" class="btn ghost small" data-paydel="'+idx+'">Delete</button></td></tr>';
   });
   h+='</tbody></table>';el.innerHTML=h;
   el.querySelectorAll("[data-payedit]").forEach(b=>b.onclick=()=>editPayment(+b.getAttribute("data-payedit")));
@@ -3877,7 +3891,7 @@ function savePaymentFromForm(e){
   const idx=$("apEditIdx").value;
   const rec={date:$("apDate").value||new Date().toISOString().slice(0,10),employer:$("apEmployer").value.trim(),job:$("apJob").value.trim(),candidate:$("apCandidate").value.trim(),type:$("apType").value,amount:Number($("apAmount").value||0),method:$("apMethod").value,status:$("apStatus").value,reference:$("apRef").value.trim(),notes:$("apNotes").value.trim(),sample:false};
   const l=loadPayments();
-  if(idx!==""&&l[+idx]){rec.sample=!!l[+idx].sample;rec.releaseRef=l[+idx].releaseRef;l[+idx]=rec}else l.push(rec);
+  if(idx!==""&&l[+idx]){rec.sample=!!l[+idx].sample;rec.releaseRef=l[+idx].releaseRef;rec.id=l[+idx].id||localPayId();l[+idx]=rec}else{rec.id=localPayId();l.push(rec)}
   savePayments(l);resetPayForm();renderAdminPayments();
   const m=$("adminPayMsg");if(m){m.className="formmsg ok";m.textContent="Payment record saved."}
 }
@@ -3891,7 +3905,7 @@ function autoRecordInterviewFee(inv,key){
   const ref=inv.token+":"+key;const l=loadPayments();
   if(l.some(p=>p.releaseRef===ref))return;
   const isCI=!!(inv.job&&(inv.job.pathway||norm(inv.job.field||"").indexOf("community impact")===0));
-  l.push({date:new Date().toISOString().slice(0,10),employer:inv.employerName||(inv.job?inv.job.company:"")||"",job:inv.job?inv.job.title:"",candidate:candidateDisplayFor(findSeekerSnapshot(key)).name,type:isCI?"Interview fee — Community Impact":"Interview fee — Regular",amount:isCI?1300:2500,method:"M-Pesa",status:"Confirmed",reference:"",notes:"Auto-recorded when the interview fee was confirmed in Employer Links.",releaseRef:ref,sample:!!inv.sample});
+  l.push({id:localPayId(),date:new Date().toISOString().slice(0,10),employer:inv.employerName||(inv.job?inv.job.company:"")||"",job:inv.job?inv.job.title:"",candidate:candidateDisplayFor(findSeekerSnapshot(key)).name,type:isCI?"Interview fee — Community Impact":"Interview fee — Regular",amount:isCI?1300:2500,method:"M-Pesa",status:"Confirmed",reference:"",notes:"Auto-recorded when the interview fee was confirmed in Employer Links.",releaseRef:ref,sample:!!inv.sample});
   savePayments(l);
   if(adminAuthed&&adminLevel()>=3)renderAdminPayments();
 }
@@ -3967,12 +3981,12 @@ function buildSampleInvites(){
 }
 function buildSamplePayments(){
   return [
-   {date:daysAgoISO(1),employer:"Nairobi retail chain",job:"Retail Store Manager",candidate:"Amina Njoroge",type:"Interview fee — Regular",amount:2500,method:"M-Pesa",status:"Confirmed",reference:"QK7X2P9LMN",notes:"Sample record — interview fee for a released candidate.",releaseRef:"sample-invite-two:amina.demo@example.com",sample:true},
-   {date:daysAgoISO(4),employer:"Nairobi private hospital",job:"Registered Nurse — Medical Ward",candidate:"Esther Muthoni",type:"Pay per hire — Professional",amount:30000,method:"Bank transfer",status:"Confirmed",reference:"BNK-2026-118",notes:"Sample record — hire confirmed.",sample:true},
-   {date:daysAgoISO(2),employer:"Kisumu community services organisation",job:"Community Social Work Assistant",candidate:"",type:"Interview fee — Community Impact",amount:1300,method:"M-Pesa",status:"Pending",reference:"",notes:"Sample record — awaiting confirmation.",sample:true},
-   {date:daysAgoISO(3),employer:"Nairobi marketing agency",job:"Marketing Intern",candidate:"Faith Achieng",type:"Internship placement — Paid",amount:5000,method:"M-Pesa",status:"Confirmed",reference:"QH3M8ZK2RT",notes:"Sample record.",sample:true},
-   {date:daysAgoISO(0),employer:"Mombasa beach hotel group",job:"",candidate:"",type:"Subscription — Growth",amount:19500,method:"Bank transfer",status:"Pending",reference:"",notes:"Sample record — monthly subscription, awaiting payment.",sample:true},
-   {date:daysAgoISO(5),employer:"Nairobi digital marketing agency",job:"Digital Marketing Specialist",candidate:"Faith Achieng",type:"Verified candidate report",amount:2000,method:"Cash",status:"Confirmed",reference:"",notes:"Sample record.",sample:true}
+   {id:"pay_sample_fee_amina",date:daysAgoISO(1),employer:"Nairobi retail chain",job:"Retail Store Manager",candidate:"Amina Njoroge",type:"Interview fee — Regular",amount:2500,method:"M-Pesa",status:"Confirmed",reference:"QK7X2P9LMN",notes:"Sample record — interview fee for a released candidate.",releaseRef:"sample-invite-two:amina.demo@example.com",sample:true},
+   {id:"pay_sample_hire_esther",date:daysAgoISO(4),employer:"Nairobi private hospital",job:"Registered Nurse — Medical Ward",candidate:"Esther Muthoni",type:"Pay per hire — Professional",amount:30000,method:"Bank transfer",status:"Confirmed",reference:"BNK-2026-118",notes:"Sample record — hire confirmed.",sample:true},
+   {id:"pay_sample_fee_ci",date:daysAgoISO(2),employer:"Kisumu community services organisation",job:"Community Social Work Assistant",candidate:"",type:"Interview fee — Community Impact",amount:1300,method:"M-Pesa",status:"Pending",reference:"",notes:"Sample record — awaiting confirmation.",sample:true},
+   {id:"pay_sample_intern_faith",date:daysAgoISO(3),employer:"Nairobi marketing agency",job:"Marketing Intern",candidate:"Faith Achieng",type:"Internship placement — Paid",amount:5000,method:"M-Pesa",status:"Confirmed",reference:"QH3M8ZK2RT",notes:"Sample record.",sample:true},
+   {id:"pay_sample_sub_hotel",date:daysAgoISO(0),employer:"Mombasa beach hotel group",job:"",candidate:"",type:"Subscription — Growth",amount:19500,method:"Bank transfer",status:"Pending",reference:"",notes:"Sample record — monthly subscription, awaiting payment.",sample:true},
+   {id:"pay_sample_report_faith",date:daysAgoISO(5),employer:"Nairobi digital marketing agency",job:"Digital Marketing Specialist",candidate:"Faith Achieng",type:"Verified candidate report",amount:2000,method:"Cash",status:"Confirmed",reference:"",notes:"Sample record.",sample:true}
   ];
 }
 function sampleDataPresent(){
