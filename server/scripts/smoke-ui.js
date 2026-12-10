@@ -56,6 +56,16 @@ async function main() {
     check('/api.js served and exposes MWCore', apiJs.includes('MWCore') && apiJs.includes('window.MWCore'));
     check('admin panel page includes the Zoho email connect section', page.includes('id="adminZohoSection"') && page.includes('id="zohoCodeInput"') && page.includes('id="zohoConnectBtn"') && page.includes('id="zohoConnectMsg"') && page.includes('Connect Zoho'));
     check('/api.js wires the Zoho exchange endpoint + bridge', apiJs.includes('/api/admin/zoho/exchange') && apiJs.includes('mwZohoExchange'));
+    check('page includes the contract-jobs UI (employer + admin job-type fields, seeker preference, match badge)',
+      page.includes('id="empJobType"') && page.includes('id="ajJobType"') && page.includes('name="jobTypePref"') && page.includes('jobTypeBadge'));
+    check('page enables inline spellcheck on composing fields (interview/profile composers, experience, employer role fields)',
+      page.includes('<textarea id="introInput" spellcheck="true"') && page.includes('<textarea id="jobInput" spellcheck="true"') &&
+      page.includes('<textarea id="fExp" spellcheck="true"') && page.includes('<input id="empJobTitle" spellcheck="true"') &&
+      page.includes('<input type="text" id="ajTitle" spellcheck="true"'));
+    check('page keeps spellcheck OFF email, password and code fields',
+      page.includes('<input id="loginEmail" type="email"') && !page.includes('id="loginEmail" spellcheck') &&
+      page.includes('<input id="loginPassword" type="password"') && !page.includes('id="loginPassword" spellcheck') &&
+      !page.includes('id="zohoCodeInput" spellcheck'));
 
     /* ---- MWCore: the same client the browser runs ---- */
     const MWCore = require(path.join(ROOT, 'public', 'api.js'));
@@ -78,6 +88,22 @@ async function main() {
     let zohoErr = null;
     try { await api.admin.zohoExchange('smoke-ui-code'); } catch (e) { zohoErr = e; }
     check('zohoExchange posts to the endpoint and surfaces its error', !!zohoErr && (((zohoErr.body || {}).error) || zohoErr.message) === 'zoho client not configured');
+
+    /* ---- MWCore mappers: contract-job fields + job-type preference ---- */
+    const demoContract = MWCore.jobApiToDemo({ id: 'jx', title: 'T', employer: 'E', jobType: 'contract', contractMonths: 6, contractRenewable: true });
+    check('jobApiToDemo maps contract fields (defaults permanent otherwise)',
+      demoContract.job_type === 'contract' && demoContract.contract_months === 6 && demoContract.contract_renewable === true &&
+      MWCore.jobApiToDemo({ id: 'jy', title: 'T', employer: 'E' }).job_type === 'permanent');
+    const apiContract = MWCore.jobDemoToApi({ title: 'T', company: 'E', job_type: 'contract', contract_months: 9, contract_renewable: false });
+    const apiPermanent = MWCore.jobDemoToApi({ title: 'T', company: 'E', job_type: 'permanent', contract_months: 9, contract_renewable: true });
+    check('jobDemoToApi maps contract fields and clears them for permanent roles',
+      apiContract.jobType === 'contract' && apiContract.contractMonths === 9 && apiContract.contractRenewable === false &&
+      apiPermanent.jobType === 'permanent' && apiPermanent.contractMonths === null && apiPermanent.contractRenewable === false);
+    check('profile mappers carry the job-type preference both ways',
+      MWCore.profileApiToDemo({ profile: { jobTypePref: 'contract-only' } }).jobTypePref === 'contract_only' &&
+      MWCore.profileApiToDemo({ profile: {} }).jobTypePref === 'any' &&
+      MWCore.profileDemoToApi({ jobTypePref: 'permanent_only' }).jobTypePref === 'permanent-only' &&
+      MWCore.profileDemoToApi({}).jobTypePref === 'any');
 
     /* ---- 2. Seeker journey through the UI's endpoints ---- */
     const email = 'journey.tester@example.com';
@@ -117,6 +143,26 @@ async function main() {
     const matches = (await api.seeker.matches()).matches;
     const target = matches.find(m => m.id === jobRes.job.id);
     check('matching returns the matching backend job (score >= 50)', !!target && target.score >= 50);
+
+    /* ---- Contract jobs through the live API: badge fields + preference filtering ---- */
+    const contractRes = await api.admin.jobCreate({
+      title: 'Backend Developer (Contract)', employer: 'Smoke Test Ltd', location: 'Nairobi, Kenya',
+      field: 'Technology & Software', category: '', skills: ['JavaScript', 'Node.js'], roles: ['Backend Developer'],
+      keywords: ['api'], workMode: 'remote', status: 'open',
+      jobType: 'contract', contractMonths: 6, contractRenewable: true
+    });
+    let liveMatches = (await api.seeker.matches()).matches;
+    const liveContract = liveMatches.find(m => m.id === contractRes.job.id);
+    check('contract job matches with its type fields on the match payload (the card badge data)',
+      !!liveContract && liveContract.jobType === 'contract' && liveContract.contractMonths === 6 && liveContract.contractRenewable === true);
+    await api.seeker.profile({ jobTypePref: 'contract-only' });
+    liveMatches = (await api.seeker.matches()).matches;
+    check('contract-only preference hides the permanent job, keeps the contract job',
+      !liveMatches.some(m => m.id === jobRes.job.id) && liveMatches.some(m => m.id === contractRes.job.id));
+    await api.seeker.profile({ jobTypePref: 'any' });
+    liveMatches = (await api.seeker.matches()).matches;
+    check('preference restored to either — both jobs match again',
+      liveMatches.some(m => m.id === jobRes.job.id) && liveMatches.some(m => m.id === contractRes.job.id));
 
     const applied = await api.seeker.apply(jobRes.job.id);
     await api.seeker.jobInterview(applied.application.id, [
@@ -212,6 +258,14 @@ async function domTest() {
     check('DOM: seeded matches render on the home dashboard', /Retail Store Manager/.test(matchedText));
     const appsText = ev('document.getElementById("homeApps") ? document.getElementById("homeApps").textContent : ""');
     check('DOM: seeded applications render with their outcomes', /Digital Marketing Specialist/.test(appsText) && /Shortlisted/.test(appsText));
+    /* Contract jobs: the badge helpers and the rendered match cards. */
+    check('DOM: job-type text renders contract length + renewable (and Permanent by default)',
+      ev('jobTypeText({job_type:"contract",contract_months:6,contract_renewable:true})') === 'Contract · 6 months · Renewable' &&
+      ev('jobTypeText({job_type:"contract",contract_months:9,contract_renewable:false})') === 'Contract · 9 months' &&
+      ev('jobTypeText({})') === 'Permanent');
+    ev('runMatching()');
+    const matchCardsText = ev('document.getElementById("matchResults") ? document.getElementById("matchResults").textContent : ""');
+    check('DOM: rendered match cards show the job-type badge', /Permanent/.test(matchCardsText));
     /* Zoho connect section: rendered in the admin panel, and the page's
      * own connectZoho() handler drives the api.js bridge — stubbed here
      * the way activate() defines it — posting the pasted code, showing

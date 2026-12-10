@@ -135,6 +135,87 @@ async function main() {
     check('seeker applies to matched job', r.status === 201 && !!r.json.application.id, JSON.stringify(r.json));
     const appId = r.json.application.id;
 
+    /* --- Contract jobs: fee bands (unit), persistence, preference filtering --- */
+    {
+      const money = require('../src/money');
+      check('contractFee entry bands: 6,000 / 9,000 / 12,000',
+        money.contractFee('entry', 3) === 6000 && money.contractFee('entry', 6) === 6000 &&
+        money.contractFee('entry', 7) === 9000 && money.contractFee('entry', 12) === 9000 &&
+        money.contractFee('entry', 18) === 12000);
+      check('contractFee professional bands: 15,000 / 22,500 / 30,000',
+        money.contractFee('professional', 6) === 15000 && money.contractFee('professional', 12) === 22500 &&
+        money.contractFee('professional', 13) === 30000);
+      check('contractFee specialist bands: 32,500 / 48,750 / 65,000',
+        money.contractFee('specialist', 1) === 32500 && money.contractFee('specialist', 9) === 48750 &&
+        money.contractFee('specialist', 24) === 65000);
+      check('contract bands apply to special fees (social work 5,000 at 6mo; paid internship 2,500 at 6mo; volunteering 0)',
+        money.contractSocialWorkFee(6) === 5000 && money.contractInternshipFee('paid', 6) === 2500 &&
+        money.contractInternshipFee('unpaid', 12) === 1875 &&
+        money.hireFeeFor({ pathway: 'volunteering', jobType: 'contract', contractMonths: 6 }) === 0);
+      check('conversion is the permanent-minus-contract difference, floored at 0',
+        money.conversionFee('professional', 6) === 15000 && money.conversionFee('entry', 12) === 3000 &&
+        money.conversionFee('entry', 18) === 0 &&
+        money.conversionFeeFor({ jobType: 'contract', contractMonths: 6 }, 'professional') === 15000 &&
+        money.conversionFeeFor({ jobType: 'permanent' }, 'professional') === 0);
+      check('extension step-up is the band difference only',
+        money.extensionFee('entry', 6, 12) === 3000 && money.extensionFee('entry', 6, 5) === 0 &&
+        money.extensionFee('entry', 4, 6) === 0 && money.extensionAmount(10000, 6, 18) === 5000);
+      check('permanent hireFeeFor is unadjusted; contract hireFeeFor is banded',
+        money.hireFeeFor({ jobType: 'permanent' }, 'entry') === 12000 &&
+        money.hireFeeFor({ jobType: 'contract', contractMonths: 9 }, 'entry') === 9000 &&
+        money.hireFeeFor({}, 'entry') === 12000);
+    }
+    r = await call('POST', '/api/admin/jobs', {
+      title: 'Retail Store Manager (Contract)', employer: 'Smoke Retail Group', location: 'Nairobi',
+      field: 'Retail', category: 'Retail', workMode: 'onsite',
+      skills: ['retail management', 'customer service', 'stock control'],
+      roles: ['store manager', 'retail manager'], keywords: ['retail', 'store'],
+      jobType: 'contract', contractMonths: 6, contractRenewable: true
+    }, adminToken);
+    check('admin creates a contract job with its contract fields', r.status === 201 && r.json.job.jobType === 'contract' && r.json.job.contractMonths === 6 && r.json.job.contractRenewable === true, JSON.stringify(r.json));
+    const contractJobId = r.json.job.id;
+    r = await call('GET', '/api/admin/jobs', null, adminToken);
+    const storedContract = (r.json.jobs || []).find(j => j.id === contractJobId);
+    check('contract fields persist on the stored job', !!storedContract && storedContract.jobType === 'contract' && storedContract.contractMonths === 6 && storedContract.contractRenewable === true, JSON.stringify(storedContract));
+    const storedPermanent = (r.json.jobs || []).find(j => j.id === jobId);
+    check('the earlier job defaults to permanent with no contract fields', !!storedPermanent && storedPermanent.jobType === 'permanent' && storedPermanent.contractMonths === null && storedPermanent.contractRenewable === false, JSON.stringify(storedPermanent));
+    r = await call('GET', '/api/seeker/matches', null, seekerToken);
+    const cMatch = (r.json.matches || []).find(m => m.id === contractJobId);
+    check('default preference (either) matches BOTH permanent and contract jobs', !!match && !!cMatch, JSON.stringify((r.json.matches || []).map(m => m.id)));
+    check('contract match payload carries jobType / contractMonths / contractRenewable',
+      !!cMatch && cMatch.jobType === 'contract' && cMatch.contractMonths === 6 && cMatch.contractRenewable === true, JSON.stringify(cMatch));
+    r = await call('PUT', '/api/seeker/profile', { jobTypePref: 'permanent-only' }, seekerToken);
+    check('seeker sets permanent-only preference', r.status === 200 && r.json.seeker.profile.jobTypePref === 'permanent-only', JSON.stringify(r.json && r.json.seeker && r.json.seeker.profile));
+    r = await call('GET', '/api/seeker/matches', null, seekerToken);
+    check('permanent-only seeker gets NO contract matches (permanent still matches)',
+      (r.json.matches || []).some(m => m.id === jobId) && !(r.json.matches || []).some(m => m.id === contractJobId), JSON.stringify((r.json.matches || []).map(m => m.id)));
+    r = await call('PUT', '/api/seeker/profile', { jobTypePref: 'contract-only' }, seekerToken);
+    check('seeker sets contract-only preference', r.status === 200 && r.json.seeker.profile.jobTypePref === 'contract-only');
+    r = await call('GET', '/api/seeker/matches', null, seekerToken);
+    check('contract-only seeker gets NO permanent matches (contract still matches)',
+      (r.json.matches || []).some(m => m.id === contractJobId) && !(r.json.matches || []).some(m => m.id === jobId), JSON.stringify((r.json.matches || []).map(m => m.id)));
+    r = await call('PUT', '/api/seeker/profile', { jobTypePref: 'any' }, seekerToken);
+    check('preference restored to either', r.status === 200 && r.json.seeker.profile.jobTypePref === 'any');
+    /* Employer intake carries the contract fields; a contract without a length is refused. */
+    r = await call('POST', '/api/admin/invites', { employerName: 'Smoke Contracts Ltd', contactEmail: 'hr@smoke-contracts.example' }, adminToken);
+    const contractInviteToken = r.json.token;
+    r = await call('POST', `/api/employer/${contractInviteToken}/intake`, {
+      company: 'Smoke Contracts Ltd', contactPerson: 'Smoke HR', contactEmail: 'hr@smoke-contracts.example',
+      title: 'Seasonal Store Assistant', location: 'Nairobi', field: 'Retail', category: 'Retail',
+      workMode: 'onsite', skills: ['customer service'], roles: ['store assistant'], keywords: ['retail'],
+      jobType: 'contract', contractMonths: 9, contractRenewable: false
+    });
+    check('employer intake accepts a contract role', r.status === 201, JSON.stringify(r.json));
+    r = await call('GET', `/api/employer/${contractInviteToken}`);
+    check('employer job payload shows the contract fields from intake',
+      !!r.json.job && r.json.job.jobType === 'contract' && r.json.job.contractMonths === 9 && r.json.job.contractRenewable === false, JSON.stringify(r.json.job));
+    r = await call('POST', '/api/admin/invites', { employerName: 'Smoke NoLength Ltd', contactEmail: 'hr@smoke-nolength.example' }, adminToken);
+    const noLengthToken = r.json.token;
+    r = await call('POST', `/api/employer/${noLengthToken}/intake`, {
+      company: 'Smoke NoLength Ltd', title: 'Contract Role Without Length', jobType: 'contract'
+    });
+    check('contract intake without a length is rejected (400)', r.status === 400, `status ${r.status}`);
+
     /* --- Outcome two-step: stage → seeker must NOT see it → approve → sees it --- */
     r = await call('POST', `/api/admin/applications/${appId}/stage-outcome`, { outcome: 'Selected / Passed' }, adminToken);
     check('admin stages outcome', r.status === 200 && r.json.stagedOutcome && r.json.stagedOutcome.outcome === 'Selected / Passed', JSON.stringify(r.json));
