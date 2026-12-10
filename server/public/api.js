@@ -698,20 +698,37 @@ function paymentApiToDemo(p) {
 async function hydrateAdminData() {
   var jobsR = await api.admin.jobs();
   cache.jobsRaw = jobsR.jobs;
-  if (adminRole === 'owner') {
-    var rs = await Promise.all([api.admin.seekers(), api.admin.applications(), api.admin.invites(), api.admin.staff(), api.admin.payments(), api.admin.blockedLog(), api.admin.seedStatus()]);
-    cache.seekers = rs[0].seekers; cache.applications = rs[1].applications;
-    cache.invitesRaw = rs[2].invites; cache.staff = rs[3].staff;
-    cache.payments = rs[4].payments; cache.blocked = rs[5].blocked;
-    cache.samplePresent = !!rs[6].present;
-    cache.invites = cache.invitesRaw.map(inviteApiToDemo);
-  }
+  /* Fetch only what the signed-in role's level may see — the server
+   * enforces the same cumulative gates (staff 1 < admin 2 < manager 3
+   * < owner 4), so asking above the level would just 403. */
+  var lvl = (typeof adminLevel === 'function') ? adminLevel() : (adminRole === 'owner' ? 4 : 1);
+  var rs = await Promise.all([
+    api.admin.seekers(),
+    api.admin.invites(),
+    lvl >= 2 ? api.admin.applications() : Promise.resolve(null),
+    lvl >= 3 ? api.admin.staff() : Promise.resolve(null),
+    lvl >= 3 ? api.admin.payments() : Promise.resolve(null),
+    lvl >= 4 ? api.admin.blockedLog() : Promise.resolve(null),
+    lvl >= 4 ? api.admin.seedStatus() : Promise.resolve(null)
+  ]);
+  cache.seekers = rs[0].seekers;
+  cache.invitesRaw = rs[1].invites;
+  if (rs[2]) cache.applications = rs[2].applications;
+  if (rs[3]) cache.staff = rs[3].staff;
+  if (rs[4]) cache.payments = rs[4].payments;
+  if (rs[5]) cache.blocked = rs[5].blocked;
+  if (rs[6]) cache.samplePresent = !!rs[6].present;
+  cache.invites = cache.invitesRaw.map(inviteApiToDemo);
   EFFECTIVE_JOBS = cache.jobsRaw.map(jobApiToDemoAdmin);
 }
 
 async function hydrateInvites() {
-  var rs = await Promise.all([api.admin.invites(), api.admin.blockedLog()]);
-  cache.invitesRaw = rs[0].invites; cache.blocked = rs[1].blocked;
+  var rs = await Promise.all([
+    api.admin.invites(),
+    adminRole === 'owner' ? api.admin.blockedLog() : Promise.resolve(null)
+  ]);
+  cache.invitesRaw = rs[0].invites;
+  if (rs[1]) cache.blocked = rs[1].blocked;
   cache.invites = cache.invitesRaw.map(inviteApiToDemo);
 }
 async function hydratePayments() {
@@ -724,8 +741,13 @@ async function hydrateStaff() {
   EFFECTIVE_JOBS = cache.jobsRaw.map(jobApiToDemoAdmin);
 }
 async function hydrateSeekersAdmin() {
-  var rs = await Promise.all([api.admin.seekers(), api.admin.applications()]);
-  cache.seekers = rs[0].seekers; cache.applications = rs[1].applications;
+  var canApps = (typeof adminLevel === 'function') ? adminLevel() >= 2 : adminRole === 'owner';
+  var rs = await Promise.all([
+    api.admin.seekers(),
+    canApps ? api.admin.applications() : Promise.resolve(null)
+  ]);
+  cache.seekers = rs[0].seekers;
+  if (rs[1]) cache.applications = rs[1].applications;
 }
 
 /* Mirrors the demo's auto-seed: on a completely empty server, the first
@@ -741,7 +763,7 @@ function installAdminOverrides() {
   window.loadInvites = function () { return cache.invites.concat(cache.empInvite ? [cache.empInvite] : []); };
   window.saveInvites = function (list) { if (Array.isArray(list)) cache.invites = list.filter(function (i) { return i._ctx !== 'employer'; }); };
   window.loadStaff = function () {
-    return cache.staff.map(function (s) { return { _serverId: s.id, name: s.name, email: s.email, active: s.active, sample: !!s.sample, jobsEntered: s.jobsEntered || 0 }; });
+    return cache.staff.map(function (s) { return { _serverId: s.id, name: s.name, email: s.email, role: s.role || 'staff', active: s.active, sample: !!s.sample, jobsEntered: s.jobsEntered || 0 }; });
   };
   window.saveStaff = function () {};
   window.loadPayments = function () { return cache.payments.map(paymentApiToDemo); };
@@ -1266,10 +1288,10 @@ var SUBMITS = {
       r = await api.admin.login(staffEmail ? { email: staffEmail, password: pw } : { password: pw });
     } catch (e) { msg.textContent = e.message; return; }
     var displaced = displaceOtherRole(r.role);
-    if (r.role === 'staff') {
-      setAdminRole('staff', r.staff.email);
+    if (r.role !== 'owner') {
+      setAdminRole(r.role, r.staff.email);
       msg.className = 'formmsg ok';
-      msg.textContent = 'Welcome, ' + r.staff.name + ' — your jobs-only workspace is open below.';
+      msg.textContent = 'Welcome, ' + r.staff.name + ' — your ' + adminRoleLabel(r.role) + ' workspace is open below.';
     } else {
       setAdminRole('owner');
       msg.className = 'formmsg ok';
@@ -1322,15 +1344,16 @@ var SUBMITS = {
   },
   adminStaffForm: async function () {
     var name = $('asName').value.trim(), email = $('asEmail').value.trim(), pw = $('asPw').value;
+    var role = ($('asRole') || {}).value || 'staff';
     var msg = $('adminStaffMsg'); msg.className = 'formmsg err';
     if (pw.length < 8) { msg.textContent = 'The temporary password must be at least 8 characters.'; return; }
     try {
-      await api.admin.staffCreate({ name: name, email: email, password: pw });
+      await api.admin.staffCreate({ name: name, email: email, password: pw, role: role });
     } catch (e) { msg.textContent = e.message; return; }
     await hydrateStaff();
     $('adminStaffForm').reset();
     msg.className = 'formmsg ok';
-    msg.textContent = 'Staff account created for ' + name + '. They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.';
+    msg.textContent = adminRoleLabel(role) + ' account created for ' + name + '. They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.';
     renderAdminTeam();
   },
   adminPayForm: async function () {
@@ -1643,7 +1666,7 @@ async function activate() {
     try {
       var meA = await api.admin.me();
       var role = meA.admin.role;
-      setAdminRole(role, role === 'staff' && meA.admin.staff ? meA.admin.staff.email : null);
+      setAdminRole(role, role !== 'owner' && meA.admin.staff ? meA.admin.staff.email : null);
       await hydrateAdminData();
       renderAdmin();
     } catch (e) {

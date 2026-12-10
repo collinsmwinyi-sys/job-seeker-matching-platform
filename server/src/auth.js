@@ -80,8 +80,10 @@ function requireSeeker(req, res, next) {
 
 /**
  * Middleware: requires an admin session. Attaches req.admin as
- * { role: 'owner' } or { role: 'staff', staff }. Owner-only routes add
- * requireOwner after this.
+ * { role: 'owner' } for the Overall Admin, or { role, staff } for an
+ * employee, where role is the staff record's cumulative role
+ * ('staff' | 'admin' | 'manager'; legacy records without a role are
+ * 'staff'). Route gates use requireLevel / requireOwner below.
  */
 function requireAdmin(req, res, next) {
   const s = sessionFor(req);
@@ -90,9 +92,25 @@ function requireAdmin(req, res, next) {
   if (s.userId === 'owner') { req.admin = { role: 'owner' }; return next(); }
   const staff = db.staff.find(x => x.id === s.userId);
   if (!staff || !staff.active) return res.status(401).json({ error: 'Staff account is not active.' });
-  req.admin = { role: 'staff', staff };
+  req.admin = { role: store.staffRoleOf(staff), staff };
   next();
 }
+
+/* Cumulative levels: staff 1 < admin 2 < manager 3 < owner 4. A gate
+ * admits its own level and every level above it. */
+const ROLE_LEVEL = { staff: 1, admin: 2, manager: 3, owner: 4 };
+
+function requireLevel(minRole) {
+  return function (req, res, next) {
+    if (!req.admin || (ROLE_LEVEL[req.admin.role] || 0) < ROLE_LEVEL[minRole]) {
+      return res.status(403).json({ error: 'This needs a ' + minRole + ' account or above.' });
+    }
+    next();
+  };
+}
+
+const requireAdminPlus = requireLevel('admin');     // admin, manager, owner
+const requireManagerPlus = requireLevel('manager'); // manager, owner
 
 function requireOwner(req, res, next) {
   if (!req.admin || req.admin.role !== 'owner') {
@@ -101,4 +119,12 @@ function requireOwner(req, res, next) {
   next();
 }
 
-module.exports = { createSession, destroySession, tokenFromReq, sessionFor, setSessionCookie, clearSessionCookie, requireSeeker, requireAdmin, requireOwner };
+/** The public shape of the signed-in admin (never carries password hashes). */
+function adminSummary(admin) {
+  if (!admin) return null;
+  if (admin.role === 'owner') return { role: 'owner' };
+  const s = admin.staff;
+  return { role: admin.role, staff: { id: s.id, name: s.name, email: s.email, role: admin.role } };
+}
+
+module.exports = { createSession, destroySession, tokenFromReq, sessionFor, setSessionCookie, clearSessionCookie, requireSeeker, requireAdmin, requireOwner, requireLevel, requireAdminPlus, requireManagerPlus, ROLE_LEVEL, adminSummary };

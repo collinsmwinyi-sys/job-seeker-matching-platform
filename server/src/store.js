@@ -18,7 +18,7 @@ function emptyDb() {
     seekers: [],        // seeker accounts + profile + verification + interview
     sessions: [],       // { tokenHash, kind: 'seeker'|'admin', userId, createdAt }
     owner: null,        // { passwordHash } — the Overall Admin
-    staff: [],          // { id, name, email, passwordHash, active, jobsEntered, createdAt }
+    staff: [],          // { id, name, email, passwordHash, role: 'staff'|'admin'|'manager', active, jobsEntered, createdAt }
     jobs: [],           // backend jobs (admin/staff-created or via employer invite)
     applications: [],   // { id, seekerId, jobId, outcome, stagedOutcome, jobInterview, ... }
     invites: [],        // employer invite links and their whole journey state
@@ -28,6 +28,18 @@ function emptyDb() {
     uploads: [],        // uploaded file metadata: { id, seekerId, kind, fileName, size, storedName, uploadedAt } — bytes live on disk (routes-files.js)
     settings: {}        // singleton server settings: { zohoRefreshToken } — the Zoho Mail API refresh token persisted by the one-time OAuth exchange (routes-admin.js); never exposed through any API response
   };
+}
+
+/* Employee roles are cumulative — each includes everything below it:
+ * staff (day-to-day work) < admin (+ verification & outcome decisions)
+ * < manager (+ payments ledger, team management). The Overall Admin
+ * (owner) sits above manager as a separate password-only account.
+ * Records written before roles existed carry no `role` field and load
+ * as 'staff' (see load()). */
+const STAFF_ROLES = ['staff', 'admin', 'manager'];
+
+function staffRoleOf(staff) {
+  return staff && STAFF_ROLES.includes(staff.role) ? staff.role : 'staff';
 }
 
 let db = emptyDb();
@@ -41,6 +53,8 @@ function load() {
     db = emptyDb();
     save();
   }
+  // Legacy staff records (no role, or an unrecognised one) are plain staff.
+  if (Array.isArray(db.staff)) db.staff.forEach(s => { s.role = staffRoleOf(s); });
   return db;
 }
 
@@ -55,4 +69,4 @@ function get() {
   return db;
 }
 
-module.exports = { load, save, get, DATA_FILE };
+module.exports = { load, save, get, DATA_FILE, STAFF_ROLES, staffRoleOf };

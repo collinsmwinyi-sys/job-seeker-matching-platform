@@ -837,15 +837,17 @@ body.logged-in .pub-link{display:none}
 </div>
 <div class="admintabpane hidden" id="tabTeam">
 <h3 style="margin-top:26px">Team</h3>
-<p class="sub">You are the <strong>Overall Admin</strong>. Staff accounts you create here sign in on the same admin login screen (their email + password) and only ever see a <strong>jobs-only workspace</strong> — no seekers, no verifications, no employer links, no payments, no team, no settings. Jobs they enter are labelled with their name.</p>
+<p class="sub">Team accounts sign in on the same admin login screen (their email + password). Roles are <strong>cumulative</strong> — each level can do everything the levels below it can, plus its own additions. <strong>Staff</strong>: seekers, documents and verification records, employer links (create and approve), jobs, support. <strong>Admin</strong> adds: deciding verifications and application outcomes. <strong>Manager</strong> adds: the payments ledger and managing Staff and Admin accounts. Only the <strong>Overall Admin</strong> can appoint or remove a Manager, change anyone's role, or open the platform settings. Jobs an employee enters are labelled with their name.</p>
 <form id="adminStaffForm">
-<label for="asName">Staff name</label>
+<label for="asName">Name</label>
 <input type="text" id="asName" required placeholder="e.g. Kevin Maina">
-<label for="asEmail">Staff email (their sign-in)</label>
+<label for="asEmail">Email (their sign-in)</label>
 <input type="email" id="asEmail" required placeholder="e.g. kevin@yourcompany.example">
+<label for="asRole">Role</label>
+<select id="asRole"><option value="staff">Staff</option><option value="admin">Admin</option><option value="manager">Manager</option></select>
 <label for="asPw">Temporary password (at least 8 characters — they can change it after signing in)</label>
 <input type="password" id="asPw" autocomplete="new-password">
-<div class="btnrow"><button class="btn" type="submit">Add staff member</button></div>
+<div class="btnrow"><button class="btn" type="submit">Add team member</button></div>
 <p class="formmsg" id="adminStaffMsg"></p>
 </form>
 <div id="adminTeamList"></div>
@@ -986,8 +988,8 @@ const ACTIVE_KEY="matchwork_active_login_v1";
 function readActiveLogin(){try{return JSON.parse(localStorage.getItem(ACTIVE_KEY))||null}catch(e){return null}}
 function writeActiveLogin(role,email){try{localStorage.setItem(ACTIVE_KEY,JSON.stringify({role:role,email:email||"",ts:Date.now()}))}catch(e){}}
 function clearActiveLogin(){try{localStorage.removeItem(ACTIVE_KEY)}catch(e){}}
-function roleName(r){return r==="seeker"?"job seeker":r==="staff"?"staff":"admin"}
-function roleActor(r){return r==="seeker"?"a job seeker":r==="staff"?"a staff member":"an admin"}
+function roleName(r){return r==="seeker"?"job seeker":r==="owner"?"admin":(r||"staff")}
+function roleActor(r){return r==="seeker"?"a job seeker":r==="owner"?"an admin":("a "+(r||"staff")+" member")}
 function displacedNotice(displacedRole,newRole){return "The "+roleName(displacedRole)+" session on this browser was signed out because "+roleActor(newRole)+" signed in here. Only one login can be active in a browser at a time — for the other login, use a different browser or a different device."}
 function showSessionNotice(text){const b=$("sessionNotice"),t=$("sessionNoticeText");if(!b||!t||!text)return;t.textContent=text;b.classList.remove("hidden")}
 (function(){const c=$("sessionNoticeClose");if(c)c.addEventListener("click",()=>{const b=$("sessionNotice");if(b)b.classList.add("hidden")})})();
@@ -1010,7 +1012,7 @@ function claimSession(role,email){
 function reconcileSessionsOnBoot(){
   const seekerOn=isLoggedIn();
   let ses=null;try{ses=sessionStorage.getItem(ADMIN_SES_KEY)}catch(e){}
-  const sesRole=ses==="1"?"owner":(ses&&ses.indexOf("staff:")===0?"staff":null);
+  const sesRole=ses==="1"?"owner":(ses?(ses.match(/^(staff|admin|manager):/)||[])[1]||null:null);
   if(seekerOn&&sesRole){
     const rec=readActiveLogin();
     let keep=sesRole;
@@ -2562,7 +2564,7 @@ const JOBS_KEY="matchwork_jobs_override_v1";
 const ADMIN_SES_KEY="matchwork_admin_session";
 let adminAuthed=false;
 let adminRole=null,adminStaffEmail=null;
-try{const __ses=sessionStorage.getItem(ADMIN_SES_KEY);if(__ses==="1"){adminAuthed=true;adminRole="owner"}else if(__ses&&__ses.indexOf("staff:")===0){adminAuthed=true;adminRole="staff";adminStaffEmail=__ses.slice(6)}}catch(e){}
+try{const __ses=sessionStorage.getItem(ADMIN_SES_KEY);if(__ses==="1"){adminAuthed=true;adminRole="owner"}else if(__ses){const __m=__ses.match(/^(staff|admin|manager):(.*)$/);if(__m){adminAuthed=true;adminRole=__m[1];adminStaffEmail=__m[2]}}}catch(e){}
 async function sha256(text){
   try{
     if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
@@ -2578,10 +2580,16 @@ async function sha256(text){
   return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length;
 }
 function adminRecord(){try{return JSON.parse(localStorage.getItem(ADMIN_KEY))||null}catch(e){return null}}
-function setAdminRole(role,email){adminRole=role;adminStaffEmail=email||null;adminAuthed=!!role;try{if(role==="owner")sessionStorage.setItem(ADMIN_SES_KEY,"1");else if(role==="staff")sessionStorage.setItem(ADMIN_SES_KEY,"staff:"+(email||""));else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+function setAdminRole(role,email){adminRole=role;adminStaffEmail=email||null;adminAuthed=!!role;try{if(role==="owner")sessionStorage.setItem(ADMIN_SES_KEY,"1");else if(role==="staff"||role==="admin"||role==="manager")sessionStorage.setItem(ADMIN_SES_KEY,role+":"+(email||""));else sessionStorage.removeItem(ADMIN_SES_KEY)}catch(e){}}
+/* Employee roles are cumulative: staff < admin < manager < owner.
+ * adminLevel() is the panel's one source for which tabs and actions a
+ * signed-in role gets (the server enforces the same gates for real). */
+const ADMIN_LEVELS={staff:1,admin:2,manager:3,owner:4};
+function adminLevel(){return adminAuthed?(ADMIN_LEVELS[adminRole]||0):0}
+function adminRoleLabel(r){return r==="owner"?"Overall Admin":r==="manager"?"Manager":r==="admin"?"Admin":"Staff"}
 function setAdminSession(v){if(v)setAdminRole("owner");else setAdminRole(null)}
 function fallbackHash(text){let h1=0xdeadbeef,h2=0x41c6ce57;const s="mw-admin:"+text;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return "fallback-"+(h2>>>0).toString(16)+(h1>>>0).toString(16)+"-"+s.length}
-function currentAdminName(){if(adminRole==="staff"){const st=loadStaff().find(x=>norm(x.email)===norm(adminStaffEmail||""));return st?st.name+" (Staff)":"Staff"}return "Overall Admin"}
+function currentAdminName(){if(adminRole&&adminRole!=="owner"){const st=loadStaff().find(x=>norm(x.email)===norm(adminStaffEmail||""));return st?st.name+" ("+adminRoleLabel(adminRole)+")":adminRoleLabel(adminRole)}return "Overall Admin"}
 /* Backend jobs: BACKEND_JOBS are the built-in defaults. Owner changes persist as a full override list in localStorage; matching uses the effective list, and Closed jobs never match. */
 function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.status||"open"}))}
 function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));if(!Array.isArray(o))return null;o.forEach(j=>{if(!j.work_mode){const d=BACKEND_JOBS.find(b=>b.id===j.id);if(d&&d.work_mode)j.work_mode=d.work_mode}});return o}catch(e){return null}}
@@ -2598,6 +2606,10 @@ function showAdminTab(id){
   ["tabJobs","tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.toggle("hidden",t!==id)});
   document.querySelectorAll("[data-atab]").forEach(b=>{b.className=(b.getAttribute("data-atab")===id?"btn small":"btn ghost small")});
 }
+/* The lowest cumulative level each panel tab needs. Tabs (and their
+ * buttons) above the signed-in role's level are hidden and their
+ * content cleared — the server enforces the same gates. */
+const ADMIN_TAB_LEVELS={tabJobs:1,tabSeekers:1,tabVerifications:1,tabApps:2,tabInvites:1,tabPayments:3,tabTeam:3};
 function renderAdmin(){
   const rec=adminRecord();
   const auth=$("adminAuthCard"),panel=$("adminPanel");if(!auth||!panel)return;
@@ -2607,25 +2619,34 @@ function renderAdmin(){
   $("adminLoginForm").classList.toggle("hidden",!rec);
   if(!adminAuthed)return;
   const owner=adminRole==="owner";
-  const title=$("adminPanelTitle");if(title)title.textContent=owner?"Owner Admin Panel":"Staff Workspace — Jobs only";
-  const tabbar=$("adminTabBar");if(tabbar)tabbar.classList.toggle("hidden",!owner);
+  const lvl=adminLevel();
+  const title=$("adminPanelTitle");if(title)title.textContent=owner?"Owner Admin Panel":adminRoleLabel(adminRole)+" Workspace";
+  const tabbar=$("adminTabBar");if(tabbar)tabbar.classList.remove("hidden");
+  document.querySelectorAll("[data-atab]").forEach(b=>{b.classList.toggle("hidden",lvl<(ADMIN_TAB_LEVELS[b.getAttribute("data-atab")]||1))});
   const sampleSec=$("adminSampleSection");if(sampleSec)sampleSec.classList.toggle("hidden",!owner);
   const zohoSec=$("adminZohoSection");if(zohoSec)zohoSec.classList.toggle("hidden",!owner);
   const spw=$("staffPwBox");if(spw)spw.classList.toggle("hidden",owner);
-  if(owner){showAdminTab(adminTab||"tabJobs")}else{
-    ["tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.add("hidden")});
-    ["adminSeekers","adminVerifications","adminApps","adminInvites","adminPaymentsList","adminTeamList","payTotals"].forEach(id=>{const e=$(id);if(e)e.innerHTML=""});
-    const tj=$("tabJobs");if(tj)tj.classList.remove("hidden");adminTab="tabJobs";
-  }
+  Object.keys(ADMIN_TAB_LEVELS).forEach(t=>{
+    if(lvl<ADMIN_TAB_LEVELS[t]){const p=$(t);if(p)p.classList.add("hidden")}
+  });
+  ["adminApps","adminPaymentsList","adminTeamList","payTotals"].forEach(id=>{
+    const min=id==="adminApps"?2:3;
+    if(lvl<min){const e=$(id);if(e)e.innerHTML=""}
+  });
+  if(lvl<(ADMIN_TAB_LEVELS[adminTab]||1))adminTab="tabJobs";
+  showAdminTab(adminTab||"tabJobs");
   renderAdminJobs();
-  if(owner){renderAdminSeekers();renderAdminVerifications();renderAdminApps();renderAdminInvites();renderAdminPayments();renderAdminTeam();renderSampleStatus()}
+  renderAdminSeekers();renderAdminVerifications();renderAdminInvites();
+  if(lvl>=2)renderAdminApps();
+  if(lvl>=3){renderAdminPayments();renderAdminTeam()}
+  if(owner)renderSampleStatus();
 }
 function renderAdminJobs(){
   const el=$("adminJobsList");if(!el)return;const jobs=EFFECTIVE_JOBS;
   if(!jobs.length){el.innerHTML='<p class="sub">No backend jobs right now. Add one with the form below, or reset to the built-in defaults.</p>';return}
   let h='<table class="admintable"><thead><tr><th>Title</th><th>Employer</th><th>Location</th><th>Work mode</th><th>Type</th><th>Field</th><th>Pathway</th><th>Pay</th><th>Status</th><th>Entered by</th><th>Actions</th></tr></thead><tbody>';
   jobs.forEach(j=>{
-    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button> <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button></td></tr>';
+    h+='<tr><td><strong>'+esc(j.title)+'</strong>'+(j.sample?' <span class="badge b-warn">Sample data</span>':"")+'</td><td>'+esc(j.company)+'</td><td>'+esc(j.location)+'</td><td>'+modeBadge(j)+'</td><td>'+esc(jobTypeText(j))+'</td><td>'+esc(j.field)+'</td><td>'+(j.pathway&&PATHWAYS[j.pathway]?esc(PATHWAYS[j.pathway].name):"—")+'</td><td>'+(j.pay?esc(payText(j)):"—")+'</td><td><span class="badge '+(j.status==="closed"?"b-bad":"b-ok")+'">'+(j.status==="closed"?"Closed":"Open")+'</span></td><td>'+esc(j.enteredBy||"Overall Admin")+'</td><td class="adminactions"><button type="button" class="btn ghost small" data-aedit="'+esc(j.id)+'">Edit</button> <button type="button" class="btn ghost small" data-aclose="'+esc(j.id)+'">'+(j.status==="closed"?"Reopen":"Close")+'</button>'+(adminLevel()>=4?' <button type="button" class="btn ghost small" data-adel="'+esc(j.id)+'">Delete</button>':"")+'</td></tr>';
   });
   h+='</tbody></table>';
   el.innerHTML=h;
@@ -2755,7 +2776,7 @@ function renderAdminApps(){
     const n=$("adminAppMsg");if(n){n.className="formmsg";n.textContent="Staged outcome discarded — the saved outcome is unchanged, and the seeker sees nothing new."}
   }));
 }
-function refreshAdminData(){if(adminAuthed){renderAdminSeekers();renderAdminApps();if(adminRole==="owner"){renderAdminVerifications();renderAdminPayments();renderAdminTeam()}}}
+function refreshAdminData(){if(!adminAuthed)return;renderAdminSeekers();renderAdminVerifications();if(adminLevel()>=2)renderAdminApps();if(adminLevel()>=3){renderAdminPayments();renderAdminTeam()}}
 /* ---------- Self-service password reset ----------
  * The Log in screen's "Forgot your password?" link opens viewForgot; the
  * reset email links back to this page as #reset=<token>, which
@@ -2880,9 +2901,10 @@ function initAdmin(){
     if(staffEmail){
       const st=loadStaff().find(x=>norm(x.email)===norm(staffEmail));
       if(!st){msg.textContent="No staff account with that email. Staff accounts are created by the Overall Admin in the Team tab.";return}
-      if(!st.active){msg.textContent="This staff account has been deactivated by the Overall Admin.";return}
+      if(!st.active){msg.textContent="This staff account has been deactivated.";return}
       if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
-      const displacedRole=claimSession("staff",st.email);setAdminRole("staff",st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your jobs-only workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"staff"));return;
+      const stRole=st.role||"staff";
+      const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
     }
     if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
     const hash=await sha256($("adminLoginPw").value);
@@ -3514,9 +3536,9 @@ function renderAdminInvites(){
     const d=document.createElement("div");d.className="match";
     const link=location.href.split("#")[0]+"#employer="+inv.token;
     let h='<div class="matchtop"><div><h4 style="margin:0">'+esc(inv.employerName)+'</h4><p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p></div>'+(inv.flagged?'<span class="badge b-bad">Flagged — chat issue</span>':"")+'</div>';
-    h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button><button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button></div>';
+    h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button>'+(adminLevel()>=2?'<button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button>':"")+'</div>';
     if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
-    if(inv.pendingEdit){
+    if(inv.pendingEdit&&adminLevel()>=2){
       const diff=empEditDiff(inv);
       h+='<div style="border-top:1px solid var(--line);padding:8px 0"><p class="sub" style="margin:2px 0"><strong>Employer edit awaiting your approval</strong>'+(inv.pendingEdit.submittedAt?' · Submitted: '+esc(inv.pendingEdit.submittedAt):"")+' — the approved details above stay live and keep matching until you approve this edit.</p>';
       if(diff.length)diff.forEach(r=>{h+='<p class="sub" style="margin:2px 0">'+esc(r.label)+': <span style="text-decoration:line-through">'+esc(r.from)+'</span> &rarr; <strong>'+esc(r.to)+'</strong></p>'});
@@ -3531,11 +3553,12 @@ function renderAdminInvites(){
         const rel=(inv.releases&&inv.releases[m.key])||{};
         const th=inv.threads&&inv.threads[m.key];
         const dec=inv.decisions&&inv.decisions[m.key];
-        h+='<div style="border-top:1px solid var(--line);padding:8px 0"><p class="sub" style="margin:2px 0"><strong>'+esc(candidateDisplayFor(findSeekerSnapshot(m.key)).name)+'</strong> · match '+m.score+'/100 · Interview fee: <strong>'+(rel.feePaid?"PAID":"not paid")+'</strong> · Released to employer: <strong>'+(rel.released?"Yes":"No")+'</strong>'+(dec?' · Employer decision: <strong>'+(dec==="taking"?"Taking them":"Not taking them")+'</strong>':"")+'</p><div class="btnrow">'
+        h+='<div style="border-top:1px solid var(--line);padding:8px 0"><p class="sub" style="margin:2px 0"><strong>'+esc(candidateDisplayFor(findSeekerSnapshot(m.key)).name)+'</strong> · match '+m.score+'/100 · Interview fee: <strong>'+(rel.feePaid?"PAID":"not paid")+'</strong> · Released to employer: <strong>'+(rel.released?"Yes":"No")+'</strong>'+(dec?' · Employer decision: <strong>'+(dec==="taking"?"Taking them":"Not taking them")+'</strong>':"")+'</p>'
+        +(adminLevel()>=3?'<div class="btnrow">'
         +(rel.feePaid?"":'<button type="button" class="btn ghost small" data-inv-fee="'+inv.token+'|'+esc(m.key)+'">Mark interview fee PAID</button>')
         +(rel.released?"":'<button type="button" class="btn ghost small" data-inv-release="'+inv.token+'|'+esc(m.key)+'">Release candidate to employer</button>')
         +((dec==="taking"&&!(inv.handover&&inv.handover[m.key]))?'<button type="button" class="btn ghost small" data-inv-handover="'+inv.token+'|'+esc(m.key)+'">Confirm handover — release contact details</button>':"")
-        +'</div>';
+        +'</div>':"");
         if(th){
           h+='<p class="sub" style="margin:4px 0">Interview chat: '+((th.messages||[]).length)+' delivered message(s) · Employer strikes: '+(th.employerStrikes||0)+' · Candidate strikes: '+(th.candidateStrikes||0)+' · '+(th.paused?'<strong style="color:var(--bad)">PAUSED — flagged for you</strong>':'Active')+'</p>';
           if(th.paused)h+='<div class="btnrow"><button type="button" class="btn ghost small" data-inv-unblock="'+inv.token+'|'+esc(m.key)+'">Unblock chat</button></div>';
@@ -3588,12 +3611,17 @@ function loadStaff(){try{const v=JSON.parse(localStorage.getItem(STAFF_KEY));ret
 function saveStaff(l){try{localStorage.setItem(STAFF_KEY,JSON.stringify(l))}catch(e){}}
 function renderAdminTeam(){
   const el=$("adminTeamList");if(!el)return;const staff=loadStaff();
-  if(!staff.length){el.innerHTML='<p class="sub">No staff accounts yet. Add one with the form above — they sign in on this same admin login screen with their email and password, and only ever see the jobs workspace.</p>';return}
+  /* The role picker never offers a level above the signed-in manager's
+   * authority: only the Overall Admin can appoint a Manager. */
+  const roleSel=$("asRole");
+  if(roleSel){const canMgr=adminRole==="owner";for(let i=0;i<roleSel.options.length;i++){if(roleSel.options[i].value==="manager")roleSel.options[i].disabled=!canMgr}if(!canMgr&&roleSel.value==="manager")roleSel.value="staff"}
+  if(!staff.length){el.innerHTML='<p class="sub">No team accounts yet. Add one with the form above — they sign in on this same admin login screen with their email and password, and see the workspace for their role.</p>';return}
   el.innerHTML="";
   staff.forEach((s,i)=>{
-    const count=EFFECTIVE_JOBS.filter(j=>norm(j.enteredBy||"")===norm(s.name+" (Staff)")).length;
+    const sRole=s.role||"staff";
+    const count=EFFECTIVE_JOBS.filter(j=>{const eb=norm(j.enteredBy||"");return eb===norm(s.name)||eb===norm(s.name+" ("+adminRoleLabel(sRole)+")")}).length;
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong></p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Deactivated")+'</strong></p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Deactivate":"Reactivate")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
@@ -3620,7 +3648,7 @@ function renderAdminVerifications(){
     d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+esc(snap.account.name||"")+'</h4><p class="sub" style="margin:4px 0">'+esc(snap.account.email||"")+' '+(snap.account.sample?'<span class="badge b-warn">Sample data</span> ':'')+'<span class="badge '+(revoked?"b-bad":pending?"b-warn":"b-ok")+'">'+(revoked?"Revoked":pending?"Pending review":"Verified ✓")+'</span></p></div></div>'
     +'<p class="sub">Document: <strong>'+esc(v.idType||"National ID")+'</strong> · Submitted: '+esc(v.submittedAt||"")+(v.verifiedAt?(' · Verified: '+esc(v.verifiedAt)):"")+(revoked&&v.revokedAt?(' · Revoked: '+esc(v.revokedAt)):"")+(providerLine||'<br>Verification was submitted without a face comparison — no automatic face match was performed. This record is kept for reference.')+'</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap">'+img(v.face,"Selfie")+img(v.idFront,(v.idType||"National ID")+" front")+img(v.idBack,(v.idType||"National ID")+" back")+'</div>'
-    +(!revoked&&!pending?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
+    +(!revoked&&!pending&&adminLevel()>=2?'<div class="btnrow" style="margin-top:10px"><button type="button" class="btn ghost small vRevoke">Revoke verification</button></div>':"");
     el.appendChild(d);
     const em=snap.account.email;
     const rv=d.querySelector(".vRevoke");if(rv)rv.onclick=()=>{setAccountVerified(em,false);setVerificationFor(em,{status:"revoked",revokedAt:new Date().toLocaleString()});renderAdminVerifications();renderAdminSeekers();renderVerify();applyAuthUI();renderProgress()};
@@ -3696,7 +3724,7 @@ function autoRecordInterviewFee(inv,key){
   const isCI=!!(inv.job&&(inv.job.pathway||norm(inv.job.field||"").indexOf("community impact")===0));
   l.push({date:new Date().toISOString().slice(0,10),employer:inv.employerName||(inv.job?inv.job.company:"")||"",job:inv.job?inv.job.title:"",candidate:candidateDisplayFor(findSeekerSnapshot(key)).name,type:isCI?"Interview fee — Community Impact":"Interview fee — Regular",amount:isCI?1300:2500,method:"M-Pesa",status:"Confirmed",reference:"",notes:"Auto-recorded when the interview fee was confirmed in Employer Links.",releaseRef:ref,sample:!!inv.sample});
   savePayments(l);
-  if(adminAuthed&&adminRole==="owner")renderAdminPayments();
+  if(adminAuthed&&adminLevel()>=3)renderAdminPayments();
 }
 
 /* ---------- Sample data (demo dataset, tagged sample:true everywhere) ---------- */
@@ -3783,7 +3811,7 @@ function sampleDataPresent(){
 }
 function loadSampleData(){
   const staff=loadStaff();
-  if(!staff.some(s=>s.sample)){staff.push({name:"Kevin Maina",email:"kevin.staff@matchwork.demo",hash:fallbackHash("demo1234"),active:true,sample:true});saveStaff(staff)}
+  if(!staff.some(s=>s.sample)){staff.push({name:"Kevin Maina",email:"kevin.staff@matchwork.demo",hash:fallbackHash("demo1234"),role:"staff",active:true,sample:true});saveStaff(staff)}
   SAMPLE_JOBS.forEach(j=>{if(!EFFECTIVE_JOBS.some(x=>x.id===j.id))EFFECTIVE_JOBS.push(JSON.parse(JSON.stringify(j)))});
   const invs=loadInvites();
   buildSampleInvites().forEach(inv=>{
@@ -3863,8 +3891,10 @@ function initAdminExtras(){
     if(pw.length<8){msg.textContent="The temporary password must be at least 8 characters.";return}
     const l=loadStaff();
     if(l.some(x=>norm(x.email)===norm(email))){msg.textContent="A staff account with that email already exists.";return}
-    l.push({name:name,email:email,hash:fallbackHash(pw),active:true,sample:false});saveStaff(l);tf.reset();
-    msg.className="formmsg ok";msg.textContent="Staff account created for "+name+". They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.";
+    const newRole=($("asRole")||{}).value||"staff";
+    if(newRole==="manager"&&adminRole!=="owner"){msg.textContent="Only the Overall Admin can appoint a Manager.";return}
+    l.push({name:name,email:email,hash:fallbackHash(pw),role:newRole,active:true,sample:false});saveStaff(l);tf.reset();
+    msg.className="formmsg ok";msg.textContent=adminRoleLabel(newRole)+" account created for "+name+". They sign in on this admin login screen with their email and temporary password, and can change it in their workspace.";
     renderAdminTeam();
   });
   const pf=$("adminPayForm");if(pf)pf.addEventListener("submit",savePaymentFromForm);

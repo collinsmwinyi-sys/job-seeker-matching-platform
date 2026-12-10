@@ -1,6 +1,8 @@
 'use strict';
-/** Admin API: owner + staff auth, jobs, seekers, applications/outcomes
- *  (two-step: stage then approve), employer invites, team, payments. */
+/** Admin API: owner + employee (staff/admin/manager) auth, jobs,
+ *  seekers, applications/outcomes (two-step: stage then approve),
+ *  employer invites, team, payments. Roles are cumulative — see the
+ *  role-gates comment above the Zoho section. */
 const express = require('express');
 const store = require('./store');
 const { hashPassword, verifyPassword, newId, newToken, hashToken } = require('./security');
@@ -59,7 +61,8 @@ router.post('/login', (req, res) => {
   }
   const token = auth.createSession('admin', staff.id);
   auth.setSessionCookie(req, res, token);
-  res.json({ ok: true, role: 'staff', staff: { id: staff.id, name: staff.name, email: staff.email } });
+  const role = store.staffRoleOf(staff);
+  res.json({ ok: true, role, staff: { id: staff.id, name: staff.name, email: staff.email, role } });
 });
 
 router.post('/logout', auth.requireAdmin, (req, res) => {
@@ -68,12 +71,12 @@ router.post('/logout', auth.requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-router.get('/me', auth.requireAdmin, (req, res) => res.json({ admin: req.admin }));
+router.get('/me', auth.requireAdmin, (req, res) => res.json({ admin: auth.adminSummary(req.admin) }));
 
-/* Staff changing their own password (their workspace offers it; the
- * owner-only PATCH /staff/:id below is the owner's reset path). */
+/* Employees changing their own password (their workspace offers it;
+ * the PATCH /staff/:id below is the manager/owner reset path). */
 router.post('/staff/password', auth.requireAdmin, (req, res) => {
-  if (req.admin.role !== 'staff') return res.status(403).json({ error: 'Staff accounts only.' });
+  if (req.admin.role === 'owner') return res.status(403).json({ error: 'Employee accounts only.' });
   const { password } = req.body || {};
   if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
   req.admin.staff.passwordHash = hashPassword(password);
@@ -81,7 +84,7 @@ router.post('/staff/password', auth.requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-/* ---------- Jobs (owner + staff; staff get a jobs-only workspace) ---------- */
+/* ---------- Jobs (all employee roles + owner) ---------- */
 
 function jobFromBody(b, existing) {
   const job = existing || { id: newId('job'), status: 'open', createdAt: new Date().toISOString() };
@@ -117,9 +120,9 @@ router.post('/jobs', auth.requireAdmin, (req, res) => {
   const db = store.get();
   const job = jobFromBody(b);
   job.source = job.source || 'admin';
-  job.enteredBy = req.admin.role === 'staff' ? req.admin.staff.name : 'Overall Admin';
+  job.enteredBy = req.admin.staff ? req.admin.staff.name : 'Overall Admin';
   db.jobs.push(job);
-  if (req.admin.role === 'staff') req.admin.staff.jobsEntered = (req.admin.staff.jobsEntered || 0) + 1;
+  if (req.admin.staff) req.admin.staff.jobsEntered = (req.admin.staff.jobsEntered || 0) + 1;
   store.save();
   res.status(201).json({ ok: true, job });
 });
@@ -142,9 +145,20 @@ router.delete('/jobs/:id', auth.requireAdmin, auth.requireOwner, (req, res) => {
   res.json({ ok: true });
 });
 
-/* ---------- Everything below is owner-only ---------- */
+/* ---------- Role gates (cumulative: staff < admin < manager < owner) ----------
+ * Every route below names the lowest role allowed on it; higher roles
+ * inherit. Staff: seekers, documents, verification records (view),
+ * employer links (create/approve), jobs, support (seeker password
+ * reset, chat unblock). Admin adds: verification decisions, application
+ * outcomes, employer-link revoke/edit decisions. Manager adds: the
+ * payments ledger, fee/release/handover, and team management (except
+ * Manager accounts themselves). Owner only: Zoho connection, sample
+ * data, the blocked log, job delete, role changes. */
 
-router.use(auth.requireAdmin, auth.requireOwner);
+const staffPlus = [auth.requireAdmin];
+const adminPlus = [auth.requireAdmin, auth.requireAdminPlus];
+const managerPlus = [auth.requireAdmin, auth.requireManagerPlus];
+const ownerOnly = [auth.requireAdmin, auth.requireOwner];
 
 /* ---------- Zoho Mail API: one-time OAuth code exchange ----------
  * Zoho's API Console generates a short-lived, single-use authorization
@@ -156,7 +170,7 @@ router.use(auth.requireAdmin, auth.requireOwner);
  * and hands it to the mailer (integrations.setStoredZohoRefreshToken;
  * server.js re-loads it at boot). The token itself is NEVER returned
  * in the response — { ok: true } is all a success ever says. */
-router.post('/zoho/exchange', zohoExchangeLimit, async (req, res) => {
+router.post('/zoho/exchange', ownerOnly, zohoExchangeLimit, async (req, res) => {
   const db = store.get();
   if (!db.settings) db.settings = {};
   /* The owner may paste the client id/secret here (hosts with no env
@@ -189,7 +203,7 @@ router.post('/zoho/exchange', zohoExchangeLimit, async (req, res) => {
 
 /* ---------- Seekers ---------- */
 
-router.get('/seekers', (req, res) => {
+router.get('/seekers', staffPlus, (req, res) => {
   const db = store.get();
   res.json({
     seekers: db.seekers.map(s => ({
@@ -214,7 +228,7 @@ router.get('/seekers', (req, res) => {
  *    value a seeker can ever read) and clears the stage.
  * 3. cancel-staged discards the staged pick. */
 
-router.get('/applications', (req, res) => {
+router.get('/applications', adminPlus, (req, res) => {
   const db = store.get();
   res.json({
     applications: db.applications.map(a => {
@@ -231,7 +245,7 @@ router.get('/applications', (req, res) => {
   });
 });
 
-router.post('/applications/:id/stage-outcome', (req, res) => {
+router.post('/applications/:id/stage-outcome', adminPlus, (req, res) => {
   const { outcome } = req.body || {};
   if (!OUTCOMES.includes(outcome)) return res.status(400).json({ error: `Outcome must be one of: ${OUTCOMES.join(', ')}.` });
   const db = store.get();
@@ -242,7 +256,7 @@ router.post('/applications/:id/stage-outcome', (req, res) => {
   res.json({ ok: true, stagedOutcome: app.stagedOutcome, message: 'Outcome ready to approve — the seeker does not see this yet.' });
 });
 
-router.post('/applications/:id/approve-outcome', (req, res) => {
+router.post('/applications/:id/approve-outcome', adminPlus, (req, res) => {
   const db = store.get();
   const app = db.applications.find(a => a.id === req.params.id);
   if (!app) return res.status(404).json({ error: 'Application not found.' });
@@ -256,7 +270,7 @@ router.post('/applications/:id/approve-outcome', (req, res) => {
   res.json({ ok: true, outcome: app.outcome });
 });
 
-router.post('/applications/:id/cancel-staged', (req, res) => {
+router.post('/applications/:id/cancel-staged', adminPlus, (req, res) => {
   const db = store.get();
   const app = db.applications.find(a => a.id === req.params.id);
   if (!app) return res.status(404).json({ error: 'Application not found.' });
@@ -289,7 +303,7 @@ function inviteSummary(db, inv) {
   return out;
 }
 
-router.post('/invites', (req, res) => {
+router.post('/invites', staffPlus, (req, res) => {
   const { employerName, contactEmail } = req.body || {};
   if (!employerName || !contactEmail) return res.status(400).json({ error: 'Employer name and contact email are required.' });
   const db = store.get();
@@ -308,14 +322,14 @@ router.post('/invites', (req, res) => {
   res.status(201).json({ ok: true, invite: inviteSummary(db, inv), token, link: `/api/employer/${token}` });
 });
 
-router.get('/invites', (req, res) => {
+router.get('/invites', staffPlus, (req, res) => {
   const db = store.get();
   res.json({ invites: db.invites.map(inv => inviteSummary(db, inv)) });
 });
 
 function findInvite(db, id) { return db.invites.find(i => i.id === id); }
 
-router.post('/invites/:id/approve', (req, res) => {
+router.post('/invites/:id/approve', staffPlus, (req, res) => {
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
@@ -325,7 +339,7 @@ router.post('/invites/:id/approve', (req, res) => {
   res.json({ ok: true, invite: inviteSummary(db, inv) });
 });
 
-router.post('/invites/:id/revoke', (req, res) => {
+router.post('/invites/:id/revoke', adminPlus, (req, res) => {
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
@@ -342,7 +356,7 @@ router.post('/invites/:id/revoke', (req, res) => {
   res.json({ ok: true, status: inv.status });
 });
 
-router.post('/invites/:id/unblock-chat', (req, res) => {
+router.post('/invites/:id/unblock-chat', staffPlus, (req, res) => {
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
@@ -355,7 +369,7 @@ router.post('/invites/:id/unblock-chat', (req, res) => {
 
 /* Confirming an interview fee auto-records ONE Confirmed payment in the
  * ledger, deduplicated by release id (invite + seeker). Volunteering = KES 0. */
-router.post('/invites/:id/confirm-fee', (req, res) => {
+router.post('/invites/:id/confirm-fee', managerPlus, (req, res) => {
   const { seekerId, method, reference } = req.body || {};
   const db = store.get();
   const inv = findInvite(db, req.params.id);
@@ -372,7 +386,7 @@ router.post('/invites/:id/confirm-fee', (req, res) => {
 });
 
 /* Release is refused until the fee is confirmed paid for that candidate. */
-router.post('/invites/:id/release', (req, res) => {
+router.post('/invites/:id/release', managerPlus, (req, res) => {
   const { seekerId } = req.body || {};
   const db = store.get();
   const inv = findInvite(db, req.params.id);
@@ -389,7 +403,7 @@ router.post('/invites/:id/release', (req, res) => {
 });
 
 /* Handover: only after the employer decided "taking" for this candidate. */
-router.post('/invites/:id/confirm-handover', (req, res) => {
+router.post('/invites/:id/confirm-handover', managerPlus, (req, res) => {
   const { seekerId } = req.body || {};
   const db = store.get();
   const inv = findInvite(db, req.params.id);
@@ -401,7 +415,7 @@ router.post('/invites/:id/confirm-handover', (req, res) => {
 });
 
 /* Employer job-detail edits (post-approval) land as pending revisions. */
-router.post('/invites/:id/approve-edit', (req, res) => {
+router.post('/invites/:id/approve-edit', adminPlus, (req, res) => {
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv || !inv.pendingRevision) return res.status(404).json({ error: 'No pending revision for this invite.' });
@@ -418,7 +432,7 @@ router.post('/invites/:id/approve-edit', (req, res) => {
   res.json({ ok: true });
 });
 
-router.post('/invites/:id/reject-edit', (req, res) => {
+router.post('/invites/:id/reject-edit', adminPlus, (req, res) => {
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
@@ -428,23 +442,39 @@ router.post('/invites/:id/reject-edit', (req, res) => {
   res.json({ ok: true });
 });
 
-/* ---------- Team (staff accounts; staff are jobs-only, enforced in the
- * jobs routes above and by requireOwner on everything else) ---------- */
+/* ---------- Team (employee accounts) ----------
+ * Manager+ manage the team, with two hard limits for managers: they
+ * cannot create or touch a Manager account, and they cannot change
+ * anyone's role. Appointing/removing a Manager and all role changes
+ * are owner-only. The owner sees and manages everyone. */
 
-router.post('/staff', (req, res) => {
-  const { name, email, password } = req.body || {};
+function staffPublic(s) {
+  return { id: s.id, name: s.name, email: s.email, role: store.staffRoleOf(s), active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample };
+}
+
+router.post('/staff', managerPlus, (req, res) => {
+  const { name, email, password, role } = req.body || {};
   if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and a temporary password are required.' });
+  const wantRole = role === undefined ? 'staff' : role;
+  if (!store.STAFF_ROLES.includes(wantRole)) return res.status(400).json({ error: 'Role must be one of: staff, admin, manager.' });
+  if (wantRole === 'manager' && req.admin.role !== 'owner') {
+    return res.status(403).json({ error: 'Only the Overall Admin can appoint a Manager.' });
+  }
   const db = store.get();
   const normEmail = String(email).trim().toLowerCase();
   if (db.staff.some(s => s.email === normEmail)) return res.status(409).json({ error: 'A staff account with this email already exists.' });
-  const staff = { id: newId('staff'), name: String(name), email: normEmail, passwordHash: hashPassword(password), active: true, jobsEntered: 0, createdAt: new Date().toISOString() };
+  const staff = { id: newId('staff'), name: String(name), email: normEmail, passwordHash: hashPassword(password), role: wantRole, active: true, jobsEntered: 0, createdAt: new Date().toISOString() };
   db.staff.push(staff);
   store.save();
-  res.status(201).json({ ok: true, staff: { id: staff.id, name: staff.name, email: staff.email, active: staff.active, jobsEntered: 0 } });
+  res.status(201).json({ ok: true, staff: staffPublic(staff) });
 });
 
-router.get('/staff', (req, res) => {
-  res.json({ staff: store.get().staff.map(s => ({ id: s.id, name: s.name, email: s.email, active: s.active, jobsEntered: s.jobsEntered || 0, createdAt: s.createdAt, sample: !!s.sample })) });
+router.get('/staff', managerPlus, (req, res) => {
+  let rows = store.get().staff;
+  // A manager manages Staff and Admins only — Manager accounts are
+  // not listed to them at all.
+  if (req.admin.role === 'manager') rows = rows.filter(s => store.staffRoleOf(s) !== 'manager');
+  res.json({ staff: rows.map(staffPublic) });
 });
 
 /* Admin-assisted password reset (the Seekers tab's "Reset password"
@@ -453,7 +483,7 @@ router.get('/staff', (req, res) => {
  * seeker contacts support and the admin sets a new password here. The
  * seeker's existing sessions are invalidated, so the old login stops
  * working everywhere. */
-router.post('/seekers/:id/reset-password', (req, res) => {
+router.post('/seekers/:id/reset-password', staffPlus, (req, res) => {
   const { password } = req.body || {};
   if (!password || String(password).length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters.' });
   const db = store.get();
@@ -467,7 +497,7 @@ router.post('/seekers/:id/reset-password', (req, res) => {
 
 /* Revoke a seeker's verification (the Verifications tab's only action):
  * the record stays as a revoked record; the seeker can verify again. */
-router.post('/seekers/:id/revoke-verification', (req, res) => {
+router.post('/seekers/:id/revoke-verification', adminPlus, (req, res) => {
   const db = store.get();
   const seeker = db.seekers.find(s => s.id === req.params.id);
   if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
@@ -477,23 +507,34 @@ router.post('/seekers/:id/revoke-verification', (req, res) => {
   res.json({ ok: true, verification: seeker.verification });
 });
 
-router.patch('/staff/:id', (req, res) => {
+router.patch('/staff/:id', managerPlus, (req, res) => {
   const db = store.get();
   const staff = db.staff.find(s => s.id === req.params.id);
   if (!staff) return res.status(404).json({ error: 'Staff account not found.' });
+  // Managers manage Staff and Admins only — a Manager account is
+  // untouchable to them (no deactivation, no reset, nothing).
+  if (req.admin.role === 'manager' && store.staffRoleOf(staff) === 'manager') {
+    return res.status(403).json({ error: 'Only the Overall Admin can manage a Manager account.' });
+  }
   const b = req.body || {};
+  if (b.role !== undefined) {
+    // Role changes (appointing/removing a Manager included) are owner-only.
+    if (req.admin.role !== 'owner') return res.status(403).json({ error: 'Only the Overall Admin can change roles.' });
+    if (!store.STAFF_ROLES.includes(b.role)) return res.status(400).json({ error: 'Role must be one of: staff, admin, manager.' });
+    staff.role = b.role;
+  }
   if (b.active !== undefined) {
     staff.active = !!b.active;
     if (!staff.active) db.sessions = db.sessions.filter(s => s.userId !== staff.id); // deactivation ends sessions
   }
-  if (b.password) staff.passwordHash = hashPassword(b.password); // owner password reset
+  if (b.password) staff.passwordHash = hashPassword(b.password); // manager/owner password reset
   store.save();
-  res.json({ ok: true });
+  res.json({ ok: true, staff: staffPublic(staff) });
 });
 
 /* ---------- Payments ledger ---------- */
 
-router.get('/payments', (req, res) => {
+router.get('/payments', managerPlus, (req, res) => {
   const db = store.get();
   let rows = db.payments;
   const { employer, type, status } = req.query;
@@ -503,7 +544,7 @@ router.get('/payments', (req, res) => {
   res.json({ payments: rows });
 });
 
-router.get('/payments/totals', (req, res) => {
+router.get('/payments/totals', managerPlus, (req, res) => {
   const db = store.get();
   const sum = st => db.payments.filter(p => p.status === st).reduce((a, p) => a + (Number(p.amountKes) || 0), 0);
   res.json({
@@ -512,7 +553,7 @@ router.get('/payments/totals', (req, res) => {
   });
 });
 
-router.post('/payments', (req, res) => {
+router.post('/payments', managerPlus, (req, res) => {
   const b = req.body || {};
   if (b.amountKes === undefined || !b.type) return res.status(400).json({ error: 'type and amountKes are required.' });
   const db = store.get();
@@ -531,7 +572,7 @@ router.post('/payments', (req, res) => {
   res.status(201).json({ ok: true, payment: row });
 });
 
-router.patch('/payments/:id', (req, res) => {
+router.patch('/payments/:id', managerPlus, (req, res) => {
   const db = store.get();
   const row = db.payments.find(p => p.id === req.params.id);
   if (!row) return res.status(404).json({ error: 'Payment not found.' });
@@ -542,7 +583,7 @@ router.patch('/payments/:id', (req, res) => {
   res.json({ ok: true, payment: row });
 });
 
-router.delete('/payments/:id', (req, res) => {
+router.delete('/payments/:id', managerPlus, (req, res) => {
   const db = store.get();
   db.payments = db.payments.filter(p => p.id !== req.params.id);
   store.save();
@@ -550,21 +591,21 @@ router.delete('/payments/:id', (req, res) => {
 });
 
 /* Redacted copies of blocked chat messages (admin-only by design). */
-router.get('/blocked-log', (req, res) => res.json({ blocked: store.get().blockedLog }));
+router.get('/blocked-log', ownerOnly, (req, res) => res.json({ blocked: store.get().blockedLog }));
 
 /* ---------- Sample data (Phase 2) ----------
  * The same sample world the standalone demo ships, in server records.
  * Loading is idempotent; removing deletes exactly the sample records. */
-router.get('/seed-status', (req, res) => res.json({ present: seed.samplePresent(store.get()) }));
+router.get('/seed-status', ownerOnly, (req, res) => res.json({ present: seed.samplePresent(store.get()) }));
 
-router.post('/seed', (req, res) => {
+router.post('/seed', ownerOnly, (req, res) => {
   const db = store.get();
   const built = seed.buildSampleWorld(db);
   if (built) store.save();
   res.json({ ok: true, seeded: built, alreadyPresent: !built });
 });
 
-router.post('/unseed', (req, res) => {
+router.post('/unseed', ownerOnly, (req, res) => {
   const db = store.get();
   seed.removeSampleWorld(db);
   store.save();

@@ -210,7 +210,7 @@ function buildSampleWorld(db) {
 
   db.staff.push({
     id: 'staff_sample_kevin', name: 'Kevin Maina', email: 'kevin.staff@matchwork.demo',
-    passwordHash: hashPassword(DEMO_PASSWORD), active: true, jobsEntered: 3,
+    passwordHash: hashPassword(DEMO_PASSWORD), role: 'staff', active: true, jobsEntered: 3,
     createdAt: daysAgoISO(20), sample: true
   });
 
