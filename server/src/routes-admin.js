@@ -9,7 +9,7 @@ const { OUTCOMES, MONEY_PLAN } = require('./money');
 const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
 const { notifyOutcome, notifyRelease } = require('./notify');
-const { exchangeZohoCode, setStoredZohoRefreshToken } = require('./integrations');
+const { exchangeZohoCode, setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret } = require('./integrations');
 const { rateLimit } = require('./ratelimit');
 const seed = require('./seed');
 
@@ -49,7 +49,7 @@ router.post('/login', (req, res) => {
       : (db.owner && verifyPassword(password || '', db.owner.passwordHash));
     if (!ok) return res.status(401).json({ error: 'Admin password is incorrect.' });
     const token = auth.createSession('admin', 'owner');
-    auth.setSessionCookie(res, token);
+    auth.setSessionCookie(req, res, token);
     // Cookie-only auth: the session token is never returned in the body.
     return res.json({ ok: true, role: 'owner' });
   }
@@ -58,7 +58,7 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Staff email or password is incorrect, or the account is inactive.' });
   }
   const token = auth.createSession('admin', staff.id);
-  auth.setSessionCookie(res, token);
+  auth.setSessionCookie(req, res, token);
   res.json({ ok: true, role: 'staff', staff: { id: staff.id, name: staff.name, email: staff.email } });
 });
 
@@ -99,6 +99,14 @@ function jobFromBody(b, existing) {
   if (b.requiredDocsNote !== undefined) job.requiredDocsNote = String(b.requiredDocsNote);
   if (b.interviewRequired !== undefined) job.interviewRequired = b.interviewRequired !== false;
   if (b.pay !== undefined) job.pay = b.pay; // { kind: 'paid'|'unpaid', label, detail } or null
+  // Job type: permanent is the default; contract fields only ever
+  // exist on a contract role (same contract as the employer routes).
+  if (b.jobType !== undefined) job.jobType = b.jobType === 'contract' ? 'contract' : 'permanent';
+  if (b.contractMonths !== undefined) { const m = Number(b.contractMonths); job.contractMonths = Number.isFinite(m) && m >= 1 ? Math.round(m) : null; }
+  if (b.contractRenewable !== undefined) job.contractRenewable = !!b.contractRenewable;
+  job.jobType = job.jobType === 'contract' ? 'contract' : 'permanent';
+  if (job.jobType !== 'contract') { job.contractMonths = null; job.contractRenewable = false; }
+  else if (job.contractMonths != null) job.contractMonths = Math.round(Number(job.contractMonths)) || null;
   if (b.status && ['open', 'closed'].includes(b.status)) job.status = b.status;
   return job;
 }
@@ -149,15 +157,30 @@ router.use(auth.requireAdmin, auth.requireOwner);
  * server.js re-loads it at boot). The token itself is NEVER returned
  * in the response — { ok: true } is all a success ever says. */
 router.post('/zoho/exchange', zohoExchangeLimit, async (req, res) => {
-  if (!process.env.ZOHO_CLIENT_ID || !process.env.ZOHO_CLIENT_SECRET) {
+  const db = store.get();
+  if (!db.settings) db.settings = {};
+  /* The owner may paste the client id/secret here (hosts with no env
+   * dashboard, e.g. the VPS): they are saved into the owner-only
+   * settings on this server and used for this and future exchanges.
+   * They are never returned in any response. */
+  const body = req.body || {};
+  const clientId = String(body.clientId || '').trim();
+  const clientSecret = String(body.clientSecret || '').trim();
+  if (clientId && clientSecret) {
+    db.settings.zohoClientId = clientId;
+    db.settings.zohoClientSecret = clientSecret;
+    setStoredZohoClient(clientId, clientSecret);
+    store.save();
+  } else if (db.settings.zohoClientId && db.settings.zohoClientSecret) {
+    setStoredZohoClient(db.settings.zohoClientId, db.settings.zohoClientSecret);
+  }
+  if (!zohoClientId() || !zohoClientSecret()) {
     return res.status(501).json({ ok: false, error: 'zoho client not configured' });
   }
-  const code = String((req.body || {}).code || '').trim();
+  const code = String(body.code || '').trim();
   if (!code) return res.status(400).json({ ok: false, error: 'code required' });
   const result = await exchangeZohoCode(code);
   if (!result.ok) return res.status(400).json({ ok: false, error: result.error });
-  const db = store.get();
-  if (!db.settings) db.settings = {};
   db.settings.zohoRefreshToken = result.refreshToken;
   setStoredZohoRefreshToken(result.refreshToken);
   store.save();
@@ -387,6 +410,7 @@ router.post('/invites/:id/approve-edit', (req, res) => {
     const rev = inv.pendingRevision;
     for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (rev[k] !== undefined) job[k] = rev[k];
     for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(rev[k])) job[k] = rev[k];
+    for (const k of ['jobType', 'contractMonths', 'contractRenewable']) if (rev[k] !== undefined) job[k] = rev[k];
     if (rev.pay !== undefined) job.pay = rev.pay;
   }
   inv.pendingRevision = null;

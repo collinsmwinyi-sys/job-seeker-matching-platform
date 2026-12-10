@@ -248,6 +248,24 @@ function zohoRefreshToken() {
   return process.env.ZOHO_REFRESH_TOKEN || storedZohoRefreshToken;
 }
 
+/* The client id/secret can also live in the owner-only settings
+ * (saved from the admin panel on hosts with no env dashboard, e.g.
+ * the VPS): env wins when both exist. Values are never logged. */
+let storedZohoClient = null;
+
+function zohoClientId() {
+  return process.env.ZOHO_CLIENT_ID || (storedZohoClient && storedZohoClient.id) || null;
+}
+
+function zohoClientSecret() {
+  return process.env.ZOHO_CLIENT_SECRET || (storedZohoClient && storedZohoClient.secret) || null;
+}
+
+function setStoredZohoClient(id, secret) {
+  storedZohoClient = (id && secret) ? { id: String(id), secret: String(secret) } : null;
+  zohoTokenCache = { value: null, expiresAt: 0 };
+}
+
 function setStoredZohoRefreshToken(token) {
   storedZohoRefreshToken = token ? String(token) : null;
   // An access token minted from a previous refresh token must not be
@@ -256,7 +274,7 @@ function setStoredZohoRefreshToken(token) {
 }
 
 function zohoApiConfigured() {
-  return !!(process.env.ZOHO_CLIENT_ID && process.env.ZOHO_CLIENT_SECRET && zohoRefreshToken());
+  return !!(zohoClientId() && zohoClientSecret() && zohoRefreshToken());
 }
 
 function mailerConfigured() {
@@ -327,8 +345,8 @@ async function zohoAccessToken() {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'refresh_token',
-      client_id: String(process.env.ZOHO_CLIENT_ID),
-      client_secret: String(process.env.ZOHO_CLIENT_SECRET),
+      client_id: String(zohoClientId()),
+      client_secret: String(zohoClientSecret()),
       refresh_token: String(zohoRefreshToken())
     }).toString()
   }, 'token');
@@ -358,8 +376,8 @@ async function exchangeZohoCode(code) {
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code: String(code),
-        client_id: String(process.env.ZOHO_CLIENT_ID),
-        client_secret: String(process.env.ZOHO_CLIENT_SECRET)
+        client_id: String(zohoClientId()),
+        client_secret: String(zohoClientSecret())
       }).toString()
     }, 'token');
     const data = await res.json().catch(() => ({}));
@@ -677,6 +695,6 @@ module.exports = {
   mpesa, mpesaConfigured, normalizePhone, getAccessToken, stkPush,
   verifyIdentity, faceProviderName,
   sendMail, mailerConfigured, smtpConfigured, zohoApiConfigured, mailFrom,
-  setStoredZohoRefreshToken, exchangeZohoCode,
+  setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret, exchangeZohoCode,
   payments, faceMatch, email, mediaStorage
 };
