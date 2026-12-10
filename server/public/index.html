@@ -92,6 +92,21 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
 .vans video{width:400px;max-width:100%;aspect-ratio:4/3;object-fit:cover}
 @media(max-width:640px){.vstage{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "cam" "ctrl";row-gap:14px}.vpip{width:320px;height:auto;min-height:0;align-self:start;aspect-ratio:16/9}#vReview video,.vans video{width:320px;aspect-ratio:16/9}}
 .admintabpane{margin-top:4px}
+/* --- Admin panel: left tab rail + right pane (click a tab on the left,
+ * the right side changes — only the active section shows) --- */
+.adminlayout{display:flex;gap:22px;align-items:flex-start;margin-top:14px}
+.admintabs{display:grid;gap:4px;min-width:184px;flex-shrink:0}
+.admintabs .atab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14.5px;color:var(--ink);cursor:pointer;font:inherit}
+.admintabs .atab:hover{background:var(--soft)}
+.admintabs .atab.on{background:var(--soft);color:var(--brand)}
+.adminpanes{flex:1;min-width:0}
+.adminpanes .admintabpane{margin-top:0}
+.adminpanes .admintabpane>h3:first-child{margin-top:0}
+@media(max-width:920px){.adminlayout{flex-direction:column}.admintabs{display:flex;overflow-x:auto;padding-bottom:4px;width:100%}.admintabs .atab{white-space:nowrap;width:auto}}
+/* While an admin/staff session is active the top nav drops its public
+ * Log in / Register prompts (same rule as a seeker session) and shows
+ * the admin sign-out in their place. */
+body.admin-in .pub-link{display:none}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 /* --- Screen system (one journey screen at a time) --- */
@@ -210,6 +225,7 @@ body.logged-in .pub-link{display:none}
 <div class="navright">
 <nav class="navlinks"><a href="#" id="navHome">Home</a><a href="#" id="navRegister" class="pub-link">Register</a><a href="#" id="navLogin" class="pub-link">Log in</a></nav>
 <div class="userarea hidden" id="userArea"><span id="userGreeting"></span><button class="btn logoutbtn" id="logoutBtn" type="button" style="padding:9px 16px">Log out</button></div>
+<div class="userarea hidden" id="adminNavArea"><span id="adminGreeting"></span><button class="btn logoutbtn" id="navAdminLogout" type="button" style="padding:9px 16px">Sign out</button></div>
 </div>
 </div></header>
 
@@ -678,7 +694,7 @@ body.logged-in .pub-link{display:none}
 </form>
 </div>
 <div class="card hidden" id="adminSetPwCard">
-<div class="matchtop"><h2 style="margin:0">Set your password</h2><button class="btn logoutbtn" id="adminSetPwLogout" type="button">Admin log out</button></div>
+<div class="matchtop"><h2 style="margin:0">Set your password</h2><button class="btn logoutbtn" id="adminSetPwLogout" type="button">Sign out</button></div>
 <p class="sub">Welcome — your employee account was created with a temporary password. Set your own password now: only then does your workspace open. Nobody else knows this password, not even the Overall Admin. If you ever forget it, the Overall Admin or a manager can reset it for you — and you will set a new one of your own again at that next sign-in.</p>
 <form id="adminSetPwForm">
 <label for="adminSetPwNew">New password (at least 8 characters)</label>
@@ -690,36 +706,21 @@ body.logged-in .pub-link{display:none}
 </form>
 </div>
 <div class="card hidden" id="adminPanel">
-<div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Admin log out</button></div>
+<div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Sign out</button></div>
+<p class="sub" id="adminSignedInAs" style="margin:8px 0 0"></p>
 <div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
-<div id="adminSampleSection" style="margin:14px 0">
-<h3>Sample data</h3>
-<p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
-<div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
-<p class="formmsg" id="sampleStatus"></p>
+<div class="adminlayout">
+<div class="admintabs" id="adminTabBar" role="tablist" aria-label="Admin panel sections">
+<button type="button" class="atab on" data-atab="tabJobs">Jobs</button>
+<button type="button" class="atab" data-atab="tabSeekers">Seekers</button>
+<button type="button" class="atab" data-atab="tabVerifications">Verifications</button>
+<button type="button" class="atab" data-atab="tabApps">Applications</button>
+<button type="button" class="atab" data-atab="tabInvites">Employer Links</button>
+<button type="button" class="atab" data-atab="tabPayments">Payments</button>
+<button type="button" class="atab" data-atab="tabTeam">Team</button>
+<button type="button" class="atab" data-atab="tabSettings">Settings</button>
 </div>
-<div id="adminZohoSection" style="margin:14px 0">
-<h3>Email (Zoho Mail API)</h3>
-<p class="sub">MatchWork sends its email — password resets, email address verification, and match and outcome notifications — through the Zoho Mail API. Use this section to connect Zoho sending, or to reconnect it if the connection is ever replaced.</p>
-<p class="sub">First time on this server: paste the Self Client's Client ID and Client Secret from the Zoho API console — they are saved on this server only, never shown again. Then, in the console (Self Client → Generate Code, scopes ZohoMail.accounts.READ,ZohoMail.messages.CREATE), generate a code and paste it here within its validity window.</p>
-<label for="zohoClientIdInput">Zoho Client ID</label>
-<input type="text" id="zohoClientIdInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
-<label for="zohoClientSecretInput">Zoho Client Secret</label>
-<input type="password" id="zohoClientSecretInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
-<label for="zohoCodeInput">One-time Zoho code</label>
-<input type="text" id="zohoCodeInput" autocomplete="off" placeholder="Paste the code from the Zoho API console">
-<div class="btnrow"><button class="btn" id="zohoConnectBtn" type="button">Connect Zoho</button></div>
-<p class="formmsg" id="zohoConnectMsg"></p>
-</div>
-<div class="btnrow" id="adminTabBar" style="margin:12px 0">
-<button type="button" class="btn small" data-atab="tabJobs">Jobs</button>
-<button type="button" class="btn ghost small" data-atab="tabSeekers">Seekers</button>
-<button type="button" class="btn ghost small" data-atab="tabVerifications">Verifications</button>
-<button type="button" class="btn ghost small" data-atab="tabApps">Applications</button>
-<button type="button" class="btn ghost small" data-atab="tabInvites">Employer Links</button>
-<button type="button" class="btn ghost small" data-atab="tabPayments">Payments</button>
-<button type="button" class="btn ghost small" data-atab="tabTeam">Team</button>
-</div>
+<div class="adminpanes">
 <div class="admintabpane" id="tabJobs">
 <h3>Backend Jobs &amp; Employers</h3>
 <p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
@@ -856,6 +857,28 @@ body.logged-in .pub-link{display:none}
 </form>
 <div id="adminTeamList"></div>
 </div>
+<div class="admintabpane hidden" id="tabSettings">
+<div id="adminSampleSection" style="margin:14px 0">
+<h3>Sample data</h3>
+<p class="sub">Load a clearly-labelled sample dataset — sample employers, jobs, job seekers at every stage, a sample staff account, sample payments and sample employer invites — so you can test every screen. Sample records are tagged and show a <span class="badge b-warn">Sample data</span> badge. Removing sample data deletes <em>only</em> the sample records; anything you created yourself stays.</p>
+<div class="samplectl"><button class="btn" id="sampleLoadBtn" type="button">Load sample data</button><button class="btn ghost" id="sampleRemoveBtn" type="button">Remove sample data / Reset</button></div>
+<p class="formmsg" id="sampleStatus"></p>
+</div>
+<div id="adminZohoSection" style="margin:14px 0">
+<h3>Email (Zoho Mail API)</h3>
+<p class="sub">MatchWork sends its email — password resets, email address verification, and match and outcome notifications — through the Zoho Mail API. Use this section to connect Zoho sending, or to reconnect it if the connection is ever replaced.</p>
+<p class="sub">First time on this server: paste the Self Client's Client ID and Client Secret from the Zoho API console — they are saved on this server only, never shown again. Then, in the console (Self Client → Generate Code, scopes ZohoMail.accounts.READ,ZohoMail.messages.CREATE), generate a code and paste it here within its validity window.</p>
+<label for="zohoClientIdInput">Zoho Client ID</label>
+<input type="text" id="zohoClientIdInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
+<label for="zohoClientSecretInput">Zoho Client Secret</label>
+<input type="password" id="zohoClientSecretInput" autocomplete="off" placeholder="From the Zoho API console → Client Secret tab">
+<label for="zohoCodeInput">One-time Zoho code</label>
+<input type="text" id="zohoCodeInput" autocomplete="off" placeholder="Paste the code from the Zoho API console">
+<div class="btnrow"><button class="btn" id="zohoConnectBtn" type="button">Connect Zoho</button></div>
+<p class="formmsg" id="zohoConnectMsg"></p>
+</div>
+</div>
+</div>
 </div>
 </section>
 </main>
@@ -969,7 +992,7 @@ function needAccountFirst(){if(!state.account){alert("Register first — Step 1 
 function isVerified(){return !!(state.account&&state.account.verified)}
 function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session.email)===norm(state.account.email))}
 function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
-function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);const rex=$("registerExists");if(rex){rex.classList.toggle("hidden",!state.account);if(state.account)$("registerExistsEmail").textContent=state.account.email||""}$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")";$("chipName").textContent=state.account.name||"";$("chipAvatar").textContent=initialsOf(state.account.name||"");renderProfileCard();renderHome()}updateMenuBadges()}
+function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);const rex=$("registerExists");if(rex){rex.classList.toggle("hidden",!state.account);if(state.account)$("registerExistsEmail").textContent=state.account.email||""}$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")";$("chipName").textContent=state.account.name||"";$("chipAvatar").textContent=initialsOf(state.account.name||"");renderProfileCard();renderHome()}updateMenuBadges();renderSiteNav()}
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
@@ -2612,16 +2635,44 @@ function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIV
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
 function refreshSeekerMatches(){if(canAccessWorkspace()&&introFullyDone())runMatching()}
 function openAdmin(){showScreen("admin");renderAdmin();window.scrollTo({top:0,behavior:"smooth"})}
-let adminTab="tabJobs";
-function showAdminTab(id){
-  adminTab=id;
-  ["tabJobs","tabSeekers","tabVerifications","tabApps","tabInvites","tabPayments","tabTeam"].forEach(t=>{const p=$(t);if(p)p.classList.toggle("hidden",t!==id)});
-  document.querySelectorAll("[data-atab]").forEach(b=>{b.className=(b.getAttribute("data-atab")===id?"btn small":"btn ghost small")});
-}
 /* The lowest cumulative level each panel tab needs. Tabs (and their
  * buttons) above the signed-in role's level are hidden and their
- * content cleared — the server enforces the same gates. */
-const ADMIN_TAB_LEVELS={tabJobs:1,tabSeekers:1,tabVerifications:1,tabApps:2,tabInvites:1,tabPayments:3,tabTeam:3};
+ * content cleared — the server enforces the same gates. Settings
+ * holds the owner-only sections (Sample data + Email/Zoho). */
+const ADMIN_TAB_LEVELS={tabJobs:1,tabSeekers:1,tabVerifications:1,tabApps:2,tabInvites:1,tabPayments:3,tabTeam:3,tabSettings:4};
+/* The panel remembers the last-open tab per browser (the same pattern
+ * as the StudyHuman backend's studyhuman_admin_tab_v1). */
+const ADMIN_TAB_KEY="matchwork_admin_tab_v1";
+function storedAdminTab(){try{const t=localStorage.getItem(ADMIN_TAB_KEY);return t&&Object.prototype.hasOwnProperty.call(ADMIN_TAB_LEVELS,t)?t:"tabJobs"}catch(e){return "tabJobs"}}
+let adminTab=storedAdminTab();
+let adminWasAuthed=false;
+function showAdminTab(id){
+  if(!Object.prototype.hasOwnProperty.call(ADMIN_TAB_LEVELS,id))id="tabJobs";
+  adminTab=id;
+  try{localStorage.setItem(ADMIN_TAB_KEY,id)}catch(e){}
+  Object.keys(ADMIN_TAB_LEVELS).forEach(t=>{const p=$(t);if(p)p.classList.toggle("hidden",t!==id)});
+  document.querySelectorAll("[data-atab]").forEach(b=>{b.classList.toggle("on",b.getAttribute("data-atab")===id)});
+}
+/* The top site nav mirrors the browser's one active login: while an
+ * admin/staff session is active, the public Log in / Register prompts
+ * are dropped (body.admin-in — the same rule body.logged-in applies
+ * for seekers) and the nav shows who is signed in, with a Sign out
+ * action, instead. */
+function renderSiteNav(){
+  const adminOn=!!adminAuthed;
+  document.body.classList.toggle("admin-in",adminOn);
+  const aa=$("adminNavArea");if(aa)aa.classList.toggle("hidden",!adminOn);
+  if(adminOn){
+    const g=$("adminGreeting");if(g)g.textContent="Signed in as "+currentAdminName();
+    const ua=$("userArea");if(ua)ua.classList.add("hidden");
+  }
+}
+/* Signing out of the panel clears the admin session and returns the
+ * person to the public site as a visitor — nav back to Home /
+ * Register / Log in, no panel content, no leftover admin state. */
+function adminSignOut(){
+  setAdminRole(null);clearActiveLogin();renderAdmin();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"});
+}
 function renderAdmin(){
   const rec=adminRecord();
   const auth=$("adminAuthCard"),panel=$("adminPanel");if(!auth||!panel)return;
@@ -2631,7 +2682,12 @@ function renderAdmin(){
   panel.classList.toggle("hidden",!adminAuthed||mustSet);
   $("adminSetupForm").classList.toggle("hidden",!!rec);
   $("adminLoginForm").classList.toggle("hidden",!rec);
-  if(!adminAuthed)return;
+  renderSiteNav();
+  if(!adminAuthed){adminWasAuthed=false;return}
+  /* A fresh sign-in reopens the tab the panel was last left on. */
+  if(!adminWasAuthed)adminTab=storedAdminTab();
+  adminWasAuthed=true;
+  const who=$("adminSignedInAs");if(who)who.textContent="Signed in as "+currentAdminName();
   if(mustSet)return; // forced set-password screen only — no workspace, no tabs
   const owner=adminRole==="owner";
   const lvl=adminLevel();
@@ -2945,8 +3001,9 @@ function initAdmin(){
     if(hash!==rec.hash){msg.textContent="That admin password is not correct. Please check it and try again.";return}
     const displacedRole=claimSession("owner");setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
   });
-  $("adminLogout").addEventListener("click",()=>{setAdminRole(null);clearActiveLogin();renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
-  const setPwLogout=$("adminSetPwLogout");if(setPwLogout)setPwLogout.addEventListener("click",()=>{setAdminRole(null);clearActiveLogin();renderAdmin();const a=$("adminArea");if(a&&a.scrollIntoView)try{a.scrollIntoView({behavior:"smooth"})}catch(e){}});
+  $("adminLogout").addEventListener("click",()=>adminSignOut());
+  const setPwLogout=$("adminSetPwLogout");if(setPwLogout)setPwLogout.addEventListener("click",()=>adminSignOut());
+  const navLogout=$("navAdminLogout");if(navLogout)navLogout.addEventListener("click",()=>adminSignOut());
   $("adminJobForm").addEventListener("submit",e=>{
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;

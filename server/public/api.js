@@ -1422,12 +1422,14 @@ function installIntercepts() {
   document.addEventListener('click', function (e) {
     if (!SERVER) return;
     var t = e.target;
-    if (t && (t.id === 'adminLogout' || t.id === 'adminSetPwLogout')) {
+    if (t && (t.id === 'adminLogout' || t.id === 'adminSetPwLogout' || t.id === 'navAdminLogout')) {
       e.preventDefault(); e.stopPropagation();
       if (MWCore.getToken('admin')) { api.admin.logout().catch(function () {}); MWCore.setToken('admin', null); }
       setAdminRole(null); clearActiveLogin(); cache.invites = []; cache.seekers = []; cache.applications = [];
       renderAdmin();
-      var a = $('adminArea'); if (a && a.scrollIntoView) try { a.scrollIntoView({ behavior: 'smooth' }); } catch (err) {}
+      /* Sign-out returns the person to the public site as a visitor. */
+      showScreen('landing');
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
       return;
     }
     if (t && t.id === 'adminResetJobs') {

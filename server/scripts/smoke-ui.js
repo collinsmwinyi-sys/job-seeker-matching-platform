@@ -310,6 +310,95 @@ async function domTest() {
     check('DOM: My Matches badge hides at zero matches',
       ev('computeMatches().length') === 0 &&
       ev('document.getElementById("navMatchesCount").classList.contains("hidden")') === true);
+
+    /* ---- Admin panel: tabbed layout + signed-in state ----
+     * Helpers read the real DOM the server-mode page renders. */
+    const vis = id => ev('!document.getElementById("' + id + '").classList.contains("hidden")');
+    const tabBtnHidden = t => ev('document.querySelector(\'[data-atab="' + t + '"]\').classList.contains("hidden")');
+    const visiblePanes = () => ev('document.querySelectorAll(".admintabpane:not(.hidden)").length');
+    async function adminLogin(email, pw) {
+      ev('document.getElementById("adminLoginEmail").value = ' + JSON.stringify(email));
+      ev('document.getElementById("adminLoginPw").value = ' + JSON.stringify(pw));
+      ev('document.getElementById("adminLoginForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }))');
+      for (let i = 0; i < 80; i++) { await sleep(250); if (ev('adminAuthed === true') && vis('adminPanel')) break; }
+    }
+
+    /* Signed out: the panel page shows ONLY the log-in card, and the top
+     * nav keeps its public prompts. */
+    ev('openAdmin()');
+    check('DOM: signed-out panel shows only the admin log-in card (no panel, no sections)',
+      vis('adminAuthCard') && !vis('adminPanel') && !vis('adminSetPwCard'));
+    check('DOM: signed-out nav shows Log in and no admin sign-out',
+      !vis('adminNavArea') && ev('document.body.classList.contains("admin-in")') === false &&
+      ev('window.getComputedStyle(document.getElementById("navLogin")).display') !== 'none');
+
+    /* Owner sign-in through the real form: the log-in card disappears,
+     * the panel header names the signed-in admin, and the top nav swaps
+     * Log in / Register for the admin sign-out. */
+    await adminLogin('', 'adminpass123');
+    check('DOM: owner sign-in hides the log-in card and opens the panel',
+      ev('adminAuthed') === true && !vis('adminAuthCard') && vis('adminPanel'));
+    check('DOM: panel header and nav name the signed-in Overall Admin',
+      /Overall Admin/.test(ev('document.getElementById("adminSignedInAs").textContent')) &&
+      /Overall Admin/.test(ev('document.getElementById("adminGreeting").textContent')) && vis('adminNavArea'));
+    check('DOM: while an admin is signed in the nav drops Log in / Register',
+      ev('document.body.classList.contains("admin-in")') === true &&
+      ev('window.getComputedStyle(document.getElementById("navLogin")).display') === 'none' &&
+      ev('window.getComputedStyle(document.getElementById("navRegister")).display') === 'none');
+
+    /* Tabs: the owner sees every tab; only the active pane shows. */
+    check('DOM: owner sees all panel tabs including Settings',
+      ['tabJobs', 'tabSeekers', 'tabVerifications', 'tabApps', 'tabInvites', 'tabPayments', 'tabTeam', 'tabSettings'].every(t => !tabBtnHidden(t)));
+    check('DOM: Jobs pane is the default and the only visible pane', vis('tabJobs') && visiblePanes() === 1);
+    ev('document.querySelector(\'[data-atab="tabSeekers"]\').click()');
+    check('DOM: clicking Seekers on the left swaps the right pane to Seekers only',
+      vis('tabSeekers') && !vis('tabJobs') && visiblePanes() === 1 &&
+      ev('document.querySelector(\'[data-atab="tabSeekers"]\').classList.contains("on")') === true);
+    check('DOM: the open tab is remembered for the next visit',
+      ev('localStorage.getItem("matchwork_admin_tab_v1")') === 'tabSeekers');
+    ev('document.querySelector(\'[data-atab="tabSettings"]\').click()');
+    check('DOM: Settings tab holds the Sample data and Email (Zoho) sections',
+      vis('tabSettings') && visiblePanes() === 1 &&
+      ev('document.getElementById("tabSettings").contains(document.getElementById("adminSampleSection"))') === true &&
+      ev('document.getElementById("tabSettings").contains(document.getElementById("adminZohoSection"))') === true);
+
+    /* Sign out from the panel: back to the public site as a visitor. */
+    ev('document.getElementById("adminLogout").click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }
+    check('DOM: panel Sign out returns to the public site as a visitor',
+      ev('adminAuthed') === false && ev('currentView') === 'landing' && !vis('adminArea') &&
+      !vis('adminNavArea') && ev('document.body.classList.contains("admin-in")') === false &&
+      ev('window.getComputedStyle(document.getElementById("navLogin")).display') !== 'none');
+
+    /* The remembered tab is restored on the next sign-in. */
+    ev('localStorage.setItem("matchwork_admin_tab_v1", "tabPayments")');
+    ev('openAdmin()');
+    await adminLogin('', 'adminpass123');
+    check('DOM: the last-open tab (Payments) is restored on sign-in', vis('tabPayments') && !vis('tabJobs') && visiblePanes() === 1);
+
+    /* Staff sign-in (sample Kevin): only the staff-level tabs show, the
+     * header names him and his role, and the nav Sign out works too. */
+    ev('document.getElementById("navAdminLogout").click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }
+    ev('openAdmin()');
+    await adminLogin('kevin.staff@matchwork.demo', 'demo1234');
+    check('DOM: staff sign-in opens the staff workspace (no log-in card)',
+      ev('adminRole') === 'staff' && vis('adminPanel') && !vis('adminAuthCard'));
+    check('DOM: staff sees only staff-level tabs (Applications, Payments, Team, Settings hidden)',
+      !tabBtnHidden('tabJobs') && !tabBtnHidden('tabSeekers') && !tabBtnHidden('tabVerifications') && !tabBtnHidden('tabInvites') &&
+      tabBtnHidden('tabApps') && tabBtnHidden('tabPayments') && tabBtnHidden('tabTeam') && tabBtnHidden('tabSettings') &&
+      vis('tabJobs') && visiblePanes() === 1);
+    check('DOM: panel header names the signed-in staff member and role',
+      /Kevin Maina/.test(ev('document.getElementById("adminSignedInAs").textContent')) &&
+      /Staff/.test(ev('document.getElementById("adminSignedInAs").textContent')));
+    ev('document.getElementById("navAdminLogout").click()');
+    for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }
+    check('DOM: nav Sign out clears the staff session back to visitor state',
+      ev('adminAuthed') === false && ev('currentView') === 'landing' && !vis('adminNavArea') &&
+      ev('document.body.classList.contains("admin-in")') === false);
+    ev('openAdmin()');
+    check('DOM: after sign-out the panel page again shows only the log-in card',
+      vis('adminAuthCard') && !vis('adminPanel'));
   } catch (e) {
     check('DOM test completed without errors (' + e.message + ')', false);
   } finally {
