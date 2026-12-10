@@ -90,9 +90,23 @@ function seekerComplete(seeker) {
 }
 
 function matchesForSeeker(db, seeker) {
+  // A paused seeker is out of matching entirely (Thomas, 2026-12-10):
+  // no matches are computed for them, and because the employer and
+  // admin candidate lists are built from this same function, they
+  // vanish from employer-facing results too. Their record, CV and
+  // applications stay untouched — resuming restores them fully.
+  if (!seeker || seeker.paused) return [];
   if (!seekerComplete(seeker).complete) return [];
+  // A paused employer's jobs are out of matching as well. A job links
+  // back to its employer invite two ways: invite.jobId (the invite
+  // points at its job) and job.inviteId (employer-submitted jobs point
+  // back at the invite) — either link excludes the job.
+  const pausedInvites = (db.invites || []).filter(i => i.paused);
+  const pausedInviteIds = new Set(pausedInvites.map(i => i.id));
+  const pausedJobIds = new Set(pausedInvites.map(i => i.jobId).filter(Boolean));
   return db.jobs
     .filter(j => j.status !== 'closed')
+    .filter(j => !pausedJobIds.has(j.id) && !(j.inviteId && pausedInviteIds.has(j.inviteId)))
     .map(job => ({ job, ...scoreJob(seeker, job) }))
     .filter(m => m.score >= 50)
     .sort((a, b) => b.score - a.score);

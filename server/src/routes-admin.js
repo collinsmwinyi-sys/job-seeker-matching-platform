@@ -165,8 +165,9 @@ router.delete('/jobs/:id', auth.requireAdmin, auth.requireOwner, (req, res) => {
  * Every route below names the lowest role allowed on it; higher roles
  * inherit. Staff: seekers, documents, verification records (view),
  * employer links (create/approve), jobs, support (seeker password
- * reset, chat unblock). Admin adds: verification decisions, application
- * outcomes, employer-link revoke/edit decisions. Manager adds: the
+ * reset, chat unblock). Admin adds: verification decisions, pauses
+ * (seekers and employers), application outcomes, employer-link
+ * revoke/edit decisions. Manager adds: the
  * payments ledger, fee/release/handover, and team management (except
  * Manager accounts themselves). Owner only: Zoho connection, sample
  * data, the blocked log, job delete, role changes. */
@@ -223,7 +224,7 @@ router.get('/seekers', staffPlus, (req, res) => {
   const db = store.get();
   res.json({
     seekers: db.seekers.map(s => ({
-      id: s.id, name: s.name, email: s.email, createdAt: s.createdAt, sample: !!s.sample,
+      id: s.id, name: s.name, email: s.email, createdAt: s.createdAt, sample: !!s.sample, paused: !!s.paused,
       verification: s.verification, profile: s.profile,
       interview: {
         part1Done: s.interview.part1.done, part2Done: s.interview.part2.done,
@@ -301,7 +302,7 @@ function inviteSummary(db, inv) {
   const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
   const out = {
     id: inv.id, employerName: inv.employerName, contactEmail: inv.contactEmail,
-    contactPerson: inv.contactPerson || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample,
+    contactPerson: inv.contactPerson || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample, paused: !!inv.paused,
     job: job ? { id: job.id, title: job.title, employer: job.employer, status: job.status } : null,
     pendingRevision: inv.pendingRevision || null, lastEditRejected: !!inv.lastEditRejected,
     releases: inv.releases, decision: inv.decision, handover: inv.handover,
@@ -351,6 +352,20 @@ router.post('/invites/:id/approve', staffPlus, (req, res) => {
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
   if (inv.status !== 'submitted') return res.status(409).json({ error: 'Only a submitted invite can be approved.' });
   inv.status = 'approved';
+  store.save();
+  res.json({ ok: true, invite: inviteSummary(db, inv) });
+});
+
+/* Pause / resume an employer (Thomas, 2026-12-10): pausing closes
+ * the employer's private link (routes-employer.js refuses every call)
+ * and takes their job out of matching (matching.js), without touching
+ * the invite, the job, releases or chat history. Resuming restores
+ * both. Admin+ — the same level as the revoke below. */
+router.post('/invites/:id/pause', adminPlus, (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  inv.paused = !!(req.body && req.body.paused);
   store.save();
   res.json({ ok: true, invite: inviteSummary(db, inv) });
 });
@@ -523,6 +538,23 @@ router.post('/seekers/:id/revoke-verification', adminPlus, (req, res) => {
   seeker.verification.revokedAt = new Date().toISOString();
   store.save();
   res.json({ ok: true, verification: seeker.verification });
+});
+
+/* Pause / resume a seeker (Thomas, 2026-12-10): pausing suspends the
+ * account without deleting anything — sign-in is refused, their live
+ * sessions end, and matching skips them (see matching.js), so they
+ * also vanish from employer-facing candidate lists. Their profile,
+ * CV, verification and applications stay untouched; resuming restores
+ * everything. Admin+ — the same level that decides verifications. */
+router.post('/seekers/:id/pause', adminPlus, (req, res) => {
+  const db = store.get();
+  const seeker = db.seekers.find(s => s.id === req.params.id);
+  if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
+  const paused = !!(req.body && req.body.paused);
+  seeker.paused = paused;
+  if (paused) db.sessions = db.sessions.filter(s => !(s.kind === 'seeker' && s.userId === seeker.id));
+  store.save();
+  res.json({ ok: true, paused });
 });
 
 router.patch('/staff/:id', managerPlus, (req, res) => {

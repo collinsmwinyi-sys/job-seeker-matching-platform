@@ -72,6 +72,11 @@ router.post('/login', (req, res) => {
   if (!seeker || !verifyPassword(password || '', seeker.passwordHash)) {
     return res.status(401).json({ error: 'Email or password is incorrect.' });
   }
+  // Checked only after the password proves this is the account holder,
+  // so the paused state never leaks to anyone guessing emails.
+  if (seeker.paused) {
+    return res.status(403).json({ error: 'Your account is paused — contact MatchWork.' });
+  }
   const token = auth.createSession('seeker', seeker.id);
   auth.setSessionCookie(req, res, token);
   // Cookie-only auth: the session token is never returned in the body.
