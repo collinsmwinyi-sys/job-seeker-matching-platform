@@ -825,6 +825,10 @@ body.logged-in .pub-link{display:none}
 <input type="text" id="ajRoles" spellcheck="true" placeholder="e.g. social worker, support worker">
 <label for="ajKeywords">Keywords (comma-separated)</label>
 <input type="text" id="ajKeywords" spellcheck="true" placeholder="e.g. community, support, families">
+<label for="ajDescription">Job description</label>
+<textarea id="ajDescription" spellcheck="true" rows="5" placeholder="What this job is, who it is for, and what the work involves — seekers read this on their match card"></textarea>
+<label for="ajDuties">Roles &amp; responsibilities</label>
+<textarea id="ajDuties" spellcheck="true" rows="5" placeholder="The main duties of the role — one per line works well"></textarea>
 <fieldset style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0"><legend class="sub" style="padding:0 6px"><strong>Documents to ask candidates for (optional)</strong></legend>
 <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajDocEducation" style="width:auto"> Education certificate(s)</label>
 <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" id="ajDocLicence" style="width:auto"> Professional licence</label>
@@ -2530,7 +2534,7 @@ $("matchNotifyView").onclick=()=>{const seen=new Set(state.seenMatches||[]);comp
 $("videoBackBtn").onclick=()=>showAppScreen("profile");
 $("videoHomeBtn").onclick=()=>showAppScreen("home");
 function runMatching(){const out=$("matchResults");if(!isLoggedIn()){out.innerHTML='<p class="sub">Log in to continue — matching only starts inside your private workspace, after you have registered, logged in, and verified your identity.</p>';return}if(!isVerified()){out.innerHTML='<p class="sub">Verify your identity first — matching cannot start until your live face + ID verification (Step 3) is done.</p>';return}if(!state.profile||!state.profile.name){out.innerHTML='<p class="sub">Please answer the profile questions and save your profile first (Step 4).</p>';return}if(!state.cv){out.innerHTML='<p class="sub">Please upload your CV first (Step 4) — matching uses your CV as well as your profile.</p>';return}if(!introPart1Done()){out.innerHTML='<p class="sub">Please complete Part 1 of your Introduction Interview first (Step 4) — the introduction conversation. It is used in matching.</p>';return}if(!videoDone()){out.innerHTML='<p class="sub">Please complete Part 2 of your Introduction Interview — the Video AI Interview (Step 4). Matching starts once both parts are done.</p>';return}const ms=computeMatches();state.lastMatches=ms.map(m=>m.job.id);save();if(!ms.length){out.innerHTML='<div class="match" id="awaitingMatch"><h3 style="margin:0 0 6px">Not matched yet — we\'re still looking for you</h3><p class="sub">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched — a notification will appear here in your workspace when that happens.</p><p class="sub" style="margin-bottom:6px"><strong>Improve your chances of being matched to more opportunities:</strong></p><div class="btnrow"><button class="btn" type="button" data-improve="cv">Update your CV</button><button class="btn" type="button" data-improve="retake">Retake your AI interview</button><button class="btn ghost" type="button" data-improve="details">Add more details to your profile</button></div><p class="sub" style="margin:8px 0 0">Updating your CV, adding more skills and details to your profile, or retaking your interview re-runs matching straight away with your latest information.</p></div>';out.querySelectorAll("[data-improve]").forEach(b=>b.onclick=()=>{const k=b.getAttribute("data-improve");if(k==="retake"){retakeIntro();return}showAppScreen("profile");const s=$("profile");if(s&&s.scrollIntoView)try{s.scrollIntoView({behavior:"smooth"})}catch(e){}if(k==="cv"){const f=$("cvFile");if(f)f.click()}else{const sk=$("fSkills");if(sk)setTimeout(()=>{try{sk.focus()}catch(e){}},60)}});updateMatchNotification();return}
-out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>{const j=effectiveJobs().find(x=>x.id===b.getAttribute("data-apply"));if(j&&j.interview_required===false)applyWithoutInterview(j.id);else startJobInterview(b.getAttribute("data-apply"))});wireDocUploads(out);updateMatchNotification()}
+out.innerHTML="";ms.forEach(m=>{const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Skills to grow:</strong> '+(m.missing.length?esc(m.missing.join(", ")):"none — strong fit")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDescHTML(m.job)+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';out.appendChild(d)});out.querySelectorAll("[data-apply]").forEach(b=>b.onclick=()=>{const j=effectiveJobs().find(x=>x.id===b.getAttribute("data-apply"));if(j&&j.interview_required===false)applyWithoutInterview(j.id);else startJobInterview(b.getAttribute("data-apply"))});wireDocUploads(out);wireJobDescToggles(out);updateMatchNotification()}
 $("runMatch").onclick=runMatching;
 
 /* ---------- Job-specific interview & applications ---------- */
@@ -2831,7 +2835,7 @@ function showAdminJobForm(){const lv=$("adminJobsListView"),fv=$("adminJobFormVi
 function setAdminJobListMsg(text){const m=$("adminJobListMsg");if(!m)return;m.className="formmsg ok";m.textContent=text}
 function editAdminJob(id){
   const j=EFFECTIVE_JOBS.find(x=>x.id===id);if(!j)return;
-  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");$("ajDocEducation").checked=(j.required_docs||[]).includes("education");$("ajDocLicence").checked=(j.required_docs||[]).includes("licence");$("ajDocCertificate").checked=(j.required_docs||[]).includes("certificate");$("ajDocTranscript").checked=(j.required_docs||[]).includes("transcript");$("ajDocsNote").value=j.required_docs_note||"";$("ajInterview").value=j.interview_required===false?"no":"yes";$("ajJobType").value=j.job_type==="contract"?"contract":"permanent";$("ajContractMonths").value=j.contract_months||6;$("ajContractRenewable").checked=!!j.contract_renewable;$("ajContractFields").classList.toggle("hidden",j.job_type!=="contract");
+  $("ajEditId").value=j.id;$("ajTitle").value=j.title||"";$("ajCompany").value=j.company||"";$("ajLocation").value=j.location||"";$("ajWorkMode").value=jobMode(j);$("ajField").value=j.field||"Other";$("ajPathway").value=j.pathway||"";$("ajPayKind").value=j.pay?j.pay.kind:"";$("ajPayDetail").value=j.pay?j.pay.detail:"";$("ajStatus").value=j.status||"open";$("ajSkills").value=(j.skills||[]).join(", ");$("ajRoles").value=(j.roles||[]).join(", ");$("ajKeywords").value=(j.keywords||[]).join(", ");$("ajDescription").value=j.description||"";$("ajDuties").value=j.duties||"";$("ajDocEducation").checked=(j.required_docs||[]).includes("education");$("ajDocLicence").checked=(j.required_docs||[]).includes("licence");$("ajDocCertificate").checked=(j.required_docs||[]).includes("certificate");$("ajDocTranscript").checked=(j.required_docs||[]).includes("transcript");$("ajDocsNote").value=j.required_docs_note||"";$("ajInterview").value=j.interview_required===false?"no":"yes";$("ajJobType").value=j.job_type==="contract"?"contract":"permanent";$("ajContractMonths").value=j.contract_months||6;$("ajContractRenewable").checked=!!j.contract_renewable;$("ajContractFields").classList.toggle("hidden",j.job_type!=="contract");
   $("adminJobFormTitle").textContent="Edit backend job";$("adminJobCancel").classList.remove("hidden");
   showAdminJobForm();
   const f=$("adminJobForm");if(f&&f.scrollIntoView)try{f.scrollIntoView({behavior:"smooth"})}catch(e){}
@@ -3165,7 +3169,7 @@ function initAdmin(){
     e.preventDefault();
     const payKind=$("ajPayKind").value;let pay=null;
     if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("ajPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
-    const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),work_mode:$("ajWorkMode").value,field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),status:$("ajStatus").value};
+    const job={id:$("ajEditId").value||("c"+Date.now()),title:$("ajTitle").value.trim(),company:$("ajCompany").value.trim(),location:$("ajLocation").value.trim(),work_mode:$("ajWorkMode").value,field:$("ajField").value,skills:splitList($("ajSkills").value),roles:splitList($("ajRoles").value),keywords:splitList($("ajKeywords").value),description:$("ajDescription").value.trim(),duties:$("ajDuties").value.trim(),status:$("ajStatus").value};
     const pw=$("ajPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
     const adocs=readAdminDocFields();if(adocs.length)job.required_docs=adocs;const adn=$("ajDocsNote").value.trim();if(adn)job.required_docs_note=adn;job.interview_required=$("ajInterview").value!=="no";
     if($("ajJobType").value==="contract"){job.job_type="contract";const am=parseInt($("ajContractMonths").value,10);job.contract_months=(isFinite(am)&&am>=1)?am:6;job.contract_renewable=$("ajContractRenewable").checked}else{job.job_type="permanent";job.contract_months=null;job.contract_renewable=false}
@@ -3425,6 +3429,8 @@ function empIntakeHTML(inv){
   +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" spellcheck="true" required placeholder="e.g. sales, team leadership, customer service">'
   +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" spellcheck="true" placeholder="e.g. store manager, retail manager">'
   +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" spellcheck="true" placeholder="e.g. retail, store, customers">'
+  +'<label for="empDescription">Job description</label><textarea id="empDescription" spellcheck="true" rows="5" placeholder="What this job is, who it is for, and what the work involves — matched candidates read this"></textarea>'
+  +'<label for="empDuties">Roles &amp; responsibilities</label><textarea id="empDuties" spellcheck="true" rows="5" placeholder="The main duties of the role — one per line works well"></textarea>'
   +empDocsFieldsHTML(null)
   +empTypeFieldsHTML(null)
   +'<div class="btnrow"><button class="btn" type="submit">Submit details to the platform</button></div>'
@@ -3442,6 +3448,46 @@ const DOC_REQ_LABELS={education:"Education certificate(s)",licence:"Professional
 const DOC_REQ_KEYS=["education","licence","certificate"];
 function jobDocsText(job){const docs=(job&&job.required_docs)||[];if(!docs.length)return "None";const labels=docs.map(k=>DOC_REQ_LABELS[k]||k).join(", ");return labels+((job&&job.required_docs_note)?" \u2014 "+job.required_docs_note:"")}
 function docsOnFileText(job){const mine=state.documents||[];return ((job&&job.required_docs)||[]).map(k=>{const has=mine.some(d=>d.type===k);return (DOC_REQ_LABELS[k]||k)+": "+(has?"on file":"not on file yet \u2014 add it in Step 4 (Profile & CV)")}).join("<br>")}
+/* Job description + roles & responsibilities (Thomas, 2026-12-11):
+ * free text on the job, escaped, line breaks preserved. On seeker
+ * match cards it shows as a short preview with a click-to-expand
+ * control, in the site's compact style; on the employer's own page
+ * it shows in full under its headings. */
+function escLines(t){return esc(String(t||"")).replace(/\n/g,"<br>")}
+function jobDescHTML(job){
+  const desc=String((job&&job.description)||"").trim(),duties=String((job&&job.duties)||"").trim();
+  if(!desc&&!duties)return "";
+  const expandable=desc.length>140||!!duties;
+  let h="";
+  if(desc)h+='<p class="sub jobdesc-preview" style="margin:6px 0">'+(expandable?esc(desc.slice(0,140))+(desc.length>140?"…":""):escLines(desc))+'</p>';
+  if(expandable){
+    h+='<div class="jobdesc-full hidden">'
+      +(desc?'<p class="sub" style="margin:6px 0">'+escLines(desc)+'</p>':"")
+      +(duties?'<p class="sub" style="margin:6px 0 2px"><strong>Roles &amp; responsibilities</strong></p><p class="sub" style="margin:0 0 6px">'+escLines(duties)+'</p>':"")
+      +'</div><div class="btnrow"><button type="button" class="btn ghost small" data-jobdesc-toggle>More about this job</button></div>';
+  }
+  return h;
+}
+function wireJobDescToggles(root){
+  if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll("[data-jobdesc-toggle]").forEach(b=>{
+    b.onclick=()=>{
+      const card=b.closest?b.closest(".match"):root;
+      const full=card?card.querySelector(".jobdesc-full"):null;if(!full)return;
+      const open=full.classList.toggle("hidden")===false;
+      const prev=card.querySelector(".jobdesc-preview");if(prev)prev.classList.toggle("hidden",open);
+      b.textContent=open?"Show less":"More about this job";
+    };
+  });
+}
+function jobTextHTML(job){
+  const desc=String((job&&job.description)||"").trim(),duties=String((job&&job.duties)||"").trim();
+  if(!desc&&!duties)return "";
+  let h="";
+  if(desc)h+='<div style="margin:8px 0"><p class="sub" style="margin:0 0 2px"><strong>Job description</strong></p><p class="sub" style="margin:0">'+escLines(desc)+'</p></div>';
+  if(duties)h+='<div style="margin:8px 0"><p class="sub" style="margin:0 0 2px"><strong>Roles &amp; responsibilities</strong></p><p class="sub" style="margin:0">'+escLines(duties)+'</p></div>';
+  return h;
+}
 function jobDocsHTML(job){let h="";const docs=(job&&job.required_docs)||[];if(docs.length){const mine=state.documents||[];h+='<div data-job-docs="'+esc(job.id)+'"><p class="sub"><strong>Documents this employer will ask for:</strong> '+esc(jobDocsText(job))+'<br>'+docsOnFileText(job)+'</p>';docs.filter(k=>!mine.some(d=>d.type===k)).forEach(k=>{h+='<div class="docup" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><label><strong>Upload \u2014 '+esc(DOC_REQ_LABELS[k]||k)+'</strong></label><input type="file" data-doc-file="'+k+'" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"><label>Document title</label><input type="text" spellcheck="true" data-doc-title="'+k+'" placeholder="'+esc(DOC_PLACEHOLDERS[k]||"")+'"><div class="btnrow"><button type="button" class="btn" data-doc-upload="'+k+'">Upload</button></div></div>'});h+='<p class="formmsg err hidden" data-doc-msg></p></div>'}if(job&&job.interview_required===false){h+='<p class="sub"><strong>No job interview for this role</strong> \u2014 the employer decides from your profile, CV and introduction interview.</p>'}return h}
 const DOC_PLACEHOLDERS={education:"e.g. Diploma in Nursing",licence:"e.g. Nursing Council licence",certificate:"e.g. First Aid certificate",transcript:"e.g. University academic transcript"};
 function missingDocTypes(job){const mine=state.documents||[];return ((job&&job.required_docs)||[]).filter(k=>!mine.some(d=>d.type===k))}
@@ -3519,7 +3565,7 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id==="empJobType"){
 
 function empFieldRows(v){
   const j=(v&&v.job)||{};
-  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Job type",jobTypeText(j)],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
+  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Job type",jobTypeText(j)],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Job description",j.description||"—"],["Roles & responsibilities",j.duties||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
 }
 function empRowsHTML(v){return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0">'+empFieldRows(v).map(r=>'<p class="sub" style="margin:3px 0"><strong>'+esc(r[0])+':</strong> '+esc(r[1])+'</p>').join("")+'</div>'}
 function empValsChanged(a,b){const ra=empFieldRows(a),rb=empFieldRows(b);return ra.some((r,i)=>r[1]!==rb[i][1])}
@@ -3553,6 +3599,8 @@ function empEditFormHTML(inv){
   +'<label for="empSkills">Skills needed (comma-separated)</label><input id="empSkills" spellcheck="true" required value="'+esc((j.skills||[]).join(", "))+'">'
   +'<label for="empRoles">Roles this matches (comma-separated)</label><input id="empRoles" spellcheck="true" value="'+esc((j.roles||[]).join(", "))+'">'
   +'<label for="empKeywords">Keywords (comma-separated)</label><input id="empKeywords" spellcheck="true" value="'+esc((j.keywords||[]).join(", "))+'">'
+  +'<label for="empDescription">Job description</label><textarea id="empDescription" spellcheck="true" rows="5" placeholder="What this job is, who it is for, and what the work involves — matched candidates read this">'+esc(j.description||"")+'</textarea>'
+  +'<label for="empDuties">Roles &amp; responsibilities</label><textarea id="empDuties" spellcheck="true" rows="5" placeholder="The main duties of the role — one per line works well">'+esc(j.duties||"")+'</textarea>'
   +empDocsFieldsHTML(j)
   +empTypeFieldsHTML(j)
   +'<div class="btnrow"><button class="btn" type="submit">'+(inv.stage==="approved"?"Save changes — send to admin for approval":"Save changes")+'</button><button type="button" class="btn ghost" data-emp-edit-cancel>Cancel</button></div>'
@@ -3564,7 +3612,7 @@ function readEmpEditForm(inv){
   const payKind=$("empPayKind").value;let pay=null;
   if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("empPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
   const base=inv.job||{};
-  const job=Object.assign({},base,{title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),status:base.status||"open"});
+  const job=Object.assign({},base,{title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),description:$("empDescription").value.trim(),duties:$("empDuties").value.trim(),status:base.status||"open"});
   const pw=$("empPathway").value;if(pw)job.pathway=pw;else delete job.pathway;
   const edocs=readEmpDocFields();if(edocs.length)job.required_docs=edocs;else delete job.required_docs;
   const edn=$("empDocsNote").value.trim();if(edn)job.required_docs_note=edn;else delete job.required_docs_note;
@@ -3634,7 +3682,7 @@ function bindEmployerActions(inv){
       e.preventDefault();
       const payKind=$("empPayKind").value;let pay=null;
       if(payKind)pay={kind:payKind,label:payKind==="paid"?"Paid internship":"Unpaid internship",detail:$("empPayDetail").value.trim()||(payKind==="paid"?"Stipend (amount set by employer)":"Training & experience — no salary")};
-      const job={id:"e"+inv.token.slice(0,12),title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),status:"open"};
+      const job={id:"e"+inv.token.slice(0,12),title:$("empJobTitle").value.trim(),company:$("empCompany").value.trim(),location:$("empJobLoc").value.trim(),work_mode:$("empWorkMode").value,field:$("empJobField").value,skills:splitList($("empSkills").value),roles:splitList($("empRoles").value),keywords:splitList($("empKeywords").value),description:$("empDescription").value.trim(),duties:$("empDuties").value.trim(),status:"open"};
       const pw=$("empPathway").value;if(pw)job.pathway=pw;if(pay)job.pay=pay;
       const idocs=readEmpDocFields();if(idocs.length)job.required_docs=idocs;
       const idn=$("empDocsNote").value.trim();if(idn)job.required_docs_note=idn;
@@ -3754,7 +3802,7 @@ function renderEmployerView(){
     bindEmployerActions(inv);
     return true;
   }
-  let h='<p class="sub">Your job: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
+  let h='<p class="sub">Your job: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>'+jobTextHTML(inv.job);
   if(empEditMode){
     body.innerHTML=h+empEditFormHTML(inv);
     bindEmployerActions(inv);
@@ -4361,8 +4409,8 @@ function renderNeedsYou(){
 function matchCardEl(m){
   const applied=(state.applications||[]).some(a=>a.jobId===m.job.id);
   const d=document.createElement("div");d.className="match";
-  d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';
-  const b=d.querySelector("[data-apply]");if(b)b.onclick=()=>{if(m.job.interview_required===false)applyWithoutInterview(m.job.id);else startJobInterview(m.job.id)};wireDocUploads(d);
+  d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(m.job.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(m.job.company)+' · '+esc(m.job.location)+' '+modeBadge(m.job)+'</p>'+'<p style="margin:4px 0">'+(m.job.pathway&&PATHWAYS[m.job.pathway]?'<span class="badge '+PATHWAYS[m.job.pathway].badge+'">'+esc(PATHWAYS[m.job.pathway].name)+' · '+esc(PATHWAYS[m.job.pathway].type)+'</span> ':"")+payBadge(m.job)+jobTypeBadge(m.job)+'</p>'+'</div><div class="score">'+m.score+'<span style="font-size:13px;color:var(--muted)">/100 match</span></div></div><p class="sub"><strong>Matched skills:</strong> '+(m.matched.length?esc(m.matched.join(", ")):"—")+'<br><strong>Why you matched:</strong> skill overlap, field/role fit, and keywords from your Introduction Interview. Work mode fits your preference.</p>'+jobDescHTML(m.job)+jobDocsHTML(m.job)+'<div class="btnrow"><button class="btn" '+(applied?"disabled":"")+' data-apply="'+m.job.id+'">'+(applied?"Already applied":(m.job.interview_required===false?"Apply now":"Apply — start job interview"))+'</button></div>';
+  const b=d.querySelector("[data-apply]");if(b)b.onclick=()=>{if(m.job.interview_required===false)applyWithoutInterview(m.job.id);else startJobInterview(m.job.id)};wireDocUploads(d);wireJobDescToggles(d);
   return d;
 }
 function renderHomeMatches(){

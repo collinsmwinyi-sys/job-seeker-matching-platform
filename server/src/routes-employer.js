@@ -135,7 +135,7 @@ router.get('/:token', byToken, (req, res) => {
   };
   if (inv.jobId) {
     const job = db.jobs.find(j => j.id === inv.jobId);
-    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, status: job.status || 'open', filledAt: job.filledAt || null, jobType: job.jobType === 'contract' ? 'contract' : 'permanent', contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null, contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
+    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, status: job.status || 'open', filledAt: job.filledAt || null, jobType: job.jobType === 'contract' ? 'contract' : 'permanent', contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null, contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false, description: job.description || '', duties: job.duties || '' };
   }
   if (inv.status === 'approved') {
     const matches = matchedSeekers(db, inv);
@@ -164,6 +164,8 @@ router.post('/:token/intake', byToken, (req, res) => {
     location: b.location || '', field: b.field || '', category: b.category || '', pathway: b.pathway || null,
     skills: Array.isArray(b.skills) ? b.skills.map(String) : [], roles: Array.isArray(b.roles) ? b.roles.map(String) : [],
     keywords: Array.isArray(b.keywords) ? b.keywords.map(String) : [], workMode: b.workMode || 'onsite',
+    description: b.description ? String(b.description).trim().slice(0, 4000) : '',
+    duties: b.duties ? String(b.duties).trim().slice(0, 4000) : '',
     ...jt.fields,
     requiredDocs: cleanDocs(b.requiredDocs), requiredDocsNote: b.requiredDocsNote ? String(b.requiredDocsNote) : '',
     interviewRequired: b.interviewRequired !== false,
@@ -190,6 +192,7 @@ router.post('/:token/edit', byToken, (req, res) => {
   const fields = {};
   for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (b[k] !== undefined) fields[k] = b[k];
   for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(b[k])) fields[k] = b[k].map(String);
+  for (const k of ['description', 'duties']) if (b[k] !== undefined) fields[k] = String(b[k]).trim().slice(0, 4000);
   if (b.pay !== undefined) fields.pay = b.pay;
   if (b.jobType !== undefined || b.contractMonths !== undefined || b.contractRenewable !== undefined) {
     const jt = jobTypeFields(b, job);

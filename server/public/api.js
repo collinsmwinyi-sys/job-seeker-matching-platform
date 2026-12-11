@@ -190,6 +190,8 @@ var MWCore = (function () {
     out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs.filter(function (k) { return ['education', 'licence', 'certificate', 'transcript'].indexOf(k) >= 0; }) : [];
     out.required_docs_note = j.requiredDocsNote || '';
     out.interview_required = j.interviewRequired !== false;
+    out.description = j.description || '';
+    out.duties = j.duties || '';
     return out;
   }
 
@@ -210,6 +212,8 @@ var MWCore = (function () {
     out.requiredDocs = Array.isArray(j.required_docs) ? j.required_docs : [];
     out.requiredDocsNote = j.required_docs_note || '';
     out.interviewRequired = j.interview_required !== false;
+    out.description = j.description || '';
+    out.duties = j.duties || '';
     return out;
   }
 
@@ -1048,6 +1052,8 @@ function installEmployerOverrides() {
             workMode: $('empWorkMode').value,
             skills: MWCore.splitListKeep($('empSkills').value), roles: MWCore.splitListKeep($('empRoles').value),
             keywords: MWCore.splitListKeep($('empKeywords').value),
+            description: $('empDescription') ? $('empDescription').value.trim() : '',
+            duties: $('empDuties') ? $('empDuties').value.trim() : '',
             requiredDocs: (typeof readEmpDocFields === 'function') ? readEmpDocFields() : [],
             requiredDocsNote: $('empDocsNote') ? $('empDocsNote').value.trim() : '',
             interviewRequired: $('empInterview') ? $('empInterview').value !== 'no' : true
@@ -1079,6 +1085,7 @@ function installEmployerOverrides() {
             contractRenewable: vals.job.job_type === 'contract' ? !!vals.job.contract_renewable : false,
             workMode: vals.job.work_mode, skills: vals.job.skills, roles: vals.job.roles,
             keywords: vals.job.keywords, pay: vals.job.pay || null,
+            description: vals.job.description || '', duties: vals.job.duties || '',
             requiredDocs: vals.job.required_docs || [], requiredDocsNote: vals.job.required_docs_note || '',
             interviewRequired: vals.job.interview_required !== false
           });
@@ -1400,6 +1407,8 @@ var SUBMITS = {
     if ($('ajDocTranscript') && $('ajDocTranscript').checked) ajDocs.push('transcript');
     demoJob.required_docs = ajDocs;
     demoJob.required_docs_note = $('ajDocsNote') ? $('ajDocsNote').value.trim() : '';
+    demoJob.description = $('ajDescription') ? $('ajDescription').value.trim() : '';
+    demoJob.duties = $('ajDuties') ? $('ajDuties').value.trim() : '';
     demoJob.interview_required = !$('ajInterview') || $('ajInterview').value !== 'no';
     var body = MWCore.jobDemoToApi(demoJob);
     var editId = $('ajEditId').value;

@@ -110,6 +110,12 @@ function jobFromBody(b, existing) {
   for (const k of ['skills', 'roles', 'keywords']) {
     if (Array.isArray(b[k])) job[k] = b[k].map(String);
   }
+  // Written job description + roles & responsibilities (free text the
+  // seeker reads on their match card). Trimmed and capped; legacy jobs
+  // without them simply have no text to show.
+  for (const k of ['description', 'duties']) {
+    if (b[k] !== undefined) job[k] = String(b[k]).trim().slice(0, 4000);
+  }
   // Employer-choice fields, same contract as the employer invite routes:
   // documents the employer asks candidates for, and whether the role
   // requires a candidate job interview.
@@ -540,6 +546,7 @@ router.post('/invites/:id/approve-edit', adminPlus, (req, res) => {
     const rev = inv.pendingRevision;
     for (const k of ['title', 'employer', 'location', 'field', 'category', 'pathway', 'workMode']) if (rev[k] !== undefined) job[k] = rev[k];
     for (const k of ['skills', 'roles', 'keywords']) if (Array.isArray(rev[k])) job[k] = rev[k];
+    for (const k of ['description', 'duties']) if (rev[k] !== undefined) job[k] = String(rev[k]).trim().slice(0, 4000);
     for (const k of ['jobType', 'contractMonths', 'contractRenewable']) if (rev[k] !== undefined) job[k] = rev[k];
     if (rev.pay !== undefined) job.pay = rev.pay;
   }
