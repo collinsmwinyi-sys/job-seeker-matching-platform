@@ -250,6 +250,7 @@ function publicJob(job, extra) {
   return {
     id: job.id, title: job.title, employer: job.employer, location: job.location,
     field: job.field, category: job.category || '', pathway: job.pathway || null,
+    status: job.status || 'open',
     workMode: job.workMode, pay: job.pay || null, skills: job.skills || [],
     jobType: job.jobType === 'contract' ? 'contract' : 'permanent',
     contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null,

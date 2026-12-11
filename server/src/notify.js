@@ -83,11 +83,27 @@
  */
 const { newToken, hashToken } = require('./security');
 const { sendMail } = require('./integrations');
+const { isFoundingActive, FOUNDING_CAP } = require('./money');
 
 const BASE_URL = String(process.env.PUBLIC_BASE_URL || 'https://matchwork.co.ke').replace(/\/+$/, '');
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 const NOTIFY_OUTCOMES = ['Shortlisted', 'Selected / Passed', 'Waitlisted', 'Not Selected', 'Closed'];
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmtDateShort(iso) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return '';
+  return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** The Founding Employers line for employer emails (Thomas,
+ * 2026-12-11): stated only while the employer's founding window is
+ * actually running — never promised to anyone outside the offer. */
+function foundingLine(inv) {
+  if (!isFoundingActive(inv)) return null;
+  return `You are a Founding Employer: no subscription and no interview fees until ${fmtDateShort(inv.foundingUntil)}, and pay-per-hire is half price when you hire — our thank-you to the first ${FOUNDING_CAP} employers on MatchWork.`;
+}
 
 /** Fire-and-forget mail: never throws, never rejects into a caller. */
 function fireMail(to, subject, text, tag) {
@@ -208,6 +224,7 @@ function mintEmployerLink(inv) {
 function sendEmployerAccessLink(inv, token) {
   if (!inv.contactEmail || !token) return false;
   const link = `${BASE_URL}/#employer=${token}`;
+  const fl = foundingLine(inv);
   fireMail(inv.contactEmail, 'Your MatchWork employer link', [
     `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
     '',
@@ -215,6 +232,7 @@ function sendEmployerAccessLink(inv, token) {
     '',
     link,
     '',
+    ...(fl ? [fl, ''] : []),
     'What to do next:',
     '1. Open the link and submit your company and job details.',
     '2. Our team reviews and approves your job — matching only starts after approval, so no candidate ever sees an unapproved role.',
@@ -264,11 +282,13 @@ function notifyEmployerApproved(db, inv) {
   const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
   const title = job ? job.title : 'your role';
   const link = mintEmployerLink(inv);
+  const fl = foundingLine(inv);
   fireMail(inv.contactEmail, 'Your job is live on MatchWork', [
     `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
     '',
     `Good news — your job (${title}) has been approved and is now live on MatchWork. Matching has started, and matched candidates will appear on your private employer link as they are found.`,
     '',
+    ...(fl ? [fl, ''] : []),
     'Click your private link to see your matches:',
     link,
     '',

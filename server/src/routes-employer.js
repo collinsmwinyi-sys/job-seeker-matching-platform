@@ -55,6 +55,18 @@ function byToken(req, res, next) {
 function matchedSeekers(db, inv) {
   const job = db.jobs.find(j => j.id === inv.jobId);
   if (!job || inv.status !== 'approved') return [];
+  if (job.status === 'filled') {
+    // Position filled (employer-marked): matching is closed, so no new
+    // candidates — but candidates already RELEASED to this employer
+    // stay visible (they may still be interviewing or handing over).
+    // Score them against the job as if open so their cards keep the
+    // scores the employer saw when they were released.
+    const openJob = { ...job, status: 'open' };
+    return db.seekers
+      .filter(s => !s.paused && (inv.releases || []).some(r => r.seekerId === s.id && r.released))
+      .map(s => ({ seeker: s, ...scoreJob(s, openJob) }))
+      .sort((a, b) => b.score - a.score);
+  }
   return db.seekers
     .map(s => ({ seeker: s, ...scoreJob(s, job) }))
     .filter(m => m.score >= 50 && matchesForSeeker(db, m.seeker).some(x => x.job.id === job.id))
@@ -123,7 +135,7 @@ router.get('/:token', byToken, (req, res) => {
   };
   if (inv.jobId) {
     const job = db.jobs.find(j => j.id === inv.jobId);
-    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, jobType: job.jobType === 'contract' ? 'contract' : 'permanent', contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null, contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
+    if (job) out.job = { title: job.title, employer: job.employer, location: job.location, field: job.field, category: job.category, pathway: job.pathway, workMode: job.workMode, pay: job.pay, status: job.status || 'open', filledAt: job.filledAt || null, jobType: job.jobType === 'contract' ? 'contract' : 'permanent', contractMonths: job.jobType === 'contract' ? (job.contractMonths || null) : null, contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false, requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '', interviewRequired: job.interviewRequired !== false };
   }
   if (inv.status === 'approved') {
     const matches = matchedSeekers(db, inv);
@@ -199,6 +211,39 @@ router.post('/:token/edit', byToken, (req, res) => {
     return res.json({ ok: true, message: 'Your edited details are with the admin for approval — your current approved details stay in use until the edit is approved.' });
   }
   res.status(409).json({ error: 'This link is not active for editing.' });
+});
+
+/** Mark the position filled / reopen it (Thomas, 2026-12-11): the
+ * employer closes their own job once they have hired. A filled job
+ * leaves matching immediately (matching.js scores it 0 and the seeker
+ * match list filters it out) and stops new-match emails; candidates
+ * already released stay visible on this page. Reopening restores
+ * matching on the already-approved details — no fresh approval. */
+router.post('/:token/mark-filled', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  if (!job) return res.status(409).json({ error: 'Submit your details before marking the position filled.' });
+  if (inv.status !== 'approved') return res.status(409).json({ error: 'This job is not live yet — matching has not started.' });
+  if (job.status === 'filled') return res.json({ ok: true, jobStatus: 'filled', alreadyFilled: true });
+  job.status = 'filled';
+  job.filledAt = new Date().toISOString();
+  job.filledBy = 'employer';
+  store.save();
+  res.json({ ok: true, jobStatus: 'filled', message: 'Position marked as filled — matching is closed.' });
+});
+
+router.post('/:token/reopen', byToken, (req, res) => {
+  const db = store.get();
+  const inv = req.invite;
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  if (!job) return res.status(409).json({ error: 'Submit your details before reopening the position.' });
+  if (job.status !== 'filled') return res.status(409).json({ error: 'This position is not marked as filled.' });
+  job.status = 'open';
+  job.filledAt = null;
+  job.filledBy = null;
+  store.save();
+  res.json({ ok: true, jobStatus: 'open', message: 'Position reopened — matching is running again.' });
 });
 
 /** Pay the interview fee for one matched candidate via M-Pesa STK push.

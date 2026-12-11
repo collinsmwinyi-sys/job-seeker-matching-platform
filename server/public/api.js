@@ -109,6 +109,8 @@ var MWCore = (function () {
       invites: function () { return req('GET', '/api/admin/invites', null, 'admin'); },
       inviteCreate: function (b) { return req('POST', '/api/admin/invites', b, 'admin'); },
       inviteApprove: function (id) { return req('POST', '/api/admin/invites/' + id + '/approve', {}, 'admin'); },
+      inviteMarkFilled: function (id) { return req('POST', '/api/admin/invites/' + id + '/mark-filled', {}, 'admin'); },
+      inviteReopen: function (id) { return req('POST', '/api/admin/invites/' + id + '/reopen', {}, 'admin'); },
       inviteRevoke: function (id, restore) { return req('POST', '/api/admin/invites/' + id + '/revoke', { restore: !!restore }, 'admin'); },
       invitePause: function (id, paused) { return req('POST', '/api/admin/invites/' + id + '/pause', { paused: !!paused }, 'admin'); },
       inviteConfirmFee: function (id, seekerId) { return req('POST', '/api/admin/invites/' + id + '/confirm-fee', { seekerId: seekerId }, 'admin'); },
@@ -138,7 +140,9 @@ var MWCore = (function () {
       payFee: function (t, seekerId, phone) { return req('POST', '/api/employer/' + t + '/pay-fee', { seekerId: seekerId, phone: phone }); },
       chat: function (t, seekerId, text) { return req('POST', '/api/employer/' + t + '/chat', { seekerId: seekerId, text: text }); },
       chatGet: function (t, seekerId) { return req('GET', '/api/employer/' + t + '/chat/' + seekerId); },
-      decision: function (t, seekerId, decision) { return req('POST', '/api/employer/' + t + '/decision', { seekerId: seekerId, decision: decision }); }
+      decision: function (t, seekerId, decision) { return req('POST', '/api/employer/' + t + '/decision', { seekerId: seekerId, decision: decision }); },
+      markFilled: function (t) { return req('POST', '/api/employer/' + t + '/mark-filled', {}); },
+      reopen: function (t) { return req('POST', '/api/employer/' + t + '/reopen', {}); }
     },
     employerAccess: {
       request: function (b) { return req('POST', '/api/employer-access/request', b); },
@@ -370,6 +374,7 @@ function hydrateSeeker(s, extras) {
       return {
         _serverId: a.id, _job: a.job ? MWCore.jobApiToDemo(a.job) : null,
         jobId: a.jobId, title: a.job ? a.job.title : '', company: a.job ? a.job.employer : '',
+        jobFilled: !!(a.job && a.job.status === 'filled'),
         location: a.job ? a.job.location : '', status: a.outcome,
         documentsProvided: a.documentsProvided || [],
         date: (a.appliedAt || '').slice(0, 10), answers: [], questions: []
@@ -885,7 +890,7 @@ function empJobDemo(j) {
     id: '', title: j.title || '', company: j.employer || '', location: j.location || '',
     work_mode: j.workMode || 'onsite',
     field: j.category === 'Community Impact & Care' ? MWCore.IMPACT_FIELD_STR : (j.field || ''),
-    skills: [], roles: [], keywords: [], status: 'open'
+    skills: [], roles: [], keywords: [], status: j.status || 'open'
   };
   var pw = MWCore.PATHWAY_DEMO[j.pathway || ''];
   if (pw) out.pathway = pw;
@@ -1105,6 +1110,39 @@ function installEmployerOverrides() {
           if (msg) msg.textContent = err.message;
           b.disabled = false;
         }
+      };
+    });
+    body.querySelectorAll('[data-emp-filled]').forEach(function (b) {
+      b.onclick = async function () {
+        // Two-step on-page confirm (Thomas, 2026-12-11): the first
+        // click arms the button, the second confirms. No browser
+        // pop-up — those are easy to miss and block some browsers.
+        if (b.getAttribute('data-armed') !== '1') {
+          b.setAttribute('data-armed', '1');
+          b.textContent = 'Click again to confirm — stop matching for this role';
+          setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-armed'); b.textContent = 'Mark this position as filled'; } }, 6000);
+          return;
+        }
+        b.disabled = true;
+        try {
+          await api.employer.markFilled(inv.token);
+          cache.empInvite = null;
+          await empLoad(inv.token);
+          origRenderEmployerViewCall();
+          if (adminAuthed) renderAdminInvites();
+        } catch (err) { alert(err.message); b.disabled = false; }
+      };
+    });
+    body.querySelectorAll('[data-emp-reopen]').forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        try {
+          await api.employer.reopen(inv.token);
+          cache.empInvite = null;
+          await empLoad(inv.token);
+          origRenderEmployerViewCall();
+          if (adminAuthed) renderAdminInvites();
+        } catch (err) { alert(err.message); b.disabled = false; }
       };
     });
     body.querySelectorAll('[data-emp-edit]').forEach(function (b) { b.onclick = function () { empEditMode = true; window.renderEmployerView(); }; });
@@ -1455,7 +1493,7 @@ function installIntercepts() {
       window.doLogout();
       return;
     }
-    var el = t && t.closest ? t.closest('[data-inv-fee],[data-inv-release],[data-inv-handover],[data-inv-unblock],[data-inv-revoke],[data-inv-pause],[data-inv-approve],[data-inv-edit-approve],[data-inv-edit-reject],[data-paydel],[data-staff-toggle],[data-staff-reset]') : null;
+    var el = t && t.closest ? t.closest('[data-inv-fee],[data-inv-release],[data-inv-handover],[data-inv-unblock],[data-inv-revoke],[data-inv-pause],[data-inv-approve],[data-inv-filled],[data-inv-reopen],[data-inv-edit-approve],[data-inv-edit-reject],[data-paydel],[data-staff-toggle],[data-staff-reset]') : null;
     if (el) { e.preventDefault(); e.stopPropagation(); handleAdminAction(el); }
   }, true);
   /* Post-action syncs for controls whose demo handlers already did the
@@ -1505,6 +1543,16 @@ async function handleAdminAction(el) {
       await api.admin.inviteApprove(inv2._serverId);
       await hydrateInvites(); renderAdminInvites();
       setMsg('adminInviteMsg', true, 'Approved — matching is now running for ' + inv2.employerName + '.');
+    } else if (el.hasAttribute('data-inv-filled')) {
+      var invF = invByToken(el.getAttribute('data-inv-filled')); if (!invF) return;
+      await api.admin.inviteMarkFilled(invF._serverId);
+      await hydrateInvites(); renderAdminInvites();
+      setMsg('adminInviteMsg', true, 'Position marked as filled for ' + invF.employerName + ' — matching has stopped for their job.');
+    } else if (el.hasAttribute('data-inv-reopen')) {
+      var invR = invByToken(el.getAttribute('data-inv-reopen')); if (!invR) return;
+      await api.admin.inviteReopen(invR._serverId);
+      await hydrateInvites(); renderAdminInvites();
+      setMsg('adminInviteMsg', true, 'Position reopened for ' + invR.employerName + ' — matching is running again.');
     } else if (el.hasAttribute('data-inv-edit-approve')) {
       var inv3 = invByToken(el.getAttribute('data-inv-edit-approve')); if (!inv3) return;
       await api.admin.inviteApproveEdit(inv3._serverId);

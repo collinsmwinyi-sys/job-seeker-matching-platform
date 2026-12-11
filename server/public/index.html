@@ -282,7 +282,7 @@ body.logged-in .pub-link{display:none}
 <div class="logo" style="font-size:24px;margin-top:12px">Match<span>Work</span></div>
 <h1>Welcome to MatchWork</h1>
 <p class="wel-tag">Get matched to jobs you didn't know existed — privately. No job board, no browsing employers: we match you behind the scenes to opportunities that fit your profile, your CV and your interview.</p>
-<div class="wel-btns"><button class="btn" id="welLogin" type="button">Log in</button><button class="btn ghost" id="welSignup" type="button">Sign up</button></div>
+<div class="wel-btns"><button class="btn" id="welLogin" type="button">Log in</button><button class="btn ghost" id="welSignup" type="button">Sign up</button><a class="btn ghost" href="#employers" style="text-decoration:none">Hiring? For employers</a></div>
 <p class="termsline">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
 </div>
 <div class="heroshots" aria-label="People at work in the kinds of jobs MatchWork matches">
@@ -311,6 +311,30 @@ body.logged-in .pub-link{display:none}
 </div>
 </section>
 
+<section class="card" id="employers">
+<h2>Employers — hire from verified candidates, privately</h2>
+<p class="sub">Hiring? MatchWork matches your role against verified job seekers — identity-checked, with a CV and an introduction interview on file — and shows you only the candidates who fit. There is no public job board and no flood of applications: you submit your role, our team approves it, matching runs, and a candidate's details reach you only after the interview fee for that candidate is settled and we release them to you. Seekers are never charged.</p>
+<div class="note hidden" id="foundingOffer" style="margin:12px 0"><strong>Founding Employers offer:</strong> the first 30 employers get <strong>3 months with no subscription and no interview fees</strong> — the standard interview fee (KES 2,500, or KES 1,300 for Community Impact &amp; Care roles) is shown as <strong>waived</strong>, never hidden — and <strong>pay-per-hire at half price</strong> when you hire. Your 3 months start the day you join. <span id="foundingSpots"></span></div>
+<h3 style="margin-bottom:4px">Get your private employer link</h3>
+<p class="sub">Enter your company and work email and we will email you your private employer link — that one link is your key for everything: submitting your job, checking your matches and interviewing released candidates. There is no password to remember. <strong>Already have a link that stopped working?</strong> Enter the same email and we will send a fresh one — the old link stops working.</p>
+<form id="employerAccessForm">
+<label for="eaCompany">Company / organisation name</label>
+<input type="text" id="eaCompany" spellcheck="true" placeholder="e.g. Nairobi retail chain">
+<label for="eaContact">Contact person (optional)</label>
+<input type="text" id="eaContact" spellcheck="true" autocomplete="name" placeholder="e.g. Jane Mwangi">
+<label for="eaEmail">Work email</label>
+<input type="email" id="eaEmail" required autocomplete="email" placeholder="e.g. hr@company.com">
+<div class="btnrow"><button class="btn" type="submit">Email me my employer link</button></div>
+<p class="formmsg" id="eaMsg"></p>
+</form>
+<p class="sub" style="margin-bottom:0">Your job goes live only after our team approves it — no candidate ever sees an unapproved role. Questions? Email <a href="mailto:support@matchwork.co.ke">support@matchwork.co.ke</a>.</p>
+</section>
+</div>
+
+<!-- ================= REGISTER VIEW (Step 1) ================= -->
+<div id="viewRegister" class="view hidden">
+<div class="centerwrap">
+<div class="stepbar"><span class="si on">1 · Register</span><span class="si">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="exampleMatches">
 <h2>See how matching works — example matches</h2>
 <p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, log in, verify and complete your profile, CV and interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
@@ -337,30 +361,6 @@ body.logged-in .pub-link{display:none}
 <p class="sub" style="margin-bottom:0">These are examples only — no real seeker's data and no real employer's job is ever shown publicly. <a href="#" id="exReg">Register to start your own matching →</a></p>
 </section>
 
-<section class="card" id="employers">
-<h2>Employers — hire from verified candidates, privately</h2>
-<p class="sub">Hiring? MatchWork matches your role against verified job seekers — identity-checked, with a CV and an introduction interview on file — and shows you only the candidates who fit. There is no public job board and no flood of applications: you submit your role, our team approves it, matching runs, and a candidate's details reach you only after the interview fee for that candidate is settled and we release them to you. Seekers are never charged.</p>
-<div class="note hidden" id="foundingOffer" style="margin:12px 0"><strong>Founding Employers offer:</strong> the first 30 employers get <strong>3 months with no subscription and no interview fees</strong> — the standard interview fee (KES 2,500, or KES 1,300 for Community Impact &amp; Care roles) is shown as <strong>waived</strong>, never hidden — and <strong>pay-per-hire at half price</strong> when you hire. Your 3 months start the day you join. <span id="foundingSpots"></span></div>
-<h3 style="margin-bottom:4px">Get your private employer link</h3>
-<p class="sub">Enter your company and work email and we will email you your private employer link — that one link is your key for everything: submitting your job, checking your matches and interviewing released candidates. There is no password to remember. <strong>Already have a link that stopped working?</strong> Enter the same email and we will send a fresh one — the old link stops working.</p>
-<form id="employerAccessForm">
-<label for="eaCompany">Company / organisation name</label>
-<input type="text" id="eaCompany" spellcheck="true" placeholder="e.g. Nairobi retail chain">
-<label for="eaContact">Contact person (optional)</label>
-<input type="text" id="eaContact" spellcheck="true" autocomplete="name" placeholder="e.g. Jane Mwangi">
-<label for="eaEmail">Work email</label>
-<input type="email" id="eaEmail" required autocomplete="email" placeholder="e.g. hr@company.com">
-<div class="btnrow"><button class="btn" type="submit">Email me my employer link</button></div>
-<p class="formmsg" id="eaMsg"></p>
-</form>
-<p class="sub" style="margin-bottom:0">Your job goes live only after our team approves it — no candidate ever sees an unapproved role. Questions? Email <a href="mailto:support@matchwork.co.ke">support@matchwork.co.ke</a>.</p>
-</section>
-</div>
-
-<!-- ================= REGISTER VIEW (Step 1) ================= -->
-<div id="viewRegister" class="view hidden">
-<div class="centerwrap">
-<div class="stepbar"><span class="si on">1 · Register</span><span class="si">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
 <section class="card" id="auth">
 <h2>Step 1 of 5 — Register your account</h2>
 <p class="sub">Create your account first. Registering <strong>saves your details</strong> and takes you straight to the Log in screen — you then log in with the same details you just registered, and after logging in you go through verification. The full order: <strong>Register → Log in → Verify → Profile, CV &amp; interview → Home</strong>.</p>
@@ -785,7 +785,7 @@ body.logged-in .pub-link{display:none}
 <div class="admintabpane" id="tabJobs">
 <div id="adminJobsListView">
 <h3>Backend Jobs &amp; Employers</h3>
-<p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
+<p class="sub">Every job held in the backend — the full list seekers never see. Matching uses this list: <strong>Closed</strong>, <strong>filled</strong> and deleted jobs never match, and seekers only ever see a job if it matches them at 50 or above.</p>
 <div class="btnrow"><button class="btn" type="button" id="adminJobAddBtn">Add a job</button></div>
 <p class="formmsg" id="adminJobListMsg"></p>
 <div id="adminJobsList" style="overflow-x:auto"></div>
@@ -813,7 +813,7 @@ body.logged-in .pub-link{display:none}
 <label for="ajPayDetail">Pay detail (stipend or training detail)</label>
 <input type="text" id="ajPayDetail" spellcheck="true" placeholder="e.g. KES 25,000/month stipend — or: Training, mentoring &amp; certificate — no salary">
 <label for="ajStatus">Status</label>
-<select id="ajStatus"><option value="open">Open</option><option value="closed">Closed</option></select>
+<select id="ajStatus"><option value="open">Open</option><option value="filled">Filled</option><option value="closed">Closed</option></select>
 <label for="ajSkills">Skills (comma-separated)</label>
 <input type="text" id="ajSkills" spellcheck="true" placeholder="e.g. communication, empathy, case support">
 <label for="ajRoles">Desired roles it matches (comma-separated)</label>
@@ -2649,7 +2649,7 @@ $("jobSend").onclick=()=>{const val=$("jobInput").value.trim();if(!val||!current
 };
 $("jobInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$("jobSend").disabled)$("jobSend").click()}});
 function badgeFor(s){if(/Selected|Passed/.test(s))return"b-ok";if(/Not Selected|Closed/.test(s))return"b-bad";if(/Shortlisted|Waitlisted/.test(s))return"b-warn";if(/Interview/.test(s))return"b-brand";return"b-info"}
-function renderApplications(){updateMenuBadges();const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div><p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
+function renderApplications(){updateMenuBadges();const el=$("applicationsList");const apps=state.applications||[];if(!apps.length){el.innerHTML='<p class="sub">You haven\'t applied to any matched jobs yet.</p>';return}el.innerHTML="";apps.forEach(a=>{const steps=["Applied","In Review","AI Interview","Shortlisted","Outcome"];const active=a.status.includes("Interview")?2:a.status.includes("In Review")?1:0;const d=document.createElement("div");d.className="match";d.innerHTML='<div class="matchtop"><div><h3 style="margin:0">'+esc(a.title)+'</h3><p class="sub" style="margin:4px 0">'+esc(a.company)+' · '+esc(a.location)+' '+(()=>{const jj=jobById(a.jobId);return jj?modeBadge(jj):""})()+' · Applied '+esc(a.date||"")+'</p></div><span class="badge '+badgeFor(a.status)+'">'+esc(a.status)+'</span></div><div class="timeline">'+steps.map((s,i)=>'<span class="'+(i<=active?"on":"")+'">'+s+'</span>').join("")+'</div>'+(a.jobFilled?'<p class="sub"><strong>This position has been filled by the employer.</strong></p>':'')+'<p class="sub">Possible final outcomes in the full platform: <strong>Selected / Passed</strong> (with next steps), <strong>Waitlisted</strong> (you may still be called if a place opens), or <strong>Not Selected</strong> (with other matched jobs suggested), then <strong>Closed</strong>.</p>';el.appendChild(d);renderSeekerThread(d,a)})}
 
 /* ---------- Progress & reset ---------- */
 function renderProgress(){const steps=[];steps.push({done:!!state.account,label:"1. Registered",hint:state.account?("Account: "+state.account.email):"Register your account in Step 1."});steps.push({done:isLoggedIn(),label:"2. Logged in",hint:isLoggedIn()?("Logged in as "+(state.account?state.account.email:"")+"."):"Log in at Step 2 with the details you registered."});steps.push({done:isVerified(),label:"3. Identity verified",hint:"Live verification after log-in (Step 3): selfie first, then your National ID, Driver's Licence or Passport."});const p=!!(state.profile&&state.profile.name);steps.push({done:p&&!!state.cv&&introFullyDone(),label:"4. Profile, CV & Introduction Interview",hint:!p?"Answer the profile questions on the Step 4 page.":(!state.cv?"Profile saved — now upload your CV on the Step 4 page.":(!introPart1Done()?"CV in — now finish Part 1 of your Introduction Interview (the conversation) on the Step 4 page.":(!videoDone()?"Part 1 done — now do Part 2, the Video AI Interview, on its own screen.":"Profile, CV and both interview parts all done.")))});steps.push({done:(state.lastMatches||[]).length>0||(state.applications||[]).length>0,label:"5. Matching & Home",hint:"Matching runs automatically once steps 1–4 are all done. Your Home screen shows matches, applications and outcomes. Only matched jobs (50+) are ever shown to you."});const n=steps.filter(x=>x.done).length;const pb=$("progressBar");if(pb)pb.style.width=Math.round(n/steps.length*100)+"%";const pt=$("progressText");if(pt)pt.textContent="You've completed "+n+" of "+steps.length+" steps: register, log in, verify, profile + CV + interview, then matching on your Home screen.";const sl=$("stepsList");if(sl)sl.innerHTML=steps.map((x,i)=>'<div class="step '+(x.done?"done":"")+'"><div class="dot">'+(x.done?"\u2713":(i+1))+'</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.hint)+'</small></div></div>').join("");if(isLoggedIn())renderHome()}
@@ -2700,7 +2700,7 @@ function defaultJobs(){return BACKEND_JOBS.map(j=>Object.assign({},j,{status:j.s
 function loadJobsOverride(){try{const o=JSON.parse(localStorage.getItem(JOBS_KEY));if(!Array.isArray(o))return null;o.forEach(j=>{if(!j.work_mode){const d=BACKEND_JOBS.find(b=>b.id===j.id);if(d&&d.work_mode)j.work_mode=d.work_mode}});return o}catch(e){return null}}
 let EFFECTIVE_JOBS=loadJobsOverride()||defaultJobs();
 function effectiveJobs(){return EFFECTIVE_JOBS}
-function matchingJobs(){const pausedJobIds=new Set((typeof INVITES!=="undefined"&&Array.isArray(INVITES)?INVITES:[]).filter(i=>i&&i.paused&&i.job).map(i=>i.job.id));return EFFECTIVE_JOBS.filter(j=>j.status!=="closed"&&!pausedJobIds.has(j.id))}
+function matchingJobs(){const pausedJobIds=new Set((typeof INVITES!=="undefined"&&Array.isArray(INVITES)?INVITES:[]).filter(i=>i&&i.paused&&i.job).map(i=>i.job.id));return EFFECTIVE_JOBS.filter(j=>j.status!=="closed"&&j.status!=="filled"&&!pausedJobIds.has(j.id))}
 function persistJobs(){try{localStorage.setItem(JOBS_KEY,JSON.stringify(EFFECTIVE_JOBS))}catch(e){}}
 function jobById(id){return EFFECTIVE_JOBS.find(j=>j.id===id)||BACKEND_JOBS.find(j=>j.id===id)}
 function refreshSeekerMatches(){if(canAccessWorkspace()&&introFullyDone())runMatching()}
@@ -3650,6 +3650,8 @@ function bindEmployerActions(inv){
     return;
   }
   body.querySelectorAll("[data-emp-edit]").forEach(b=>b.onclick=()=>{empEditMode=true;renderEmployerView()});
+  body.querySelectorAll("[data-emp-filled]").forEach(b=>b.onclick=()=>{if(b.getAttribute("data-armed")!=="1"){b.setAttribute("data-armed","1");b.textContent="Click again to confirm — stop matching for this role";setTimeout(()=>{if(b.isConnected){b.removeAttribute("data-armed");b.textContent="Mark this position as filled"}},6000);return}if(inv.job)inv.job.status="filled";syncAndSave(INVITES,inv);renderEmployerView();if(adminAuthed)renderAdminInvites()});
+  body.querySelectorAll("[data-emp-reopen]").forEach(b=>b.onclick=()=>{if(inv.job)inv.job.status="open";syncAndSave(INVITES,inv);renderEmployerView();if(adminAuthed)renderAdminInvites()});
   const disRej=body.querySelector("[data-emp-dismiss-rejected]");
   if(disRej)disRej.onclick=()=>{delete inv.editRejected;syncAndSave(INVITES,inv);renderEmployerView();if(adminAuthed)renderAdminInvites()};
   body.querySelectorAll("[data-emp-interview]").forEach(b=>b.onclick=()=>{
@@ -3742,7 +3744,12 @@ function renderEmployerView(){
     body.innerHTML=h;bindEmployerActions(inv);return true;
   }
   const ms=inviteMatches(inv);
-  h+='<div class="oknote"><strong>Confirmed by the admin — matching is running for your role.</strong></div>';
+  const jobFilled=!!(inv.job&&inv.job.status==="filled");
+  if(jobFilled){
+    h+='<div class="note"><strong>This position has been filled — matching is closed.</strong><br>No new candidates will be matched to this role. Candidates already released to you stay below, and you can still message them and complete handovers. If you need this role again, reopen it.</div>';
+  } else {
+    h+='<div class="oknote"><strong>Confirmed by the admin — matching is running for your role.</strong></div>';
+  }
   if(empEditNotice){h+='<div class="oknote"><strong>'+esc(empEditNotice)+'</strong></div>';empEditNotice=""}
   if(inv.editRejected){
     h+='<div class="flagbox"><strong>Your last edit was not approved</strong> — your previous details remain in use. You can edit your details again below.<div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost small" data-emp-dismiss-rejected>Dismiss</button></div></div>';
@@ -3752,6 +3759,12 @@ function renderEmployerView(){
     h+='<h4 style="margin:10px 0 4px">Your pending edit (waiting for admin approval)</h4>'+empRowsHTML(inv.pendingEdit);
   }
   h+='<div class="btnrow"><button type="button" class="btn ghost" data-emp-edit>'+(inv.pendingEdit?"Edit again — replaces the pending edit":"Edit job details")+'</button></div>';
+  if(jobFilled){
+    h+='<div class="btnrow"><button type="button" class="btn" data-emp-reopen>Reopen this position — resume matching</button></div>';
+  } else {
+    h+='<div class="btnrow"><button type="button" class="btn ghost" data-emp-filled>Mark this position as filled</button></div>';
+    if(inv.handover&&Object.keys(inv.handover).length)h+='<p class="sub">Hired someone for this role? Mark the position as filled to stop new matches.</p>';
+  }
   h+='<h3 style="margin:18px 0 6px">Your matches</h3>';
   h+='<p class="sub"><strong>Bookmark this link</strong> — your matches appear here as matching runs, and a candidate\u2019s details appear here only after the admin marks their interview fee as paid and releases them to you. Come back to this same link any time to check for new matches: there is no separate matches page and no login.</p>';
   h+='<p style="margin:12px 0"><span class="badge b-info">'+ms.length+' candidate'+(ms.length===1?"":"s")+' matched your role</span></p>';
@@ -3783,7 +3796,7 @@ function renderAdminInvites(){
   INVITES.forEach(inv=>{
     const d=document.createElement("div");d.className="match";
     const link=location.href.split("#")[0]+"#employer="+inv.token;
-    const summary='<p class="sub" style="margin:0"><strong>'+esc(inv.employerName)+'</strong>'+(inv.job?' · <strong>'+esc(inv.job.title)+'</strong>':'')+' <span class="badge b-info">Stage: '+esc(inv.stage)+'</span> <span class="badge '+(inv.status==="active"?"b-ok":"b-bad")+'">Link: '+esc(inv.status)+'</span>'+(inv.paused?' <span class="badge b-warn">Paused</span>':"")+(inv.source==="self"?' <span class="badge b-brand">Self-serve</span>':"")+(inv.founding?' <span class="badge b-ok">Founding'+(inv.foundingActive?" — active":" — ended")+(inv.foundingUntil?(" until "+esc(fmtDate(inv.foundingUntil))):"")+'</span>':"")+(inv.flagged?' <span class="badge b-bad">Flagged — chat issue</span>':"")+'</p>';
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(inv.employerName)+'</strong>'+(inv.job?' · <strong>'+esc(inv.job.title)+'</strong>':'')+' <span class="badge b-info">Stage: '+esc(inv.stage)+'</span> <span class="badge '+(inv.status==="active"?"b-ok":"b-bad")+'">Link: '+esc(inv.status)+'</span>'+(inv.paused?' <span class="badge b-warn">Paused</span>':"")+(inv.job&&inv.job.status==="filled"?' <span class="badge b-warn">Position filled</span>':"")+(inv.source==="self"?' <span class="badge b-brand">Self-serve</span>':"")+(inv.founding?' <span class="badge b-ok">Founding'+(inv.foundingActive?" — active":" — ended")+(inv.foundingUntil?(" until "+esc(fmtDate(inv.foundingUntil))):"")+'</span>':"")+(inv.flagged?' <span class="badge b-bad">Flagged — chat issue</span>':"")+'</p>';
     let h='<p class="sub" style="margin:4px 0">'+esc(inv.contactEmail||"")+' · Stage: <strong>'+esc(inv.stage)+'</strong> · Link: <strong>'+esc(inv.status)+'</strong></p>';
     h+='<label>Employer invite link — send this one link to the employer<input readonly value="'+esc(link)+'" data-inv-link="'+inv.token+'"></label><div class="btnrow"><button type="button" class="btn ghost small" data-inv-copy="'+inv.token+'">Copy link</button>'+(adminLevel()>=2?'<button type="button" class="btn ghost small" data-inv-revoke="'+inv.token+'">'+(inv.status==="active"?"Revoke / freeze link":"Restore link")+'</button><button type="button" class="btn ghost small" data-inv-pause="'+inv.token+'">'+(inv.paused?"Resume employer":"Pause employer")+'</button>':"")+'</div>';
     if(inv.job)h+='<p class="sub">Job submitted: <strong>'+esc(inv.job.title)+'</strong> at '+esc(inv.job.company)+' · '+esc(inv.job.location)+' '+modeBadge(inv.job)+'</p>';
@@ -3797,6 +3810,9 @@ function renderAdminInvites(){
     if(inv.stage==="submitted")h+='<div class="btnrow"><button type="button" class="btn small" data-inv-approve="'+inv.token+'">Approve employer &amp; job — start matching</button></div>';
     if(inv.stage==="approved"){
       const ms=inviteMatches(inv);
+      h+='<div class="btnrow">'+(inv.job&&inv.job.status==="filled"
+        ?'<button type="button" class="btn ghost small" data-inv-reopen="'+inv.token+'">Reopen position — resume matching</button>'
+        :'<button type="button" class="btn ghost small" data-inv-filled="'+inv.token+'">Mark position as filled</button>')+'</div>';
       h+='<p class="sub">Matched candidates: <strong>'+ms.length+'</strong></p>';
       ms.forEach(m=>{
         const rel=(inv.releases&&inv.releases[m.key])||{};
@@ -3839,6 +3855,16 @@ function renderAdminInvites(){
     const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-approve"));if(!t)return;
     t.stage="approved";saveInvites(INVITES);renderAdminInvites();
     const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Approved — matching is now running for "+t.employerName+"."}
+  });
+  el.querySelectorAll("[data-inv-filled]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-filled"));if(!t)return;
+    if(t.job)t.job.status="filled";saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Position marked as filled for "+t.employerName+" — matching has stopped for their job."}
+  });
+  el.querySelectorAll("[data-inv-reopen]").forEach(b=>b.onclick=()=>{
+    const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-reopen"));if(!t)return;
+    if(t.job)t.job.status="open";saveInvites(INVITES);renderAdminInvites();
+    const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Position reopened for "+t.employerName+" — matching is running again."}
   });
   el.querySelectorAll("[data-inv-edit-approve]").forEach(b=>b.onclick=()=>{
     const t=INVITES.find(i=>i.token===b.getAttribute("data-inv-edit-approve"));if(!t||!t.pendingEdit)return;

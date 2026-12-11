@@ -126,7 +126,11 @@ function jobFromBody(b, existing) {
   job.jobType = job.jobType === 'contract' ? 'contract' : 'permanent';
   if (job.jobType !== 'contract') { job.contractMonths = null; job.contractRenewable = false; }
   else if (job.contractMonths != null) job.contractMonths = Math.round(Number(job.contractMonths)) || null;
-  if (b.status && ['open', 'closed'].includes(b.status)) job.status = b.status;
+  if (b.status && ['open', 'closed', 'filled'].includes(b.status)) {
+    job.status = b.status;
+    if (b.status === 'filled') { job.filledAt = job.filledAt || new Date().toISOString(); }
+    else if (b.status === 'open') { job.filledAt = null; job.filledBy = null; }
+  }
   return job;
 }
 
@@ -368,6 +372,36 @@ router.post('/invites/:id/approve', staffPlus, (req, res) => {
   // employer's old link, and store.save() below persists the new
   // token hash. A mail problem never fails the approval.
   notifyEmployerApproved(db, inv);
+  store.save();
+  res.json({ ok: true, invite: inviteSummary(db, inv) });
+});
+
+/* Mark an employer's job filled / reopen it from the panel (Thomas,
+ * 2026-12-11) — the staff twin of the employer's own buttons. A
+ * filled job leaves matching at once; reopening restores it. */
+router.post('/invites/:id/mark-filled', staffPlus, (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  if (!job) return res.status(409).json({ error: 'This employer has no job yet.' });
+  job.status = 'filled';
+  job.filledAt = job.filledAt || new Date().toISOString();
+  job.filledBy = 'admin';
+  store.save();
+  res.json({ ok: true, invite: inviteSummary(db, inv) });
+});
+
+router.post('/invites/:id/reopen', staffPlus, (req, res) => {
+  const db = store.get();
+  const inv = findInvite(db, req.params.id);
+  if (!inv) return res.status(404).json({ error: 'Invite not found.' });
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  if (!job) return res.status(409).json({ error: 'This employer has no job yet.' });
+  if (job.status !== 'filled') return res.status(409).json({ error: 'This job is not marked as filled.' });
+  job.status = 'open';
+  job.filledAt = null;
+  job.filledBy = null;
   store.save();
   res.json({ ok: true, invite: inviteSummary(db, inv) });
 });
