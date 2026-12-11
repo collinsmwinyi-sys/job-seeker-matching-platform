@@ -65,6 +65,20 @@ function load() {
   // unpaused — no data edit is ever needed.
   if (Array.isArray(db.seekers)) db.seekers.forEach(s => { s.paused = !!s.paused; });
   if (Array.isArray(db.invites)) db.invites.forEach(i => { i.paused = !!i.paused; });
+  // Employer self-serve + Founding Employers (2026-12-11): invites
+  // created before the public Employers section existed were all made
+  // by staff, so a missing source loads as 'staff'; founding slots are
+  // only ever stamped at creation, so a missing flag loads as false
+  // (never granted retroactively). notifiedMatchSeekerIds is the
+  // employer match-notification baseline (notify.js): null means "not
+  // baselined yet" — the first computation stays silent.
+  if (Array.isArray(db.invites)) db.invites.forEach(i => {
+    if (i.source !== 'self') i.source = 'staff';
+    i.founding = !!i.founding;
+    if (i.foundingJoinedAt === undefined) i.foundingJoinedAt = null;
+    if (i.foundingUntil === undefined) i.foundingUntil = null;
+    if (!Array.isArray(i.notifiedMatchSeekerIds)) i.notifiedMatchSeekerIds = null;
+  });
   return db;
 }
 

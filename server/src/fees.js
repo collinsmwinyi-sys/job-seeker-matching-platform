@@ -8,9 +8,13 @@
  * effect (release record + one deduplicated Confirmed ledger row) as a
  * fee the admin confirms by hand. Callers own auth/validation and
  * store.save().
+ *
+ * Founding Employers exception: while an employer's founding window is
+ * active the same call marks the fee 'waived' and records NO payment —
+ * see the branch in confirmInterviewFee below.
  */
 const { newId } = require('./security');
-const { interviewFeeFor } = require('./money');
+const { interviewFeeFor, isFoundingActive } = require('./money');
 
 function confirmInterviewFee(db, inv, seeker, opts = {}) {
   const job = db.jobs.find(j => j.id === inv.jobId);
@@ -18,6 +22,23 @@ function confirmInterviewFee(db, inv, seeker, opts = {}) {
   if (!rel) {
     rel = { seekerId: seeker.id, feeStatus: 'unpaid', feeAmount: null, feeConfirmedAt: null, paymentId: null, released: false, releasedAt: null };
     inv.releases.push(rel);
+  }
+  // Founding Employers: while the employer's founding window is
+  // active there is no fee to confirm — the release record is marked
+  // 'waived' instead of 'paid', and NO ledger row is created (no
+  // money moved). The release endpoint accepts 'waived' exactly like
+  // 'paid'. (The M-Pesa callback never lands here for a founding
+  // employer: their pay-fee endpoint answers "waived" without ever
+  // starting a payment.)
+  if (isFoundingActive(inv)) {
+    if (rel.feeStatus === 'waived' || rel.feeStatus === 'paid') {
+      return { alreadyRecorded: true, waived: true, payment: null, release: rel };
+    }
+    rel.feeStatus = 'waived';
+    rel.feeAmount = 0;
+    rel.feeConfirmedAt = new Date().toISOString();
+    rel.paymentId = null;
+    return { alreadyRecorded: false, waived: true, payment: null, release: rel };
   }
   if (rel.feeStatus === 'paid') {
     const existing = db.payments.find(p => p.id === rel.paymentId);

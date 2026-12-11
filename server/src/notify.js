@@ -50,6 +50,35 @@
  *     The email names the role title only (the seeker's chat screen
  *     shows the employer name after release; the email does not).
  *
+ *   Employer emails (2026-12-11). Employers have no account — the raw
+ *   invite token is never stored, so NO email can carry a working
+ *   employer link except the one sendEmployerAccessLink sends at the
+ *   moment a token exists:
+ *
+ *   sendEmployerAccessLink(inv, token)
+ *     Called from POST /api/employer-access/request with the freshly
+ *     generated token (a new signup, or a resend that regenerated the
+ *     token — the old link dies). This is the ONLY employer email
+ *     that contains the private link itself.
+ *
+ *   notifyEmployerMatches(db, inv, matches)
+ *     The employer mirror of notifyNewMatches, on the same
+ *     baseline-then-diff pattern (inv.notifiedMatchSeekerIds): the
+ *     first computation only baselines silently; later computations
+ *     email inv.contactEmail once per genuinely new matched seeker.
+ *     Disclosure: a COUNT only — no seeker names (candidates are
+ *     anonymous to the employer until release anyway). The email
+ *     cannot carry the working link (see above), so it points to the
+ *     public Employers section, where the employer enters their email
+ *     to be sent a fresh link.
+ *
+ *   notifyEmployerApproved(db, inv)
+ *     Called from the admin's invite approval when the invite has a
+ *     contactEmail. Tells the employer their job is live and matching
+ *     has started; de-duplicated by inv.approvedNotifiedAt. Same
+ *     no-working-link rule: it points at the Employers section for a
+ *     fresh link, or reminds them of the link they already hold.
+ *
  * Every helper mutates the records it is given and returns true when it
  * changed something, so the caller knows to store.save() (most callers
  * save anyway).
@@ -167,4 +196,72 @@ function notifyRelease(db, inv, rel) {
   return true;
 }
 
-module.exports = { issueEmailVerification, notifyNewMatches, notifyOutcome, notifyRelease, NOTIFY_OUTCOMES, VERIFY_TTL_MS };
+function sendEmployerAccessLink(inv, token) {
+  if (!inv.contactEmail || !token) return false;
+  const link = `${BASE_URL}/#employer=${token}`;
+  fireMail(inv.contactEmail, 'Your MatchWork employer link', [
+    `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
+    '',
+    'Here is your private MatchWork employer link — it is your key to everything on MatchWork, and there is no password:',
+    '',
+    link,
+    '',
+    'What to do next:',
+    '1. Open the link and submit your company and job details.',
+    '2. Our team reviews and approves your job — matching only starts after approval, so no candidate ever sees an unapproved role.',
+    '3. Your matched candidates appear on that same link as matching runs.',
+    '',
+    'Keep this link private and safe: anyone who has it can act as your company on MatchWork. If it ever stops working, go to the Employers section at ' + BASE_URL + '/#employers and enter this same email address — we will send you a fresh link and the old one will stop working.',
+    '',
+    '— The MatchWork team'
+  ].join('\n'), 'employer-access');
+  return true;
+}
+
+function notifyEmployerMatches(db, inv, matches) {
+  if (!inv.contactEmail) return false;
+  const currentIds = (matches || []).map(m => m.seeker.id);
+  if (!Array.isArray(inv.notifiedMatchSeekerIds)) {
+    // First computation ever for this employer: baseline only, no email.
+    inv.notifiedMatchSeekerIds = currentIds;
+    return true;
+  }
+  const fresh = currentIds.filter(id => !inv.notifiedMatchSeekerIds.includes(id));
+  if (!fresh.length) return false;
+  inv.notifiedMatchSeekerIds = inv.notifiedMatchSeekerIds.concat(fresh);
+  const n = fresh.length;
+  fireMail(inv.contactEmail, 'You have new matches on MatchWork', [
+    `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
+    '',
+    n === 1
+      ? 'You have 1 new candidate matched to your role on MatchWork.'
+      : `You have ${n} new candidates matched to your role on MatchWork.`,
+    '',
+    'Your matches live on your private employer link — the one we emailed you when you joined. If you no longer have it, get a fresh link in seconds: go to the Employers section and enter this email address:',
+    `${BASE_URL}/#employers`,
+    '',
+    '— The MatchWork team'
+  ].join('\n'), 'employer-matches');
+  return true;
+}
+
+function notifyEmployerApproved(db, inv) {
+  if (!inv.contactEmail) return false;
+  if (inv.approvedNotifiedAt) return false; // already emailed for this approval
+  inv.approvedNotifiedAt = new Date().toISOString();
+  const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
+  const title = job ? job.title : 'your role';
+  fireMail(inv.contactEmail, 'Your job is live on MatchWork', [
+    `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
+    '',
+    `Good news — your job (${title}) has been approved and is now live on MatchWork. Matching has started, and matched candidates will appear on your private employer link as they are found.`,
+    '',
+    'Use the private link we emailed you to check your matches. If you no longer have it, get a fresh link in seconds: go to the Employers section and enter this email address:',
+    `${BASE_URL}/#employers`,
+    '',
+    '— The MatchWork team'
+  ].join('\n'), 'employer-approved');
+  return true;
+}
+
+module.exports = { issueEmailVerification, notifyNewMatches, notifyOutcome, notifyRelease, sendEmployerAccessLink, notifyEmployerMatches, notifyEmployerApproved, NOTIFY_OUTCOMES, VERIFY_TTL_MS, BASE_URL };

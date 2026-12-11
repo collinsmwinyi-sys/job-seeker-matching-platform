@@ -9,7 +9,8 @@ const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
 const { scorePart1 } = require('./interview');
 const { verifyIdentity } = require('./integrations');
-const { issueEmailVerification, notifyNewMatches } = require('./notify');
+const { issueEmailVerification, notifyNewMatches, notifyEmployerMatches } = require('./notify');
+const { matchedSeekers } = require('./routes-employer');
 
 const router = express.Router();
 
@@ -114,7 +115,7 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
   // preference filters the other kind out of matching entirely.
   if (['any', 'permanent-only', 'contract-only'].includes(b.jobTypePref)) p.jobTypePref = b.jobTypePref;
   if (Array.isArray(b.documents)) {
-    const DOC_KEYS = ['education', 'licence', 'certificate'];
+    const DOC_KEYS = ['education', 'licence', 'certificate', 'transcript'];
     p.documents = b.documents
       .filter(d => d && DOC_KEYS.includes(d.type))
       .slice(0, 20)
@@ -268,6 +269,17 @@ router.get('/matches', auth.requireSeeker, (req, res) => {
   // New-match email notification (fire-and-forget, de-duplicated on the
   // seeker record — see notify.js). The first run only sets the baseline.
   if (notifyNewMatches(db, req.seeker, rawMatches)) store.save();
+  // Employer mirror of the same run: every approved employer's matched
+  // candidates are recomputed and genuinely new ones are emailed to the
+  // employer (baseline-then-diff on the invite record — see notify.js).
+  // This runs on a seeker's matching run because that is when new
+  // matches actually appear.
+  let employerChanged = false;
+  for (const inv of db.invites) {
+    if (inv.status !== 'approved' || !inv.jobId || inv.paused) continue;
+    if (notifyEmployerMatches(db, inv, matchedSeekers(db, inv))) employerChanged = true;
+  }
+  if (employerChanged) store.save();
   const matches = rawMatches
     .map(m => ({ ...publicJob(m.job), score: m.score, matchedSkills: m.matchedSkills, missingSkills: m.missingSkills, reasons: m.reasons }));
   res.json({ steps, complete: steps.complete, matches, notMatchedYet: steps.complete && matches.length === 0 });

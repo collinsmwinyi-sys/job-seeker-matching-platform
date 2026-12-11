@@ -129,6 +129,78 @@ function extensionAmount(baseFee, fromMonths, toMonths) {
   return Math.max(0, contractAmount(baseFee, toMonths) - contractAmount(baseFee, fromMonths));
 }
 
+/* ---------- Founding Employers cohort (Thomas, 2026-12-11) ----------
+ * A launch offer for the FIRST 30 employers: for 3 months from each
+ * employer's own join date there is no subscription and NO interview
+ * fee, and the pay-per-hire fee is halved when they actually hire.
+ * Real prices are always SHOWN as waived, never hidden — so every
+ * helper below keeps the list price computable (interviewFeeFor /
+ * hireFeeFor) and only the EFFECTIVE amount changes. Membership is
+ * stamped on the invite record at creation (founding /
+ * foundingJoinedAt / foundingUntil) by assignFounding(); it is never
+ * granted retroactively and never removed — it simply stops being
+ * active once foundingUntil passes. */
+
+const FOUNDING_CAP = 30;
+const FOUNDING_MONTHS = 3;
+
+/** True while an invite's founding window is still running. */
+function isFoundingActive(inv, now) {
+  if (!inv || !inv.founding || !inv.foundingUntil) return false;
+  const t = now ? new Date(now).getTime() : Date.now();
+  const until = new Date(inv.foundingUntil).getTime();
+  return Number.isFinite(until) && t < until;
+}
+
+/** How many employer invites already hold a founding slot. */
+function foundingCount(db) {
+  return (db.invites || []).filter(i => i.founding).length;
+}
+
+/** Founding slots still available (never negative). */
+function foundingSpotsLeft(db) {
+  return Math.max(0, FOUNDING_CAP - foundingCount(db));
+}
+
+/**
+ * Stamp the founding fields onto a NEW invite when the cohort still
+ * has room. Call BEFORE the invite is pushed into db.invites (the
+ * count is of existing members). Returns true when assigned; a full
+ * cohort leaves the invite a plain non-founding one.
+ */
+function assignFounding(db, inv, now) {
+  const joined = now ? new Date(now) : new Date();
+  if (foundingCount(db) >= FOUNDING_CAP) {
+    inv.founding = false;
+    inv.foundingJoinedAt = null;
+    inv.foundingUntil = null;
+    return false;
+  }
+  const until = new Date(joined);
+  until.setMonth(until.getMonth() + FOUNDING_MONTHS);
+  inv.founding = true;
+  inv.foundingJoinedAt = joined.toISOString();
+  inv.foundingUntil = until.toISOString();
+  return true;
+}
+
+/** The interview fee an employer actually owes for a job: 0 while
+ *  their founding window is active, the Money Plan fee otherwise. */
+function effectiveInterviewFee(job, inv) {
+  if (isFoundingActive(inv)) return 0;
+  return interviewFeeFor(job);
+}
+
+/** The pay-per-hire fee an employer actually owes: the full
+ *  hireFeeFor amount (contract bands and special pathways included),
+ *  halved while their founding window is active. */
+function effectiveHireFeeFor(job, tier, inv) {
+  const fee = hireFeeFor(job, tier);
+  if (fee == null) return null;
+  if (!isFoundingActive(inv)) return fee;
+  return Math.round(fee * 0.5);
+}
+
 const OUTCOMES = ['In Review', 'AI Interview Completed / In Review', 'Shortlisted', 'Selected / Passed', 'Waitlisted', 'Not Selected', 'Closed'];
 const DOC_TYPES = ['national-id', 'drivers-licence', 'passport'];
 const DOC_BACK_REQUIRED = ['national-id', 'drivers-licence']; // passport back is optional
@@ -136,5 +208,7 @@ const DOC_BACK_REQUIRED = ['national-id', 'drivers-licence']; // passport back i
 module.exports = {
   MONEY_PLAN, interviewFeeFor, OUTCOMES, DOC_TYPES, DOC_BACK_REQUIRED,
   contractShare, contractAmount, contractFee, contractSocialWorkFee, contractInternshipFee,
-  hireFeeFor, conversionFee, conversionBalance, conversionFeeFor, extensionFee, extensionAmount
+  hireFeeFor, conversionFee, conversionBalance, conversionFeeFor, extensionFee, extensionAmount,
+  FOUNDING_CAP, FOUNDING_MONTHS, isFoundingActive, foundingCount, foundingSpotsLeft,
+  assignFounding, effectiveInterviewFee, effectiveHireFeeFor
 };
