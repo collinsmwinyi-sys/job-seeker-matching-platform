@@ -149,6 +149,11 @@ footer{border-top:1px solid var(--line);background:var(--footerbg);color:var(--m
  * Log in / Register prompts (same rule as a seeker session) and shows
  * the admin sign-out in their place. */
 body.admin-in .pub-link{display:none}
+/* Admin home (Thomas, 2026-12-11): while an admin/staff session is
+ * active, the public home sections step aside and the admin panel is
+ * the home page — the same idea as body.admin-in dropping the public
+ * Log in / Register prompts. */
+body.admin-in .public-home{display:none}
 #phoneVerifyView{max-width:680px;margin:0 auto;padding:26px 20px 60px}
 .samplectl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 /* --- Screen system (one journey screen at a time) --- */
@@ -275,7 +280,7 @@ body.logged-in .pub-link{display:none}
 <div id="sessionNotice" class="note hidden" role="status" style="margin:16px auto 0;max-width:1200px"><button type="button" id="sessionNoticeClose" class="btn ghost small" aria-label="Dismiss" style="float:right;margin-left:10px">✕</button><span id="sessionNoticeText"></span></div>
 <!-- ================= LANDING VIEW (public) ================= -->
 <div id="viewLanding" class="view">
-<section class="welcome">
+<section class="welcome public-home">
 <div class="welband">
 <div class="welcard">
 <div class="wel-mark">M</div>
@@ -293,14 +298,14 @@ body.logged-in .pub-link{display:none}
 <div class="catpills" aria-label="Who gets matched on MatchWork"><span class="lead">Who gets matched:</span><div class="pillmarquee"><div class="pilltrack"><div class="pillset"><span>Retail Professionals</span><span>Software Developers</span><span>Social Workers</span><span>Volunteers</span><span>Interns</span><span>Designers</span><span>Drivers</span><span>Data Analysts</span><span>Customer Service</span></div><div class="pillset" aria-hidden="true"><span>Retail Professionals</span><span>Software Developers</span><span>Social Workers</span><span>Volunteers</span><span>Interns</span><span>Designers</span><span>Drivers</span><span>Data Analysts</span><span>Customer Service</span></div></div></div></div>
 </div>
 <div class="wel-below">
-<section class="card reveal" style="margin:0"><h3 style="margin-top:0">About MatchWork</h3>
+<section class="card reveal public-home" style="margin:0"><h3 style="margin-top:0">About MatchWork</h3>
 <p class="sub" style="margin:0">MatchWork is for any job seeker, anywhere. You register, log in and verify your identity, then add your CV and take a short introduction interview. From there, matching runs automatically — you only ever see the jobs you've been matched with, including the <strong>Community Impact &amp; Care</strong> category (Social Work, Volunteering &amp; Internships) with its three pathways inside the one category. Employers never see you until you've been matched and released to them.</p>
 <div class="aboutstrip" aria-label="More of the workplaces MatchWork matches people into">
 <figure><img src="https://images.unsplash.com/photo-1573164574572-cb89e39749b4?auto=format&fit=crop&w=700&q=80" alt="A team of professionals collaborating around a conference table with laptops" loading="lazy"></figure>
 <figure><img src="https://images.unsplash.com/photo-1616401784845-180882ba9ba8?auto=format&fit=crop&w=700&q=80" alt="A forklift moving stock between tall shelves inside a warehouse" loading="lazy"></figure>
 <figure><img src="https://images.unsplash.com/photo-1617347454431-f49d7ff5c3b1?auto=format&fit=crop&w=700&q=80" alt="A delivery rider on a scooter carrying a delivery box through city streets at night" loading="lazy"></figure>
 </div></section>
-<section class="card reveal" style="margin:0"><h3 style="margin-top:0">How it works</h3>
+<section class="card reveal public-home" style="margin:0"><h3 style="margin-top:0">How it works</h3>
 <div class="howline">
 <div><span class="n">1</span><span><strong>Register</strong> — create your account; your details are saved.</span></div>
 <div><span class="n">2</span><span><strong>Log in</strong> — with the same details you just registered.</span></div>
@@ -311,7 +316,7 @@ body.logged-in .pub-link{display:none}
 </div>
 </section>
 
-<section class="card" id="employers">
+<section class="card public-home" id="employers">
 <h2>Employers — hire from verified candidates, privately</h2>
 <p class="sub">Hiring? MatchWork matches your role against verified job seekers — identity-checked, with a CV and an introduction interview on file — and shows you only the candidates who fit. There is no public job board and no flood of applications: you submit your role, our team approves it, matching runs, and a candidate's details reach you only after the interview fee for that candidate is settled and we release them to you. Seekers are never charged.</p>
 <div class="note hidden" id="foundingOffer" style="margin:12px 0"><strong>Founding Employers offer:</strong> the first 30 employers get <strong>3 months with no subscription and no interview fees</strong> — the standard interview fee (KES 2,500, or KES 1,300 for Community Impact &amp; Care roles) is shown as <strong>waived</strong>, never hidden — and <strong>pay-per-hire at half price</strong> when you hire. Your 3 months start the day you join. <span id="foundingSpots"></span></div>
@@ -335,7 +340,7 @@ body.logged-in .pub-link{display:none}
 <div id="viewRegister" class="view hidden">
 <div class="centerwrap">
 <div class="stepbar"><span class="si on">1 · Register</span><span class="si">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
-<section class="card" id="exampleMatches">
+<section class="card public-home" id="exampleMatches">
 <h2>See how matching works — example matches</h2>
 <p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, log in, verify and complete your profile, CV and interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
 
@@ -767,7 +772,7 @@ body.logged-in .pub-link{display:none}
 </form>
 </div>
 <div class="card hidden" id="adminPanel">
-<div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2><button class="btn logoutbtn" id="adminLogout" type="button">Sign out</button></div>
+<div class="matchtop"><h2 style="margin:0" id="adminPanelTitle">Owner Admin Panel</h2></div>
 <p class="sub" id="adminSignedInAs" style="margin:8px 0 0"></p>
 <div class="note" style="margin:12px 0"><strong>Owner Admin:</strong> this panel shows every employer, job, seeker and application across the whole platform.</div>
 <div class="adminlayout">
@@ -3145,14 +3150,13 @@ function initAdmin(){
       if(!st.active){msg.textContent="This staff account is paused.";return}
       if(fallbackHash($("adminLoginPw").value)!==st.hash){msg.textContent="That password is not correct for this staff account.";return}
       const stRole=st.role||"staff";
-      const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);setAdminMustChangePw(!!st.mustChangePassword);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
+      const displacedRole=claimSession(stRole,st.email);setAdminRole(stRole,st.email);setAdminMustChangePw(!!st.mustChangePassword);msg.className="formmsg ok";msg.textContent="Welcome, "+st.name+" — your "+adminRoleLabel(stRole)+" workspace is open.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,stRole));return;
     }
     if(!rec){msg.textContent="No admin password has been set up yet — use the setup form first.";return}
     const hash=await sha256($("adminLoginPw").value);
     if(hash!==rec.hash){msg.textContent="That admin password is not correct. Please check it and try again.";return}
-    const displacedRole=claimSession("owner");setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open below.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
+    const displacedRole=claimSession("owner");setAdminRole("owner");msg.className="formmsg ok";msg.textContent="Welcome back — admin panel open.";renderAdmin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"owner"));
   });
-  $("adminLogout").addEventListener("click",()=>adminSignOut());
   const setPwLogout=$("adminSetPwLogout");if(setPwLogout)setPwLogout.addEventListener("click",()=>adminSignOut());
   const navLogout=$("navAdminLogout");if(navLogout)navLogout.addEventListener("click",()=>adminSignOut());
   $("adminJobAddBtn").addEventListener("click",()=>{resetAdminJobForm();$("adminJobMsg").textContent="";showAdminJobForm()});
@@ -4288,6 +4292,11 @@ function initialsOf(n){const p=(n||"").trim().split(/\s+/).filter(Boolean);if(!p
 function firstNameOf(n){return (n||"").trim().split(/\s+/)[0]||"there"}
 function step4Complete(){return !!(state.profile&&state.profile.name&&state.cv&&introFullyDone())}
 function showScreen(name){
+  /* Admin home (Thomas, 2026-12-11): while an admin/staff session is
+   * active, "landing" IS the admin panel — the panel is the admin's
+   * home page. Sign-out clears adminAuthed first, so it still lands
+   * on the public site. */
+  if(name==="landing"&&adminAuthed)name="admin";
   if((name==="verify"||name==="app")&&!isLoggedIn())name="login";
   if(name==="app"&&!isVerified())name="verify";
   currentView=name;
