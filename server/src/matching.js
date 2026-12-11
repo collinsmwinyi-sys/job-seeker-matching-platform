@@ -34,7 +34,7 @@ function isImpactish(profileOrJob) {
 
 function scoreJob(seeker, job) {
   const profile = seeker.profile || {};
-  if (!job || job.status === 'closed') return { score: 0, matchedSkills: [], missingSkills: normList(job && job.skills), reasons: ['Job is closed.'] };
+  if (!job || job.status === 'closed' || job.status === 'filled') return { score: 0, matchedSkills: [], missingSkills: normList(job && job.skills), reasons: [job && job.status === 'filled' ? 'This position has been filled.' : 'Job is closed.'] };
 
   const seekerModes = normList(profile.workModes && profile.workModes.length ? profile.workModes : ['remote', 'hybrid', 'onsite']);
   if (job.workMode && !seekerModes.includes(norm(job.workMode))) {
@@ -105,7 +105,7 @@ function matchesForSeeker(db, seeker) {
   const pausedInviteIds = new Set(pausedInvites.map(i => i.id));
   const pausedJobIds = new Set(pausedInvites.map(i => i.jobId).filter(Boolean));
   return db.jobs
-    .filter(j => j.status !== 'closed')
+    .filter(j => j.status !== 'closed' && j.status !== 'filled')
     .filter(j => !pausedJobIds.has(j.id) && !(j.inviteId && pausedInviteIds.has(j.inviteId)))
     .map(job => ({ job, ...scoreJob(seeker, job) }))
     .filter(m => m.score >= 50)
