@@ -947,6 +947,24 @@ body.logged-in .pub-link{display:none}
 <div class="btnrow"><button class="btn" id="zohoConnectBtn" type="button">Connect Zoho</button></div>
 <p class="formmsg" id="zohoConnectMsg"></p>
 </div>
+<div id="adminMpesaSection" style="margin:14px 0">
+<h3>Payments (M-Pesa Daraja)</h3>
+<p class="sub">Employers can pay interview fees by M-Pesa STK push when Daraja is connected and switched on below. Paste the Consumer Key, Consumer Secret and Passkey from your Daraja app (developer.safaricom.co.ke &rarr; My Apps &rarr; your app &rarr; Credentials) — they are saved on this server only and never shown again; leave a field blank to keep the saved value. Start with the <strong>Sandbox</strong> app for rehearsal — no real money moves. Use <strong>Production</strong> only with your business Paybill/Till and its own passkey.</p>
+<p class="sub" id="mpesaStatus">Status: not loaded yet.</p>
+<label for="mpesaKeyInput">Consumer Key</label>
+<input type="text" id="mpesaKeyInput" autocomplete="off" placeholder="From your Daraja app → Credentials">
+<label for="mpesaSecretInput">Consumer Secret</label>
+<input type="password" id="mpesaSecretInput" autocomplete="off" placeholder="From your Daraja app → Credentials">
+<label for="mpesaPasskeyInput">Passkey</label>
+<input type="password" id="mpesaPasskeyInput" autocomplete="off" placeholder="Lipa Na M-Pesa passkey for the shortcode">
+<label for="mpesaShortcodeInput">Shortcode (Paybill / Till)</label>
+<input type="text" id="mpesaShortcodeInput" autocomplete="off" placeholder="174379 for the sandbox">
+<label for="mpesaEnvSelect">Environment</label>
+<select id="mpesaEnvSelect"><option value="sandbox">Sandbox (test — no real money)</option><option value="production">Production (real money)</option></select>
+<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="mpesaEnabledInput" style="width:auto"> Switch M-Pesa on for employers</label>
+<div class="btnrow"><button class="btn" id="mpesaSaveBtn" type="button">Save M-Pesa settings</button></div>
+<p class="formmsg" id="mpesaSaveMsg"></p>
+</div>
 </div>
 </div>
 </div>
@@ -2766,6 +2784,8 @@ function renderAdmin(){
   document.querySelectorAll("[data-atab]").forEach(b=>{b.classList.toggle("hidden",lvl<(ADMIN_TAB_LEVELS[b.getAttribute("data-atab")]||1))});
   const sampleSec=$("adminSampleSection");if(sampleSec)sampleSec.classList.toggle("hidden",!owner);
   const zohoSec=$("adminZohoSection");if(zohoSec)zohoSec.classList.toggle("hidden",!owner);
+  const mpesaSec=$("adminMpesaSection");if(mpesaSec)mpesaSec.classList.toggle("hidden",!owner);
+  if(owner)loadMpesaSettings();
   Object.keys(ADMIN_TAB_LEVELS).forEach(t=>{
     if(lvl<ADMIN_TAB_LEVELS[t]){const p=$(t);if(p)p.classList.add("hidden")}
   });
@@ -4160,6 +4180,57 @@ async function connectZoho(){
     if(btn)btn.disabled=false;
   }
 }
+/* Payments (M-Pesa Daraja): the owner pastes the Daraja app's
+ * credentials into the Settings tab; the server stores them in its
+ * owner-only settings and never returns them — this page only ever
+ * sees the summary (on/off, environment, shortcode, "saved" flags).
+ * Blank secret fields mean "keep the saved value". */
+function mpesaStatusText(s){
+  if(!s)return "Status: not loaded yet.";
+  if(s.source==="env")return "Status: connected through the server environment ("+(s.environment==="sandbox"?"Sandbox":"Production")+", shortcode "+s.shortcode+") — employers can pay by M-Pesa.";
+  if(!s.hasConsumerKey&&!s.hasConsumerSecret&&!s.hasPasskey)return "Status: not connected yet — paste the Daraja credentials below.";
+  const missing=[["Consumer Key",s.hasConsumerKey],["Consumer Secret",s.hasConsumerSecret],["Passkey",s.hasPasskey]].filter(x=>!x[1]).map(x=>x[0]);
+  if(missing.length)return "Status: partly saved — still missing: "+missing.join(", ")+".";
+  return "Status: "+(s.configured?"ON — employers can pay by M-Pesa":"saved but switched OFF")+" · "+(s.environment==="sandbox"?"Sandbox (test — no real money)":"Production (real money)")+" · shortcode "+s.shortcode+".";
+}
+async function loadMpesaSettings(){
+  const st=$("mpesaStatus");if(!st)return;
+  if(typeof window.mwMpesaGet!=="function"){st.textContent="Status: M-Pesa settings are available on the live site, matchwork.co.ke.";return}
+  try{
+    const r=await window.mwMpesaGet();const s=r&&r.mpesa;
+    st.textContent=mpesaStatusText(s);
+    if(s){
+      const sc=$("mpesaShortcodeInput");if(sc&&s.shortcode)sc.value=s.shortcode;
+      const env=$("mpesaEnvSelect");if(env)env.value=s.environment;
+      const en=$("mpesaEnabledInput");if(en)en.checked=!!s.enabled;
+      const key=$("mpesaKeyInput");if(key)key.placeholder=s.hasConsumerKey?"Saved — leave blank to keep":"From your Daraja app → Credentials";
+      const sec=$("mpesaSecretInput");if(sec)sec.placeholder=s.hasConsumerSecret?"Saved — leave blank to keep":"From your Daraja app → Credentials";
+      const pk=$("mpesaPasskeyInput");if(pk)pk.placeholder=s.hasPasskey?"Saved — leave blank to keep":"Lipa Na M-Pesa passkey for the shortcode";
+    }
+  }catch(e){st.textContent="Status: could not be loaded."}
+}
+async function saveMpesaSettings(){
+  const msg=$("mpesaSaveMsg");if(!msg)return;
+  if(typeof window.mwMpesaSave!=="function"){msg.className="formmsg err";msg.textContent="M-Pesa settings are available on the live site, matchwork.co.ke.";return}
+  const b={};
+  const key=$("mpesaKeyInput"),sec=$("mpesaSecretInput"),pk=$("mpesaPasskeyInput"),sc=$("mpesaShortcodeInput"),env=$("mpesaEnvSelect"),en=$("mpesaEnabledInput");
+  if(key&&key.value.trim())b.consumerKey=key.value.trim();
+  if(sec&&sec.value.trim())b.consumerSecret=sec.value.trim();
+  if(pk&&pk.value.trim())b.passkey=pk.value.trim();
+  if(sc&&sc.value.trim())b.shortcode=sc.value.trim();
+  if(env)b.environment=env.value;
+  if(en)b.enabled=!!en.checked;
+  const btn=$("mpesaSaveBtn");if(btn)btn.disabled=true;
+  try{
+    const r=await window.mwMpesaSave(b);
+    if(key)key.value="";if(sec)sec.value="";if(pk)pk.value="";
+    msg.className="formmsg ok";msg.textContent="M-Pesa settings saved.";
+    const st=$("mpesaStatus");if(st&&r&&r.mpesa)st.textContent=mpesaStatusText(r.mpesa);
+    loadMpesaSettings();
+  }catch(e){
+    msg.className="formmsg err";msg.textContent="Could not save ("+(((e&&e.body&&e.body.error)||(e&&e.message)||"unknown error"))+").";
+  }finally{if(btn)btn.disabled=false}
+}
 function renderDemoNotes(){/* Live platform: no demo logins or sample-data prompts are shown. */}
 function maybeAutoSeedSamples(){
   try{
@@ -4204,6 +4275,7 @@ function initAdminExtras(){
   const sl=$("sampleLoadBtn");if(sl)sl.onclick=()=>{loadSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress()};
   const sr=$("sampleRemoveBtn");if(sr)sr.onclick=()=>{if(!confirm("Remove all sample data? Anything you created yourself stays."))return;removeSampleData();renderAdmin();renderDemoNotes();renderVerify();applyAuthUI();renderProgress();fillProfile();renderApplications()};
   const zb=$("zohoConnectBtn");if(zb)zb.onclick=()=>connectZoho();
+  const mb=$("mpesaSaveBtn");if(mb)mb.onclick=()=>saveMpesaSettings();
 }
 
 
