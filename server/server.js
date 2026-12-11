@@ -53,6 +53,7 @@ app.use('/api/auth', require('./src/routes-auth'));
 app.use('/api/seeker', require('./src/routes-seeker'));
 app.use('/api/admin', require('./src/routes-admin'));
 app.use('/api/employer', require('./src/routes-employer'));
+app.use('/api/employer-access', require('./src/routes-employer-access'));
 app.use('/api/payments', require('./src/routes-payments'));
 app.use('/api/verify', require('./src/routes-verify'));
 
