@@ -604,8 +604,9 @@ async function domTest() {
       seqFromOne('#adminTeamList') &&
       ev('document.querySelectorAll("#adminTeamList .rownum").length') === ev('document.querySelectorAll("#adminTeamList .match").length'));
 
-    /* Sign out from the panel: back to the public site as a visitor. */
-    ev('document.getElementById("adminLogout").click()');
+    /* Sign out (header nav — the panel's own button was removed,
+     * Thomas, 2026-12-11): back to the public site as a visitor. */
+    ev('document.getElementById("navAdminLogout").click()');
     for (let i = 0; i < 40; i++) { await sleep(250); if (ev('adminAuthed === false')) break; }
     check('DOM: panel Sign out returns to the public site as a visitor',
       ev('adminAuthed') === false && ev('currentView') === 'landing' && !vis('adminArea') &&
