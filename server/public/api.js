@@ -131,7 +131,9 @@ var MWCore = (function () {
       seedStatus: function () { return req('GET', '/api/admin/seed-status', null, 'admin'); },
       seed: function () { return req('POST', '/api/admin/seed', {}, 'admin'); },
       unseed: function () { return req('POST', '/api/admin/unseed', {}, 'admin'); },
-      zohoExchange: function (code, clientId, clientSecret) { return req('POST', '/api/admin/zoho/exchange', { code: code, clientId: clientId || '', clientSecret: clientSecret || '' }, 'admin'); }
+      zohoExchange: function (code, clientId, clientSecret) { return req('POST', '/api/admin/zoho/exchange', { code: code, clientId: clientId || '', clientSecret: clientSecret || '' }, 'admin'); },
+      mpesaGet: function () { return req('GET', '/api/admin/mpesa', null, 'admin'); },
+      mpesaSave: function (b) { return req('POST', '/api/admin/mpesa', b, 'admin'); }
     },
     employer: {
       get: function (t) { return req('GET', '/api/employer/' + t); },
@@ -1749,6 +1751,8 @@ async function activate() {
    * mode (same typeof-guard pattern as the bridges above), where the
    * section shows the live-site note instead. */
   window.mwZohoExchange = function (code, clientId, clientSecret) { return api.admin.zohoExchange(code, clientId, clientSecret); };
+  window.mwMpesaGet = function () { return api.admin.mpesaGet(); };
+  window.mwMpesaSave = function (b) { return api.admin.mpesaSave(b); };
 
   ADMIN_CONFIGURED = !!health.adminConfigured;
 
