@@ -10,8 +10,8 @@ const auth = require('./auth');
 const { OUTCOMES, MONEY_PLAN, assignFounding, isFoundingActive } = require('./money');
 const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
-const { notifyOutcome, notifyRelease, notifyEmployerApproved } = require('./notify');
-const { exchangeZohoCode, setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret } = require('./integrations');
+const { notifyOutcome, notifyRelease, notifyEmployerApproved, BASE_URL } = require('./notify');
+const { exchangeZohoCode, setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret, setStoredMpesa, mpesaSettingsSummary } = require('./integrations');
 const { rateLimit } = require('./ratelimit');
 const seed = require('./seed');
 
@@ -191,6 +191,37 @@ const ownerOnly = [auth.requireAdmin, auth.requireOwner];
  * and hands it to the mailer (integrations.setStoredZohoRefreshToken;
  * server.js re-loads it at boot). The token itself is NEVER returned
  * in the response — { ok: true } is all a success ever says. */
+/* M-Pesa Daraja settings (owner only; Thomas, 2026-12-11): the owner
+ * pastes the Daraja app's Consumer Key / Secret / Passkey into the
+ * Settings tab — they persist in the owner-only server settings, are
+ * handed to integrations.setStoredMpesa (server.js reloads them at
+ * boot), and are NEVER returned: the summary carries only booleans
+ * and non-secret facts. Blank secret fields keep the saved values, so
+ * the owner can flip the switch or change environment without
+ * re-pasting. Panel config only takes effect when switched on. */
+router.get('/mpesa', ownerOnly, (req, res) => {
+  res.json({ ok: true, mpesa: mpesaSettingsSummary() });
+});
+
+router.post('/mpesa', ownerOnly, (req, res) => {
+  const db = store.get();
+  if (!db.settings) db.settings = {};
+  const b = req.body || {};
+  const next = { ...(db.settings.mpesa || {}) };
+  for (const k of ['consumerKey', 'consumerSecret', 'passkey']) {
+    if (typeof b[k] === 'string' && b[k].trim()) next[k] = b[k].trim();
+  }
+  if (typeof b.shortcode === 'string' && b.shortcode.trim()) next.shortcode = b.shortcode.trim();
+  if (b.environment === 'production') next.baseUrl = 'https://api.safaricom.co.ke';
+  else if (b.environment === 'sandbox') next.baseUrl = 'https://sandbox.safaricom.co.ke';
+  if (typeof b.enabled === 'boolean') next.enabled = b.enabled;
+  next.callbackUrl = `${BASE_URL}/api/payments/mpesa/callback`;
+  db.settings.mpesa = next;
+  setStoredMpesa(next);
+  store.save();
+  res.json({ ok: true, mpesa: mpesaSettingsSummary() });
+});
+
 router.post('/zoho/exchange', ownerOnly, zohoExchangeLimit, async (req, res) => {
   const db = store.get();
   if (!db.settings) db.settings = {};

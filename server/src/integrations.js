@@ -26,11 +26,40 @@ const tls = require('tls');
 
 /* ============================ M-Pesa Daraja ============================ */
 
-const mpesaBaseUrl = () => String(process.env.MPESA_BASE_URL || 'https://sandbox.safaricom.co.ke').replace(/\/+$/, '');
-const mpesaShortcode = () => String(process.env.MPESA_SHORTCODE || '174379'); // 174379 = Daraja sandbox shortcode
+const mpesaBaseUrl = () => String(process.env.MPESA_BASE_URL || (storedMpesa && storedMpesa.baseUrl) || 'https://sandbox.safaricom.co.ke').replace(/\/+$/, '');
+const mpesaShortcode = () => String(process.env.MPESA_SHORTCODE || (storedMpesa && storedMpesa.shortcode) || '174379'); // 174379 = Daraja sandbox shortcode
+const mpesaConsumerKey = () => process.env.MPESA_CONSUMER_KEY || (storedMpesa && storedMpesa.consumerKey) || null;
+const mpesaConsumerSecret = () => process.env.MPESA_CONSUMER_SECRET || (storedMpesa && storedMpesa.consumerSecret) || null;
+const mpesaPasskey = () => process.env.MPESA_PASSKEY || (storedMpesa && storedMpesa.passkey) || null;
+const mpesaCallbackUrl = () => process.env.MPESA_CALLBACK_URL || (storedMpesa && storedMpesa.callbackUrl) || '';
+
+/* Daraja credentials can also live in the owner-only panel settings
+ * (saved from the admin panel on hosts with no env dashboard, e.g.
+ * the VPS) — the Zoho pattern. Env wins when both exist. Values are
+ * never logged or returned; mpesaSettingsSummary() exposes only
+ * booleans and non-secret facts. */
+let storedMpesa = null;
 
 function mpesaConfigured() {
-  return !!(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET && process.env.MPESA_PASSKEY);
+  if (!(mpesaConsumerKey() && mpesaConsumerSecret() && mpesaPasskey())) return false;
+  // Env configuration is the operator's explicit live intent, as
+  // before. Panel-saved configuration must ALSO be switched on, so
+  // pasting (sandbox) keys never lights up employer payments by itself.
+  if (process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET && process.env.MPESA_PASSKEY) return true;
+  return !!(storedMpesa && storedMpesa.enabled);
+}
+
+function mpesaSettingsSummary() {
+  const fromEnv = !!(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET && process.env.MPESA_PASSKEY);
+  return {
+    configured: mpesaConfigured(),
+    source: fromEnv ? 'env' : (storedMpesa ? 'panel' : 'none'),
+    enabled: fromEnv ? true : !!(storedMpesa && storedMpesa.enabled),
+    environment: mpesaBaseUrl().includes('sandbox') ? 'sandbox' : 'production',
+    shortcode: mpesaShortcode(),
+    hasConsumerKey: !!mpesaConsumerKey(), hasConsumerSecret: !!mpesaConsumerSecret(), hasPasskey: !!mpesaPasskey(),
+    callbackUrl: mpesaCallbackUrl()
+  };
 }
 
 /** Normalise a Kenyan phone number to the 254… form Daraja expects. */
@@ -53,9 +82,22 @@ function darajaTimestamp(date = new Date()) {
 
 let tokenCache = { value: null, expiresAt: 0 };
 
+function setStoredMpesa(cfg) {
+  storedMpesa = cfg && (cfg.consumerKey || cfg.consumerSecret || cfg.passkey) ? {
+    consumerKey: cfg.consumerKey ? String(cfg.consumerKey) : null,
+    consumerSecret: cfg.consumerSecret ? String(cfg.consumerSecret) : null,
+    passkey: cfg.passkey ? String(cfg.passkey) : null,
+    shortcode: cfg.shortcode ? String(cfg.shortcode) : null,
+    baseUrl: cfg.baseUrl ? String(cfg.baseUrl) : null,
+    callbackUrl: cfg.callbackUrl ? String(cfg.callbackUrl) : null,
+    enabled: cfg.enabled === true
+  } : null;
+  tokenCache = { value: null, expiresAt: 0 };
+}
+
 async function getAccessToken() {
   if (tokenCache.value && Date.now() < tokenCache.expiresAt) return tokenCache.value;
-  const auth = Buffer.from(`${process.env.MPESA_CONSUMER_KEY}:${process.env.MPESA_CONSUMER_SECRET}`).toString('base64');
+  const auth = Buffer.from(`${mpesaConsumerKey()}:${mpesaConsumerSecret()}`).toString('base64');
   const res = await fetch(`${mpesaBaseUrl()}/oauth/v1/generate?grant_type=client_credentials`, {
     headers: { Authorization: `Basic ${auth}` }
   });
@@ -77,7 +119,7 @@ async function stkPush({ phone, amount, accountRef, desc }) {
   if (!mpesaConfigured()) return { ok: false, configured: false, error: 'M-Pesa is not configured. See FOLLOW_UP.md.' };
   const shortcode = mpesaShortcode();
   const timestamp = darajaTimestamp();
-  const password = Buffer.from(shortcode + process.env.MPESA_PASSKEY + timestamp).toString('base64');
+  const password = Buffer.from(shortcode + mpesaPasskey() + timestamp).toString('base64');
   const msisdn = normalizePhone(phone);
   try {
     const token = await getAccessToken();
@@ -93,7 +135,7 @@ async function stkPush({ phone, amount, accountRef, desc }) {
         PartyA: msisdn,
         PartyB: shortcode,
         PhoneNumber: msisdn,
-        CallBackURL: process.env.MPESA_CALLBACK_URL || '',
+        CallBackURL: mpesaCallbackUrl(),
         AccountReference: String(accountRef || 'MatchWork').slice(0, 12),
         TransactionDesc: String(desc || 'MatchWork interview fee').slice(0, 100)
       })
@@ -692,7 +734,7 @@ const faceMatch = {
 };
 
 module.exports = {
-  mpesa, mpesaConfigured, normalizePhone, getAccessToken, stkPush,
+  mpesa, mpesaConfigured, mpesaSettingsSummary, setStoredMpesa, normalizePhone, getAccessToken, stkPush,
   verifyIdentity, faceProviderName,
   sendMail, mailerConfigured, smtpConfigured, zohoApiConfigured, mailFrom,
   setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret, exchangeZohoCode,
