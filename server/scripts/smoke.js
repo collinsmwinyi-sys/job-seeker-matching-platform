@@ -19,6 +19,7 @@ const PORT = 4177;
 const BASE = `http://127.0.0.1:${PORT}`;
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-'));
 const DATA_FILE = path.join(tmpDir, 'db.json');
+const MAIN_MAIL = path.join(tmpDir, 'main-mail.log');
 const ADMIN_PASSWORD = 'smoke-admin-pass';
 
 let passed = 0, failed = 0;
@@ -47,6 +48,18 @@ async function call(method, url, body, token, base) {
   return { status: res.status, json, cookie, headers: res.headers };
 }
 
+function mailedEmployerToken(email, subject) {
+  // The newest captured email to `email` with `subject`, its
+  // #employer= token extracted — how a real employer gets their
+  // current link (approval and match emails mint a fresh one).
+  try {
+    const lines = fs.readFileSync(MAIN_MAIL, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l));
+    const mail = lines.filter(m => m.to === email && m.subject === subject).pop();
+    const m = mail && /#employer=([0-9a-f]{64})/.exec(mail.text || '');
+    return m ? m[1] : null;
+  } catch (e) { return null; }
+}
+
 async function waitForHealth(tries = 50, base) {
   for (let i = 0; i < tries; i++) {
     try { const r = await fetch((base || BASE) + '/api/health'); if (r.ok) return true; } catch (e) { /* not up yet */ }
@@ -59,7 +72,11 @@ async function main() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     // Integrations forced OFF for the main phase regardless of the outer
     // environment: no M-Pesa credentials, no face provider.
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+    // Mail is CAPTURED (not sent) in the main phase: employer approval
+    // and match emails mint the employer's current link (Thomas,
+    // 2026-12-11), and the employer flows below read their live token
+    // from the captured email, exactly as a real employer would.
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: MAIN_MAIL, SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -269,10 +286,18 @@ async function main() {
     check('new password logs in', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
 
     /* --- Employer invite: create → intake → approve --- */
+    /* Founding Employers (2026-12-11): the first 30 invites on a fresh db
+       are founding (interview fees waived), so this fee-flow section first
+       fills the cohort — the employer below is then NON-founding and the
+       full-fee behaviour under test here applies unchanged. */
+    for (let i = 0; i < 28; i++) {
+      await call('POST', '/api/admin/invites', { employerName: 'Smoke Filler ' + i, contactEmail: 'filler' + i + '@smoke-filler.example' }, adminToken);
+    }
     r = await call('POST', '/api/admin/invites', { employerName: 'Smoke Hotels', contactEmail: 'hr@smoke-hotels.example' }, adminToken);
     check('admin creates invite (token returned once)', r.status === 201 && !!r.json.token, JSON.stringify(r.json && { status: r.status }));
+    check('founding cohort is capped: the 31st invite is NOT founding', !!r.json.invite && r.json.invite.founding === false, JSON.stringify(r.json.invite && { founding: r.json.invite.founding }));
     const inviteId = r.json.invite.id;
-    const inviteToken = r.json.token;
+    let inviteToken = r.json.token;
     r = await call('POST', `/api/employer/${inviteToken}/intake`, {
       company: 'Smoke Hotels', contactPerson: 'Smoke HR', contactEmail: 'hr@smoke-hotels.example',
       title: 'Retail Store Manager', location: 'Nairobi', field: 'Retail', category: 'Retail',
@@ -282,6 +307,14 @@ async function main() {
     check('employer submits intake through the link', r.status === 201, JSON.stringify(r.json));
     r = await call('POST', `/api/admin/invites/${inviteId}/approve`, {}, adminToken);
     check('admin approves the invite', r.status === 200 && r.json.invite.status === 'approved', JSON.stringify(r.json));
+    // The approval email mints the employer's current link (Thomas,
+    // 2026-12-11): the pre-approval link dies and the emailed one works.
+    await new Promise(res => setTimeout(res, 300));
+    const emailedToken = mailedEmployerToken('hr@smoke-hotels.example', 'Your job is live on MatchWork');
+    check('approval email carries the employer a fresh working link', !!emailedToken && emailedToken !== inviteToken);
+    r = await call('GET', `/api/employer/${inviteToken}`);
+    check('the pre-approval link stops working once the approval email is sent', r.status === 404, `status ${r.status}`);
+    if (emailedToken) inviteToken = emailedToken;
     r = await call('GET', `/api/employer/${inviteToken}`);
     const cand = (r.json.candidates || []).find(c => c.seekerId === seekerId);
     check('employer sees match count with the seeker as an unreleased candidate', r.status === 200 && r.json.matchCount >= 1 && !!cand && cand.released === false && !cand.profile, JSON.stringify(r.json));
@@ -550,7 +583,7 @@ async function main() {
       /* Release + employer-decision notifications through an invite */
       r = await call('POST', '/api/admin/invites', { employerName: 'Notify Hotels', contactEmail: 'hr@notify-hotels.example' }, ntAdmin, NT_BASE);
       const ntInviteId = r.json.invite.id;
-      const ntInviteToken = r.json.token;
+      let ntInviteToken = r.json.token;
       r = await call('POST', `/api/employer/${ntInviteToken}/intake`, {
         company: 'Notify Hotels', contactPerson: 'Notify HR', contactEmail: 'hr@notify-hotels.example',
         title: 'Retail Store Manager', location: 'Nairobi', field: 'Retail', category: 'Retail',
@@ -559,6 +592,14 @@ async function main() {
       }, null, NT_BASE);
       check('notify invite intake succeeds', r.status === 201, JSON.stringify(r.json));
       await call('POST', `/api/admin/invites/${ntInviteId}/approve`, {}, ntAdmin, NT_BASE);
+      // The approval email mints the employer's current link (Thomas,
+      // 2026-12-11) — continue with the emailed token, as an employer
+      // would; the intake token no longer works.
+      await new Promise(res => setTimeout(res, 300));
+      const ntApprMails = ntTo('hr@notify-hotels.example', 'Your job is live on MatchWork');
+      const ntTokMatch = ntApprMails.length && ntApprMails[ntApprMails.length - 1].text.match(/#employer=([0-9a-f]{64})/);
+      check('approval email carries the employer a fresh working link', !!ntTokMatch);
+      if (ntTokMatch) ntInviteToken = ntTokMatch[1];
       r = await call('GET', '/api/seeker/matches', null, vToken1, NT_BASE);
       const inviteJobId = (r.json.matches || []).map(m => m.id).find(id => id !== jobA && id !== jobB);
       check('the invite job matches the seeker too', !!inviteJobId, JSON.stringify(r.json.matches));

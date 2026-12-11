@@ -205,8 +205,16 @@ async function main() {
     check('the job is stamped with the staff member\u2019s name', r.json.job.enteredBy === 'Sally Staff', JSON.stringify(r.json.job.enteredBy));
     r = await call('PATCH', `/api/admin/jobs/${staffJobId}`, { status: 'closed' }, staff);
     check('staff CAN edit a backend job', r.status === 200 && r.json.job.status === 'closed', `status ${r.status}`);
+    /* Founding Employers (2026-12-11): the first 30 invites are founding
+       (interview fees waived). Fill the cohort first so the invite below is
+       NON-founding and the manager fee-confirmation checks further down
+       exercise the normal paid path. */
+    for (let i = 0; i < 30; i++) {
+      await call('POST', '/api/admin/invites', { employerName: 'Roles Filler ' + i, contactEmail: 'rfiller' + i + '@roles-filler.example' }, staff);
+    }
     r = await call('POST', '/api/admin/invites', { employerName: 'Staff Invite Ltd', contactEmail: 'hr@staff-invite.example' }, staff);
     check('staff CAN create an employer invite link', r.status === 201 && !!r.json.token, JSON.stringify(r.json));
+    check('the invite past the founding cap is NOT founding', !!r.json.invite && r.json.invite.founding === false, JSON.stringify(r.json.invite && { founding: r.json.invite.founding }));
     const invId = r.json.invite.id, invToken = r.json.token;
     r = await call('POST', `/api/employer/${invToken}/intake`, {
       company: 'Staff Invite Ltd', contactPerson: 'HR', contactEmail: 'hr@staff-invite.example',
