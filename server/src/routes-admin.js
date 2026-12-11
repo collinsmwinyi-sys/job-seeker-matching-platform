@@ -364,9 +364,9 @@ router.post('/invites/:id/approve', staffPlus, (req, res) => {
   inv.status = 'approved';
   // Tell the employer their job is live (fire-and-forget, once only —
   // de-duplicated by inv.approvedNotifiedAt; see notify.js). The email
-  // cannot carry their working link (the raw token is never stored),
-  // so it points at the public Employers section for a fresh one. A
-  // mail problem never fails the approval.
+  // carries a freshly minted working link — minting replaces the
+  // employer's old link, and store.save() below persists the new
+  // token hash. A mail problem never fails the approval.
   notifyEmployerApproved(db, inv);
   store.save();
   res.json({ ok: true, invite: inviteSummary(db, inv) });

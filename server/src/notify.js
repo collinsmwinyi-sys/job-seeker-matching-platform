@@ -51,15 +51,16 @@
  *     shows the employer name after release; the email does not).
  *
  *   Employer emails (2026-12-11). Employers have no account — the raw
- *   invite token is never stored, so NO email can carry a working
- *   employer link except the one sendEmployerAccessLink sends at the
- *   moment a token exists:
+ *   invite token is never stored, only its hash. An email that must
+ *   carry the employer's working link therefore MINTS a fresh token
+ *   at send time (mintEmployerLink): the emailed link becomes the
+ *   employer's current link and any older link stops working, exactly
+ *   like a resend from the Employers section.
  *
  *   sendEmployerAccessLink(inv, token)
  *     Called from POST /api/employer-access/request with the freshly
  *     generated token (a new signup, or a resend that regenerated the
- *     token — the old link dies). This is the ONLY employer email
- *     that contains the private link itself.
+ *     token — the old link dies).
  *
  *   notifyEmployerMatches(db, inv, matches)
  *     The employer mirror of notifyNewMatches, on the same
@@ -68,16 +69,13 @@
  *     email inv.contactEmail once per genuinely new matched seeker.
  *     Disclosure: a COUNT only — no seeker names (candidates are
  *     anonymous to the employer until release anyway). The email
- *     cannot carry the working link (see above), so it points to the
- *     public Employers section, where the employer enters their email
- *     to be sent a fresh link.
+ *     carries a freshly minted working link (Thomas, 2026-12-11).
  *
  *   notifyEmployerApproved(db, inv)
  *     Called from the admin's invite approval when the invite has a
  *     contactEmail. Tells the employer their job is live and matching
- *     has started; de-duplicated by inv.approvedNotifiedAt. Same
- *     no-working-link rule: it points at the Employers section for a
- *     fresh link, or reminds them of the link they already hold.
+ *     has started; de-duplicated by inv.approvedNotifiedAt. The email
+ *     carries a freshly minted working link (Thomas, 2026-12-11).
  *
  * Every helper mutates the records it is given and returns true when it
  * changed something, so the caller knows to store.save() (most callers
@@ -196,6 +194,17 @@ function notifyRelease(db, inv, rel) {
   return true;
 }
 
+function mintEmployerLink(inv) {
+  // Mint a fresh employer link for an outgoing email (Thomas,
+  // 2026-12-11): only the token's hash is stored, so the emailed link
+  // becomes the employer's current link and any older link dies —
+  // the same rule as a resend from the Employers section. Callers
+  // save the db (both notification call sites do).
+  const token = newToken();
+  inv.tokenHash = hashToken(token);
+  return `${BASE_URL}/#employer=${token}`;
+}
+
 function sendEmployerAccessLink(inv, token) {
   if (!inv.contactEmail || !token) return false;
   const link = `${BASE_URL}/#employer=${token}`;
@@ -230,6 +239,7 @@ function notifyEmployerMatches(db, inv, matches) {
   if (!fresh.length) return false;
   inv.notifiedMatchSeekerIds = inv.notifiedMatchSeekerIds.concat(fresh);
   const n = fresh.length;
+  const link = mintEmployerLink(inv);
   fireMail(inv.contactEmail, 'You have new matches on MatchWork', [
     `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
     '',
@@ -237,8 +247,10 @@ function notifyEmployerMatches(db, inv, matches) {
       ? 'You have 1 new candidate matched to your role on MatchWork.'
       : `You have ${n} new candidates matched to your role on MatchWork.`,
     '',
-    'Your matches live on your private employer link — the one we emailed you when you joined. If you no longer have it, get a fresh link in seconds: go to the Employers section and enter this email address:',
-    `${BASE_URL}/#employers`,
+    'Click your private link to see your matches:',
+    link,
+    '',
+    'Keep this link private — it is yours alone, and anyone who has it can act as your company on MatchWork. A newer link replaces older ones, so if we email you a fresh link, use that one. If this link ever stops working, get a fresh one from the Employers section on matchwork.co.ke.',
     '',
     '— The MatchWork team'
   ].join('\n'), 'employer-matches');
@@ -251,13 +263,16 @@ function notifyEmployerApproved(db, inv) {
   inv.approvedNotifiedAt = new Date().toISOString();
   const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
   const title = job ? job.title : 'your role';
+  const link = mintEmployerLink(inv);
   fireMail(inv.contactEmail, 'Your job is live on MatchWork', [
     `Hi ${inv.contactPerson || inv.employerName || 'there'},`,
     '',
     `Good news — your job (${title}) has been approved and is now live on MatchWork. Matching has started, and matched candidates will appear on your private employer link as they are found.`,
     '',
-    'Use the private link we emailed you to check your matches. If you no longer have it, get a fresh link in seconds: go to the Employers section and enter this email address:',
-    `${BASE_URL}/#employers`,
+    'Click your private link to see your matches:',
+    link,
+    '',
+    'Keep this link private — it is yours alone, and anyone who has it can act as your company on MatchWork. A newer link replaces older ones, so if we email you a fresh link, use that one. If this link ever stops working, get a fresh one from the Employers section on matchwork.co.ke.',
     '',
     '— The MatchWork team'
   ].join('\n'), 'employer-approved');
