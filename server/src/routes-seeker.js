@@ -257,6 +257,7 @@ function publicJob(job, extra) {
     contractRenewable: job.jobType === 'contract' ? !!job.contractRenewable : false,
     requiredDocs: job.requiredDocs || [], requiredDocsNote: job.requiredDocsNote || '',
     interviewRequired: job.interviewRequired !== false,
+    description: job.description || '', duties: job.duties || '',
     ...(extra || {})
   };
 }
