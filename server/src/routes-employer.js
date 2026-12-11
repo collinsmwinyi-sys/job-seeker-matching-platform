@@ -12,12 +12,12 @@ const store = require('./store');
 const { hashToken, newId } = require('./security');
 const { matchesForSeeker, scoreJob } = require('./matching');
 const { scanMessage } = require('./filter');
-const { interviewFeeFor } = require('./money');
+const { interviewFeeFor, effectiveInterviewFee, isFoundingActive } = require('./money');
 const integrations = require('./integrations');
 const { notifyOutcome } = require('./notify');
 
 const router = express.Router();
-const DOC_KEYS = ['education', 'licence', 'certificate'];
+const DOC_KEYS = ['education', 'licence', 'certificate', 'transcript'];
 const cleanDocs = v => Array.isArray(v) ? v.map(String).filter(k => DOC_KEYS.includes(k)) : [];
 
 /**
@@ -65,12 +65,19 @@ function candidateCard(db, inv, m) {
   const s = m.seeker;
   const rel = inv.releases.find(r => r.seekerId === s.id);
   const job = db.jobs.find(j => j.id === inv.jobId);
+  // Founding Employers: while the employer's founding window is
+  // active the interview fee is waived — feeAmount carries the
+  // EFFECTIVE amount (0) and feeListAmount the real Money Plan price,
+  // so the page can show the price as waived, never hidden.
+  const listFee = interviewFeeFor(job);
   const card = {
     seekerId: s.id, score: m.score, matchedSkills: m.matchedSkills,
     released: !!(rel && rel.released),
-    feeRequired: true,
-    feePaid: !!(rel && rel.feeStatus === 'paid'),
-    feeAmount: interviewFeeFor(job)
+    feeRequired: effectiveInterviewFee(job, inv) > 0,
+    feePaid: !!(rel && (rel.feeStatus === 'paid' || rel.feeStatus === 'waived')),
+    feeWaived: isFoundingActive(inv) && listFee > 0,
+    feeAmount: effectiveInterviewFee(job, inv),
+    feeListAmount: listFee
   };
   if (!rel || !rel.released) return card; // counts only before release
   // Released: profile summary — NEVER contact email/phone.
@@ -97,6 +104,16 @@ router.get('/:token', byToken, (req, res) => {
   const inv = req.invite;
   const out = {
     employerName: inv.employerName, status: inv.status,
+    // Founding Employers offer state for this employer: founding is
+    // true only while the window is still running (the page then
+    // shows fees as waived until foundingUntil); an expired founding
+    // membership reads as a normal employer again.
+    founding: isFoundingActive(inv),
+    foundingUntil: inv.founding ? (inv.foundingUntil || null) : null,
+    // How this employer arrived ('self' = the public Employers page,
+    // 'staff' = a link the team created) — the page words its welcome
+    // accordingly.
+    source: inv.source || 'staff',
     // Lets the employer's page offer "Pay with M-Pesa" only when Daraja
     // is actually configured server-side (see integrations.js).
     mpesaEnabled: integrations.mpesaConfigured(),
@@ -197,7 +214,13 @@ router.post('/:token/pay-fee', byToken, async (req, res) => {
   const match = matchedSeekers(db, inv).find(m => m.seeker.id === seekerId);
   if (!match) return res.status(404).json({ error: 'That candidate is not matched to your role.' });
   const job = db.jobs.find(j => j.id === inv.jobId);
-  const amount = interviewFeeFor(job);
+  // Founding Employers: no interview fee is due while the founding
+  // window is active — nothing to pay and no payment is created; the
+  // admin's release step treats the fee as waived (see fees.js).
+  if (isFoundingActive(inv)) {
+    return res.json({ ok: true, waived: true, message: 'No interview fee is due for this candidate — it is waived under the Founding Employers offer.' });
+  }
+  const amount = effectiveInterviewFee(job, inv);
   if (!amount) return res.status(400).json({ error: 'No interview fee is due for this role.' });
   let rel = inv.releases.find(r => r.seekerId === seekerId);
   if (rel && rel.feeStatus === 'paid') return res.status(409).json({ error: 'The interview fee for this candidate is already paid.' });
@@ -291,3 +314,8 @@ router.post('/:token/decision', byToken, (req, res) => {
 });
 
 module.exports = router;
+/* routes-seeker.js reuses the employer's own matched-candidates
+ * computation to drive employer match-notification emails (notify.js)
+ * from the same matching run that notifies seekers. routes-employer
+ * requires nothing from routes-seeker, so this cannot cycle. */
+module.exports.matchedSeekers = matchedSeekers;

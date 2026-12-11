@@ -21,6 +21,19 @@ const ROOT = path.join(__dirname, '..');
 const PORT = 4399;
 const BASE = `http://127.0.0.1:${PORT}`;
 const DATA_FILE = path.join(os.tmpdir(), `mw-smoke-ui-${process.pid}.json`);
+const MAIL_FILE = path.join(os.tmpdir(), `mw-smoke-ui-mail-${process.pid}.log`);
+
+function mailedEmployerToken(email, subject) {
+  // The newest captured email to `email` with `subject`, its
+  // #employer= token extracted — approval and match emails mint the
+  // employer's current link (Thomas, 2026-12-11).
+  try {
+    const lines = fs.readFileSync(MAIL_FILE, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l));
+    const mail = lines.filter(m => m.to === email && m.subject === subject).pop();
+    const m = mail && /#employer=([0-9a-f]{64})/.exec(mail.text || '');
+    return m ? m[1] : null;
+  } catch (e) { return null; }
+}
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -40,7 +53,7 @@ async function waitForServer() {
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', MAIL_CAPTURE_FILE: MAIL_FILE },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   server.stderr.on('data', d => process.stderr.write('[server] ' + d));
@@ -214,16 +227,25 @@ async function main() {
       pathway: null, workMode: 'remote', skills: ['JavaScript', 'Node.js'], roles: ['Backend Developer'], keywords: ['api'], pay: null
     });
     await api.admin.inviteApprove(inv.invite.id);
+    // The approval email mints the employer's current link (Thomas,
+    // 2026-12-11): the intake token dies, the emailed token takes over.
+    await sleep(300);
+    const emailedToken = mailedEmployerToken('hr@journeyhotels.example', 'Your job is live on MatchWork');
+    check('approval email carries the employer a fresh working link', !!emailedToken && emailedToken !== inv.token);
+    let oldLinkDead = false;
+    try { await api.employer.get(inv.token); } catch (e) { oldLinkDead = e.status === 404; }
+    check('the pre-approval link stops working once the approval email is sent', oldLinkDead);
+    const empToken = emailedToken || inv.token;
     await api.admin.inviteConfirmFee(inv.invite.id, me.id);
     await api.admin.inviteRelease(inv.invite.id, me.id);
-    let emp = await api.employer.get(inv.token);
+    let emp = await api.employer.get(empToken);
     const cand = (emp.candidates || []).find(c => c.seekerId === me.id);
     check('employer link shows the released candidate', !!cand && cand.released === true);
     check('employer does NOT see contact details before handover', !(cand && cand.contact));
-    await api.employer.chat(inv.token, me.id, 'Hello, we would like to interview you this week.');
-    await api.employer.decision(inv.token, me.id, 'taking');
+    await api.employer.chat(empToken, me.id, 'Hello, we would like to interview you this week.');
+    await api.employer.decision(empToken, me.id, 'taking');
     await api.admin.inviteHandover(inv.invite.id, me.id);
-    emp = await api.employer.get(inv.token);
+    emp = await api.employer.get(empToken);
     const cand2 = (emp.candidates || []).find(c => c.seekerId === me.id);
     check('contact email revealed only after taking + handover', !!(cand2 && cand2.contact && cand2.contact.email === email));
 

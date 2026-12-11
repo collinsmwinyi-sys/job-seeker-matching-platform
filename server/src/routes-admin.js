@@ -7,10 +7,10 @@ const express = require('express');
 const store = require('./store');
 const { hashPassword, verifyPassword, newId, newToken, hashToken } = require('./security');
 const auth = require('./auth');
-const { OUTCOMES, MONEY_PLAN } = require('./money');
+const { OUTCOMES, MONEY_PLAN, assignFounding, isFoundingActive } = require('./money');
 const { confirmInterviewFee } = require('./fees');
 const { scoreJob, matchesForSeeker } = require('./matching');
-const { notifyOutcome, notifyRelease } = require('./notify');
+const { notifyOutcome, notifyRelease, notifyEmployerApproved } = require('./notify');
 const { exchangeZohoCode, setStoredZohoRefreshToken, setStoredZohoClient, zohoClientId, zohoClientSecret } = require('./integrations');
 const { rateLimit } = require('./ratelimit');
 const seed = require('./seed');
@@ -113,7 +113,7 @@ function jobFromBody(b, existing) {
   // Employer-choice fields, same contract as the employer invite routes:
   // documents the employer asks candidates for, and whether the role
   // requires a candidate job interview.
-  const DOC_KEYS = ['education', 'licence', 'certificate'];
+  const DOC_KEYS = ['education', 'licence', 'certificate', 'transcript'];
   if (Array.isArray(b.requiredDocs)) job.requiredDocs = b.requiredDocs.map(String).filter(k => DOC_KEYS.includes(k));
   if (b.requiredDocsNote !== undefined) job.requiredDocsNote = String(b.requiredDocsNote);
   if (b.interviewRequired !== undefined) job.interviewRequired = b.interviewRequired !== false;
@@ -303,6 +303,12 @@ function inviteSummary(db, inv) {
   const out = {
     id: inv.id, employerName: inv.employerName, contactEmail: inv.contactEmail,
     contactPerson: inv.contactPerson || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample, paused: !!inv.paused,
+    // How this employer arrived ('staff' = a link an employee created
+    // here; 'self' = the public Employers section) and their Founding
+    // Employers state, so the Employer Links tab can badge both.
+    source: inv.source === 'self' ? 'self' : 'staff',
+    founding: !!inv.founding, foundingActive: isFoundingActive(inv),
+    foundingJoinedAt: inv.foundingJoinedAt || null, foundingUntil: inv.foundingUntil || null,
     job: job ? { id: job.id, title: job.title, employer: job.employer, status: job.status } : null,
     pendingRevision: inv.pendingRevision || null, lastEditRejected: !!inv.lastEditRejected,
     releases: inv.releases, decision: inv.decision, handover: inv.handover,
@@ -329,8 +335,12 @@ router.post('/invites', staffPlus, (req, res) => {
     id: newId('inv'), tokenHash: hashToken(token), employerName: String(employerName), contactEmail: String(contactEmail),
     status: 'created', createdAt: new Date().toISOString(), jobId: null, pendingRevision: null,
     releases: [], decision: {}, handover: {},
-    chat: { messages: [], strikesEmployer: 0, strikesSeeker: 0, paused: false }
+    chat: { messages: [], strikesEmployer: 0, strikesSeeker: 0, paused: false },
+    source: 'staff'
   };
+  // Founding Employers: a staff-created employer takes a founding
+  // slot on exactly the same terms as a self-serve one (money.js).
+  assignFounding(db, inv);
   db.invites.push(inv);
   store.save();
   // The raw token is returned ONCE, here, so the admin can copy the link.
@@ -352,6 +362,12 @@ router.post('/invites/:id/approve', staffPlus, (req, res) => {
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
   if (inv.status !== 'submitted') return res.status(409).json({ error: 'Only a submitted invite can be approved.' });
   inv.status = 'approved';
+  // Tell the employer their job is live (fire-and-forget, once only —
+  // de-duplicated by inv.approvedNotifiedAt; see notify.js). The email
+  // carries a freshly minted working link — minting replaces the
+  // employer's old link, and store.save() below persists the new
+  // token hash. A mail problem never fails the approval.
+  notifyEmployerApproved(db, inv);
   store.save();
   res.json({ ok: true, invite: inviteSummary(db, inv) });
 });
@@ -409,21 +425,25 @@ router.post('/invites/:id/confirm-fee', managerPlus, (req, res) => {
   const seeker = db.seekers.find(s => s.id === seekerId);
   if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
   // The confirmation itself lives in fees.js — the M-Pesa Daraja callback
-  // runs the exact same path so both can never diverge.
+  // runs the exact same path so both can never diverge. For a Founding
+  // Employer inside their window the same call marks the fee 'waived'
+  // and records no payment.
   const result = confirmInterviewFee(db, inv, seeker, { method, reference });
   store.save();
+  if (result.waived) return res.json({ ok: true, waived: true, alreadyRecorded: !!result.alreadyRecorded, release: result.release });
   if (result.alreadyRecorded) return res.json({ ok: true, alreadyRecorded: true, payment: result.payment });
   res.json({ ok: true, payment: result.payment });
 });
 
-/* Release is refused until the fee is confirmed paid for that candidate. */
+/* Release is refused until the fee is settled for that candidate —
+ * confirmed paid, or waived under the Founding Employers offer. */
 router.post('/invites/:id/release', managerPlus, (req, res) => {
   const { seekerId } = req.body || {};
   const db = store.get();
   const inv = findInvite(db, req.params.id);
   if (!inv) return res.status(404).json({ error: 'Invite not found.' });
   const rel = inv.releases.find(r => r.seekerId === seekerId);
-  if (!rel || rel.feeStatus !== 'paid') return res.status(409).json({ error: 'Confirm the interview fee for this candidate before releasing them.' });
+  if (!rel || (rel.feeStatus !== 'paid' && rel.feeStatus !== 'waived')) return res.status(409).json({ error: 'Confirm the interview fee for this candidate before releasing them.' });
   rel.released = true;
   rel.releasedAt = new Date().toISOString();
   // Tell the seeker they've been released to the employer (once only —

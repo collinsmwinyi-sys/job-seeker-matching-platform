@@ -140,6 +140,10 @@ var MWCore = (function () {
       chatGet: function (t, seekerId) { return req('GET', '/api/employer/' + t + '/chat/' + seekerId); },
       decision: function (t, seekerId, decision) { return req('POST', '/api/employer/' + t + '/decision', { seekerId: seekerId, decision: decision }); }
     },
+    employerAccess: {
+      request: function (b) { return req('POST', '/api/employer-access/request', b); },
+      status: function () { return req('GET', '/api/employer-access/status'); }
+    },
     verify: {
       get: function (t) { return req('GET', '/api/verify/' + t); },
       submit: function (t, b) { return req('POST', '/api/verify/' + t, b); }
@@ -177,7 +181,7 @@ var MWCore = (function () {
     out.job_type = j.jobType === 'contract' ? 'contract' : 'permanent';
     out.contract_months = out.job_type === 'contract' ? (j.contractMonths || null) : null;
     out.contract_renewable = out.job_type === 'contract' ? !!j.contractRenewable : false;
-    out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs.filter(function (k) { return ['education', 'licence', 'certificate'].indexOf(k) >= 0; }) : [];
+    out.required_docs = Array.isArray(j.requiredDocs) ? j.requiredDocs.filter(function (k) { return ['education', 'licence', 'certificate', 'transcript'].indexOf(k) >= 0; }) : [];
     out.required_docs_note = j.requiredDocsNote || '';
     out.interview_required = j.interviewRequired !== false;
     return out;
@@ -228,7 +232,7 @@ var MWCore = (function () {
       jobTypePref: p.jobTypePref === 'permanent_only' ? 'permanent-only' : p.jobTypePref === 'contract_only' ? 'contract-only' : 'any',
       cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : '',
       cvStorageId: cv ? (cv.storageId || '') : '',
-      documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '', storageId: d.storageId || '' }; })
+      documents: (docs || []).filter(function (d) { return d && ['education', 'licence', 'certificate', 'transcript'].indexOf(d.type) >= 0; }).map(function (d) { return { type: d.type, title: d.title || '', fileName: d.fileName || '', storageId: d.storageId || '' }; })
     };
   }
 
@@ -652,7 +656,7 @@ function inviteApiToDemo(inv) {
   var releases = {}, decisions = {}, handover = {}, threads = {};
   (inv.releases || []).forEach(function (r) {
     releases[emailBySeekerId(r.seekerId)] = {
-      feePaid: r.feeStatus === 'paid', feeDate: r.feeConfirmedAt || '',
+      feePaid: r.feeStatus === 'paid' || r.feeStatus === 'waived', feeWaived: r.feeStatus === 'waived', feeDate: r.feeConfirmedAt || '',
       released: !!r.released, releasedDate: r.releasedAt || '', _seekerId: r.seekerId
     };
   });
@@ -681,6 +685,8 @@ function inviteApiToDemo(inv) {
     releases: releases, decisions: decisions, decisionDates: {}, threads: threads, handover: handover,
     flagged: !!(inv.chat && inv.chat.paused),
     paused: !!inv.paused,
+    source: inv.source === 'self' ? 'self' : 'staff',
+    founding: !!inv.founding, foundingActive: !!inv.foundingActive, foundingUntil: inv.foundingUntil || null,
     pendingEdit: inv.pendingRevision ? pendingEditDemo(inv, job, jobRaw) : null,
     editRejected: inv.lastEditRejected ? 'rejected' : undefined,
     sample: !!inv.sample
@@ -931,10 +937,15 @@ async function empLoad(token) {
     // M-Pesa STK fee payment is offered only when the server reports
     // Daraja configured; feeAmounts feeds the per-candidate fee label.
     mpesaEnabled: !!data.mpesaEnabled, feeAmounts: {},
+    // Founding Employers: while the offer runs, interview fees show as
+    // waived at their real price (feeWaivedAmounts, per candidate).
+    founding: !!data.founding, foundingUntil: data.foundingUntil || null, feeWaivedAmounts: {},
+    source: data.source || 'staff',
     editRejected: data.note && /not approved/.test(data.note) ? 'rejected' : undefined, sample: false
   };
   (data.candidates || []).forEach(function (c) {
     if (typeof c.feeAmount === 'number') inv.feeAmounts[c.seekerId] = c.feeAmount;
+    if (c.feeWaived && typeof c.feeListAmount === 'number') inv.feeWaivedAmounts[c.seekerId] = c.feeListAmount;
   });
   if (data.pendingRevision && inv.job) {
     var merged = Object.assign({}, inv.job, {
@@ -1346,6 +1357,7 @@ var SUBMITS = {
     if ($('ajDocEducation') && $('ajDocEducation').checked) ajDocs.push('education');
     if ($('ajDocLicence') && $('ajDocLicence').checked) ajDocs.push('licence');
     if ($('ajDocCertificate') && $('ajDocCertificate').checked) ajDocs.push('certificate');
+    if ($('ajDocTranscript') && $('ajDocTranscript').checked) ajDocs.push('transcript');
     demoJob.required_docs = ajDocs;
     demoJob.required_docs_note = $('ajDocsNote') ? $('ajDocsNote').value.trim() : '';
     demoJob.interview_required = !$('ajInterview') || $('ajInterview').value !== 'no';
@@ -1580,6 +1592,39 @@ function installButtonReassignments() {
   };
 }
 
+/* Public Employers section (server mode): the access-request form and
+ * the Founding Employers offer line. The form posts to
+ * /api/employer-access/request and shows the server's uniform reply —
+ * the same message whether the email was new, known, or unusable. The
+ * offer line only appears while founding slots remain. */
+function installEmployerAccess() {
+  var form = $('employerAccessForm');
+  if (form) {
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var msg = $('eaMsg');
+      try {
+        var r = await api.employerAccess.request({
+          company: $('eaCompany') ? $('eaCompany').value.trim() : '',
+          contactPerson: $('eaContact') ? $('eaContact').value.trim() : '',
+          email: $('eaEmail') ? $('eaEmail').value.trim() : ''
+        });
+        if (msg) { msg.className = 'formmsg ok'; msg.textContent = (r && r.message) || 'Check your email for your MatchWork employer link.'; }
+        form.reset();
+      } catch (err) {
+        if (msg) { msg.className = 'formmsg err'; msg.textContent = err.message || 'Something went wrong — please try again.'; }
+      }
+    });
+  }
+  api.employerAccess.status().then(function (s) {
+    if (!s || !s.foundingOpen) return;
+    var offer = $('foundingOffer');
+    if (offer) offer.classList.remove('hidden');
+    var spots = $('foundingSpots');
+    if (spots) spots.textContent = s.spotsLeft === 1 ? '1 founding place remaining.' : s.spotsLeft + ' founding places remaining.';
+  }).catch(function () { /* offer line simply stays hidden */ });
+}
+
 async function activate() {
   var health;
   try { health = await api.health(); } catch (e) { return; }
@@ -1668,6 +1713,7 @@ async function activate() {
   installSeekerOverrides();
   installAdminOverrides();
   installEmployerOverrides();
+  installEmployerAccess();
   installVerifyOverrides();
   installIntercepts();
   installButtonReassignments();
