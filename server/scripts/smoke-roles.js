@@ -133,7 +133,7 @@ async function main() {
     const mgr2Id = r.json.staff.id;
     r = await mk('Bad Role', 'badrole@example.com', 'superuser');
     check('an unknown role is rejected (400)', r.status === 400, `status ${r.status}`);
-    r = await call('POST', '/api/admin/staff', { name: 'No Role', email: 'norole@example.com', password: 'temp-pass-123' }, owner);
+    r = await call('POST', '/api/admin/staff', { name: 'No Role', email: 'norole@example.com', phone: '0712345678', password: 'temp-pass-123' }, owner);
     check('creating without a role defaults to staff', r.status === 201 && r.json.staff.role === 'staff', JSON.stringify(r.json));
 
     /* ---------- Logins carry the role; /me never leaks hashes ---------- */
@@ -230,9 +230,9 @@ async function main() {
     check('staff CAN reset a seeker password (support fallback)', r.status === 200, `status ${r.status}`);
 
     /* Documents: a seeker uploads; staff can download it. */
-    r = await call('POST', '/api/seeker/register', { name: 'Doc Seeker', email: 'doc.seeker@example.com', password: 'doc-pass-123' });
+    r = await call('POST', '/api/seeker/register', { name: 'Doc Seeker', email: 'doc.seeker@example.com', phone: '0712345678', password: 'doc-pass-123' });
     check('documents-test seeker registers', r.status === 201, JSON.stringify(r.json));
-    r = await call('POST', '/api/seeker/login', { email: 'doc.seeker@example.com', password: 'doc-pass-123' });
+    r = await call('POST', '/api/seeker/login', { email: 'doc.seeker@example.com', phone: '0712345678', password: 'doc-pass-123' });
     const docSeekerToken = r.cookie;
     const pdfB64 = Buffer.from('%PDF-1.4 roles test certificate').toString('base64');
     r = await call('POST', '/api/seeker/uploads', { kind: 'document', fileName: 'roles-cert.pdf', contentBase64: pdfB64 }, docSeekerToken);
@@ -252,7 +252,7 @@ async function main() {
       ['GET', '/api/admin/payments', null, 'read the payments ledger'],
       ['POST', '/api/admin/payments', { type: 'Other', amountKes: 100 }, 'record a payment'],
       ['GET', '/api/admin/staff', null, 'read the team list'],
-      ['POST', '/api/admin/staff', { name: 'X', email: 'x@example.com', password: 'temp-pass-123' }, 'create a team account'],
+      ['POST', '/api/admin/staff', { name: 'X', email: 'x@example.com', phone: '0712345678', password: 'temp-pass-123' }, 'create a team account'],
       ['PATCH', `/api/admin/staff/${staffId}`, { active: false }, 'patch a team account'],
       ['GET', '/api/admin/blocked-log', null, 'read the blocked log'],
       ['GET', '/api/admin/seed-status', null, 'read sample-data status'],
@@ -286,7 +286,7 @@ async function main() {
       ['POST', '/api/admin/payments', { type: 'Other', amountKes: 100 }, 'record a payment'],
       ['POST', `/api/admin/invites/${invId}/confirm-fee`, { seekerId: anySeeker.id }, 'confirm an interview fee'],
       ['GET', '/api/admin/staff', null, 'read the team list'],
-      ['POST', '/api/admin/staff', { name: 'X', email: 'x2@example.com', password: 'temp-pass-123' }, 'create a team account'],
+      ['POST', '/api/admin/staff', { name: 'X', email: 'x2@example.com', phone: '0712345678', password: 'temp-pass-123' }, 'create a team account'],
       ['POST', '/api/admin/seed', {}, 'load sample data'],
       ['POST', '/api/admin/zoho/exchange', { code: 'x' }, 'connect Zoho'],
       ['DELETE', `/api/admin/jobs/${staffJobId}`, null, 'delete a job']
@@ -319,9 +319,9 @@ async function main() {
       JSON.stringify(mgrView.map(s => s.role)));
     check('the manager team list includes staff and admin accounts',
       mgrView.some(s => s.id === staffId) && mgrView.some(s => s.email === 'adam@example.com'), JSON.stringify(mgrView.map(s => s.email)));
-    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Staff', email: 'mgrmade@example.com', password: 'temp-pass-123', role: 'staff' }, manager);
+    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Staff', email: 'mgrmade@example.com', phone: '0712345678', password: 'temp-pass-123', role: 'staff' }, manager);
     check('manager CAN create a Staff account', r.status === 201 && r.json.staff.role === 'staff', JSON.stringify(r.json));
-    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Admin', email: 'mgrmadeadmin@example.com', password: 'temp-pass-123', role: 'admin' }, manager);
+    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Admin', email: 'mgrmadeadmin@example.com', phone: '0712345678', password: 'temp-pass-123', role: 'admin' }, manager);
     check('manager CAN create an Admin account', r.status === 201 && r.json.staff.role === 'admin', JSON.stringify(r.json));
     r = await call('PATCH', `/api/admin/staff/${staffId}`, { active: false }, manager);
     check('manager CAN deactivate a Staff account', r.status === 200 && r.json.staff.active === false, JSON.stringify(r.json));
@@ -341,7 +341,7 @@ async function main() {
     check('the cycle repeats: the workspace opens again', r.status === 200, `status ${r.status}`);
 
     /* ---------- MANAGER canNOT ---------- */
-    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Mgr', email: 'mgrmadegmgr@example.com', password: 'temp-pass-123', role: 'manager' }, manager);
+    r = await call('POST', '/api/admin/staff', { name: 'Mgr Made Mgr', email: 'mgrmadegmgr@example.com', phone: '0712345678', password: 'temp-pass-123', role: 'manager' }, manager);
     check('manager canNOT create a Manager account (403)', r.status === 403, `status ${r.status}`);
     r = await call('PATCH', `/api/admin/staff/${mgr2Id}`, { active: false }, manager);
     check('manager canNOT deactivate a Manager account (403)', r.status === 403, `status ${r.status}`);

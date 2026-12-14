@@ -220,7 +220,7 @@ var MWCore = (function () {
   function profileApiToDemo(s) {
     var p = s.profile || {};
     return {
-      name: s.name || '', email: s.email || '', location: p.location || '',
+      name: s.name || '', email: s.email || '', phone: s.phone || '', location: p.location || '',
       field: p.category === 'Community Impact & Care' ? IMPACT_FIELD_STR : (p.field || ''),
       skills: (p.skills || []).join(', '), experience: p.experience || '',
       roles: (p.desiredRoles || []).join(', '), pathways: p.pathways || [],
@@ -238,6 +238,7 @@ var MWCore = (function () {
       category: impact ? 'Community Impact & Care' : '',
       pathways: p.pathways || [], skills: splitListKeep(p.skills), experience: p.experience || '',
       desiredRoles: splitListKeep(p.roles), workModes: p.workModes || ['remote', 'hybrid', 'onsite'],
+      phone: p.phone || '',
       internPayPref: p.internPayPref === 'paid_only' ? 'paid-only' : 'any',
       jobTypePref: p.jobTypePref === 'permanent_only' ? 'permanent-only' : p.jobTypePref === 'contract_only' ? 'contract-only' : 'any',
       cvFileName: cv ? (cv.name || '') : '', cvText: cv ? (cv.text || '') : '',
@@ -360,7 +361,7 @@ function mergeSeekerJobs() {
 function hydrateSeeker(s, extras) {
   extras = extras || {};
   state.account = {
-    name: s.name, email: s.email, verified: !!s.steps.verified,
+    name: s.name, email: s.email, phone: s.phone || '', verified: !!s.steps.verified,
     emailVerified: !!s.emailVerified,
     created: (s.createdAt || '').slice(0, 10), sample: !!s.sample
   };
@@ -600,7 +601,7 @@ function snapshotFromAdminSeeker(s) {
   var verified = s.verification && s.verification.status === 'verified';
   return {
     account: {
-      _serverId: s.id, name: s.name, email: s.email, verified: verified, sample: !!s.sample, paused: !!s.paused,
+      _serverId: s.id, name: s.name, email: s.email, phone: s.phone || '', verified: verified, sample: !!s.sample, paused: !!s.paused,
       created: (s.createdAt || '').slice(0, 10)
     },
     profile: s.profile && (s.profile.location || s.profile.field || (s.profile.skills || []).length) ? {
@@ -656,7 +657,7 @@ function pendingEditDemo(inv, jobDemo, jobRaw) {
   var job = MWCore.jobApiToDemo(merged);
   return {
     company: rev.employer || (jobDemo ? jobDemo.company : '') || '',
-    contactPerson: inv.contactPerson || '', contactEmail: inv.contactEmail || '',
+    contactPerson: inv.contactPerson || '', contactEmail: inv.contactEmail || '', contactPhone: inv.contactPhone || '',
     job: job, submittedAt: ''
   };
 }
@@ -688,7 +689,7 @@ function inviteApiToDemo(inv) {
   });
   return {
     _serverId: inv.id, _ctx: 'admin', token: inviteTokenFor(inv.id),
-    employerName: inv.employerName, contactEmail: inv.contactEmail, contactPerson: inv.contactPerson || '',
+    employerName: inv.employerName, contactEmail: inv.contactEmail, contactPerson: inv.contactPerson || '', contactPhone: inv.contactPhone || '',
     company: job ? job.company : inv.employerName,
     status: inv.status === 'revoked' ? 'revoked' : 'active',
     stage: inv.status === 'created' ? 'invited' : (inv.status === 'revoked' ? 'submitted' : inv.status),
@@ -1044,7 +1045,7 @@ function installEmployerOverrides() {
         try {
           await api.employer.intake(inv.token, {
             company: $('empCompany').value.trim(), contactPerson: $('empContact').value.trim(),
-            contactEmail: $('empEmail').value.trim(), title: $('empJobTitle').value.trim(),
+            contactEmail: $('empEmail').value.trim(), contactPhone: $('empPhone') ? $('empPhone').value.trim() : '', title: $('empJobTitle').value.trim(),
             location: $('empJobLoc').value.trim(), field: $('empJobField').value,
             category: $('empJobField').value === MWCore.IMPACT_FIELD_STR ? 'Community Impact & Care' : '',
             pathway: pw ? (MWCore.PATHWAY_API[pw] || null) : null, pay: pay,
@@ -1275,12 +1276,13 @@ function installVerifyOverrides() {
 var SUBMITS = {
   registerForm: async function () {
     var name = $('regName').value.trim(), email = $('regEmail').value.trim();
+    var phone = $('regPhone') ? $('regPhone').value.trim() : '';
     var pw = $('regPassword').value, pw2 = $('regPassword2').value;
     var msg = $('regMsg'); msg.className = 'formmsg err';
     if (pw.length < 8) { msg.textContent = 'Please choose a password of at least 8 characters.'; return; }
     if (pw !== pw2) { msg.textContent = 'Your passwords don\'t match — please type the same password twice.'; return; }
     try {
-      await api.seeker.register({ name: name, email: email, password: pw });
+      await api.seeker.register({ name: name, email: email, phone: phone, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
     msg.className = 'formmsg ok';
     msg.textContent = 'Account saved — now log in with the details you just registered. We have also emailed you a link to verify your email address (optional — your account works without it).';
@@ -1312,6 +1314,7 @@ var SUBMITS = {
     state.profile = {
       name: $('fName').value.trim(), email: $('fEmail').value.trim(), location: $('fLocation').value.trim(),
       field: $('fField').value, skills: $('fSkills').value.trim(), experience: $('fExp').value.trim(),
+      phone: $('fPhone') ? $('fPhone').value.trim() : '',
       roles: $('fRoles').value.trim(), pathways: selectedPathways(), internPayPref: selectedInternPayPref(),
       workModes: selectedWorkModes()
     };
@@ -1422,8 +1425,9 @@ var SUBMITS = {
   },
   adminInviteForm: async function () {
     var employerName = $('aiEmpName').value.trim(), contactEmail = $('aiEmpEmail').value.trim();
+    var contactPhone = $('aiEmpPhone') ? $('aiEmpPhone').value.trim() : '';
     try {
-      var r = await api.admin.inviteCreate({ employerName: employerName, contactEmail: contactEmail });
+      var r = await api.admin.inviteCreate({ employerName: employerName, contactEmail: contactEmail, contactPhone: contactPhone });
       rememberInviteToken(r.invite.id, r.token);
       await hydrateInvites();
       $('adminInviteForm').reset();
@@ -1666,6 +1670,7 @@ function installEmployerAccess() {
         var r = await api.employerAccess.request({
           company: $('eaCompany') ? $('eaCompany').value.trim() : '',
           contactPerson: $('eaContact') ? $('eaContact').value.trim() : '',
+          phone: $('eaPhone') ? $('eaPhone').value.trim() : '',
           email: $('eaEmail') ? $('eaEmail').value.trim() : ''
         });
         if (msg) { msg.className = 'formmsg ok'; msg.textContent = (r && r.message) || 'Check your email for your MatchWork employer link.'; }

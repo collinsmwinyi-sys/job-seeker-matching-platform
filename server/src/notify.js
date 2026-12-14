@@ -335,6 +335,7 @@ function notifyAdminSeekerSignup(db, seeker) {
     '',
     `Name: ${seeker.name || '—'}`,
     `Email: ${seeker.email}`,
+    `Phone: ${seeker.phone || '—'}`,
     '',
     'They appear in the admin panel under Seekers.',
     `${BASE_URL}/`,

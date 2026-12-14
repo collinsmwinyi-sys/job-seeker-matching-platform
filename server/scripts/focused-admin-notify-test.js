@@ -68,7 +68,7 @@ async function main() {
     if (!up) return;
 
     // 1. Seeker registration notifies the admin.
-    const reg = await call('POST', '/api/seeker/register', { name: 'Notify Test Seeker', email: 'notifyseeker@example.com', password: 'password123' });
+    const reg = await call('POST', '/api/seeker/register', { name: 'Notify Test Seeker', email: 'notifyseeker@example.com', phone: '0712345678', password: 'password123' });
     check('seeker register 201', reg.status === 201, JSON.stringify(reg.json));
     await sleep(400);
     const seekerMails = adminMails('New seeker signed up on MatchWork');

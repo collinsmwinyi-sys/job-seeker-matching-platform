@@ -325,6 +325,8 @@ body.logged-in .pub-link{display:none}
 <form id="employerAccessForm">
 <label for="eaCompany">Company / organisation name</label>
 <input type="text" id="eaCompany" spellcheck="true" placeholder="e.g. Nairobi retail chain">
+<label for="eaPhone">Phone number (optional)</label>
+<input type="tel" id="eaPhone" autocomplete="tel" placeholder="e.g. 0712 345 678">
 <label for="eaContact">Contact person (optional)</label>
 <input type="text" id="eaContact" spellcheck="true" autocomplete="name" placeholder="e.g. Jane Mwangi">
 <label for="eaEmail">Work email</label>
@@ -375,6 +377,7 @@ body.logged-in .pub-link{display:none}
 <h3>Create your account</h3>
 <label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="regPhone">Phone number</label><input id="regPhone" type="tel" required autocomplete="tel" placeholder="e.g. 0712 345 678">
 <label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
 <label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="8" autocomplete="new-password" placeholder="Type your password again">
 <div class="btnrow"><button class="btn" type="submit">Register — save my details</button></div>
@@ -605,6 +608,7 @@ body.logged-in .pub-link{display:none}
 <form id="profileForm">
 <label for="fName">Full name</label><input id="fName" required autocomplete="name" placeholder="e.g. Jane Doe">
 <label for="fEmail">Email</label><input id="fEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="fPhone">Phone number</label><input id="fPhone" type="tel" required autocomplete="tel" placeholder="e.g. 0712 345 678">
 <label for="fLocation">Location (city, country)</label><input id="fLocation" required placeholder="e.g. Nairobi, Kenya">
 <label for="fField">Field / industry</label>
 <select id="fField" required><option value="">Choose your field…</option><option>Technology</option><option>Healthcare</option><option>Retail &amp; Sales</option><option>Hospitality</option><option>Finance</option><option>Marketing</option><option>Operations &amp; Logistics</option><option>Education</option><option>Community Impact &amp; Care — Social Work, Volunteering &amp; Internships</option><option>Construction</option><option>Customer Service</option><option>Design</option><option>Other</option></select>
@@ -873,6 +877,8 @@ body.logged-in .pub-link{display:none}
 <input type="text" id="aiEmpName" required placeholder="e.g. Nairobi retail chain">
 <label for="aiEmpEmail">Employer contact email (you send the link to them yourself)</label>
 <input type="email" id="aiEmpEmail" required placeholder="e.g. hr@company.com">
+<label for="aiEmpPhone">Employer contact phone (optional)</label>
+<input type="tel" id="aiEmpPhone" placeholder="e.g. 0712 345 678">
 <div class="btnrow"><button class="btn" type="submit">Generate invite link</button></div>
 <p class="formmsg" id="adminInviteMsg"></p>
 </form>
@@ -1091,9 +1097,9 @@ function isLoggedIn(){return !!(state.session&&state.account&&norm(state.session
 function canAccessWorkspace(){return isLoggedIn()&&isVerified()}
 function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("logged-in",li);$("userArea").classList.toggle("hidden",!li);$("authForms").classList.toggle("hidden",!!state.account);const rex=$("registerExists");if(rex){rex.classList.toggle("hidden",!state.account);if(state.account)$("registerExistsEmail").textContent=state.account.email||""}$("authLoggedIn").classList.toggle("hidden",!li);if(li){$("userGreeting").textContent="Hi, "+(state.account.name||"");$("loggedInName").textContent=(state.account.name||"")+" ("+(state.account.email||"")+")";$("chipName").textContent=state.account.name||"";$("chipAvatar").textContent=initialsOf(state.account.name||"");renderProfileCard();renderHome()}updateMenuBadges();renderSiteNav()}
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
-function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||""}}
+function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||"";const fp=$("fPhone");if(fp&&!fp.value)fp.value=state.account.phone||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
-$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
+$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),phone=($("regPhone")?$("regPhone").value.trim():""),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,phone:phone,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
 $("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(target.paused){msg.textContent="Your account is paused — contact MatchWork.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
 function doLogout(){stopVideoStage();state.session=null;save();clearActiveLogin();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
@@ -1164,9 +1170,9 @@ function selectedPathways(){return Array.from(document.querySelectorAll(".pathwa
 function openPathways(p){return (p.pathways&&p.pathways.length)?p.pathways:ALL_PATHWAYS}
 function selectedInternPayPref(){const r=document.querySelector('input[name="internPayPref"]:checked');return r?r.value:"any"}
 function selectedJobTypePref(){const r=document.querySelector('input[name="jobTypePref"]:checked');return r?r.value:"any"}
-function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const jtp=p.jobTypePref||"any";document.querySelectorAll('input[name="jobTypePref"]').forEach(r=>r.checked=r.value===jtp);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")"+fileViewLink(state.cv.storageId);if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}renderDocuments()}
+function fillProfile(){const p=state.profile||{};$("fName").value=p.name||"";$("fEmail").value=p.email||"";const fp=$("fPhone");if(fp)fp.value=(state.account&&state.account.phone)||p.phone||"";$("fLocation").value=p.location||"";$("fField").value=p.field||"";const pw=openPathways(p);document.querySelectorAll(".pathwayChk").forEach(c=>c.checked=pw.includes(c.value));togglePathways();const pref=p.internPayPref||"any";document.querySelectorAll('input[name="internPayPref"]').forEach(r=>r.checked=r.value===pref);const jtp=p.jobTypePref||"any";document.querySelectorAll('input[name="jobTypePref"]').forEach(r=>r.checked=r.value===jtp);const wm=seekerModes(p);document.querySelectorAll(".modeChk").forEach(c=>c.checked=wm.includes(c.value));$("fSkills").value=p.skills||"";$("fExp").value=p.experience||"";$("fRoles").value=p.roles||"";if(state.cv){$("cvInfo").innerHTML="CV added: <strong>"+esc(state.cv.name)+"</strong> ("+esc(state.cv.size)+")"+fileViewLink(state.cv.storageId);if(state.cv.text){$("cvPreview").textContent=state.cv.text.slice(0,4000);$("cvPreview").classList.remove("hidden")}}renderDocuments()}
 $("fField").addEventListener("change",togglePathways);
-$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),jobTypePref:selectedJobTypePref(),workModes:selectedWorkModes()};save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&introFullyDone())runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
+$("profileForm").addEventListener("submit",e=>{e.preventDefault();if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — your profile only opens once you are logged in and verified.":"Log in to continue — your profile only opens after you register, log in, and verify your identity.");return}state.profile={name:$("fName").value.trim(),email:$("fEmail").value.trim(),phone:($("fPhone")?$("fPhone").value.trim():""),location:$("fLocation").value.trim(),field:$("fField").value,skills:$("fSkills").value.trim(),experience:$("fExp").value.trim(),roles:$("fRoles").value.trim(),pathways:selectedPathways(),internPayPref:selectedInternPayPref(),jobTypePref:selectedJobTypePref(),workModes:selectedWorkModes()};if(state.account)state.account.phone=state.profile.phone;save();$("profileSaved").classList.remove("hidden");renderProgress();if(state.profile&&state.profile.name&&state.cv&&introFullyDone())runMatching();window.scrollTo({top:document.body.scrollHeight*0,behavior:"smooth"})});
 function renderDocuments(){const el=$("docList");if(!el)return;const docs=state.documents||[];if(!docs.length){el.innerHTML='<p class="sub">No documents added yet.</p>';return}el.innerHTML=docs.map((d,i)=>'<p class="sub" style="margin:4px 0"><strong>'+esc(DOC_REQ_LABELS[d.type]||d.type)+':</strong> '+esc(d.title||"")+(d.fileName?' — '+esc(d.fileName):'')+fileViewLink(d.storageId)+' <button type="button" class="btn ghost" data-doc-remove="'+i+'">Remove</button></p>').join("");el.querySelectorAll("[data-doc-remove]").forEach(b=>b.onclick=()=>{state.documents.splice(Number(b.getAttribute("data-doc-remove")),1);save();renderDocuments();if(typeof syncProfileDocs==="function")syncProfileDocs()})}
 const docAddBtn=$("docAddBtn");if(docAddBtn)docAddBtn.onclick=()=>{const title=$("docTitle").value.trim();const f=$("docFile").files[0];if(!title&&!f){$("docMsg").textContent="Give the document a title or choose a file first.";return}state.documents=state.documents||[];const newDoc={type:$("docType").value,title:title||(f?f.name:""),fileName:f?f.name:""};state.documents.push(newDoc);save();if(f&&typeof window.mwUploadFile==="function")window.mwUploadFile("document",f,newDoc);renderDocuments();if(typeof syncProfileDocs==="function")syncProfileDocs();$("docTitle").value="";$("docFile").value="";$("docMsg").textContent="Document added."};
 $("cvFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!canAccessWorkspace()){alert(isLoggedIn()?"Verify your identity first — you can upload your CV once you are logged in and verified.":"Log in to continue — you can upload your CV once you are logged in and verified.");e.target.value="";return}const info={name:f.name,size:Math.max(1,Math.round(f.size/1024))+" KB",text:""};if(f.type.startsWith("text")||/\.(txt|md)$/i.test(f.name)){const r=new FileReader();r.onload=()=>{info.text=String(r.result||"");state.cv=info;save();if(typeof window.mwUploadFile==="function")window.mwUploadFile("cv",f,info);fillProfile();renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()};r.readAsText(f)}else{state.cv=info;save();if(typeof window.mwUploadFile==="function")window.mwUploadFile("cv",f,info);$("cvInfo").innerHTML="CV added: <strong>"+esc(info.name)+"</strong> ("+info.size+"). Preview is only available for text files — your file name and details are saved in this browser.";$("cvPreview").classList.add("hidden")}renderProgress();if(state.profile&&state.profile.name&&introFullyDone())runMatching()});
@@ -2896,7 +2902,7 @@ function renderAdminSeekers(){
     const apps=(snap.applications||[]).map(x=>esc(x.title)+" — "+esc(x.status)).join("<br>");
     const d=document.createElement("div");d.className="match";
     const field=(snap.profile&&snap.profile.field)?(' · '+esc(snap.profile.field)):"";
-    const summary='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+field+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+' <span class="badge '+(a.verified?"b-ok":"b-gray")+'">'+(a.verified?"Verified ✓":"Not verified")+'</span>'+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'</p>';
+    const summary='<p class="sub" style="margin:0"><strong>'+esc(a.name||"")+'</strong> · '+esc(a.email||"")+(a.phone?' · '+esc(a.phone):'')+field+(a.sample?' <span class="badge b-warn">Sample data</span>':"")+' <span class="badge '+(a.verified?"b-ok":"b-gray")+'">'+(a.verified?"Verified ✓":"Not verified")+'</span>'+(a.paused?' <span class="badge b-bad">Paused</span>':"")+'</p>';
     const details='<p class="sub" style="margin:0">Verified: <strong>'+(a.verified?"Yes":"No")+'</strong> · Verification status: <strong>'+esc((snap.verify&&snap.verify.status)||"none")+'</strong> · Profile done: <strong>'+((snap.profile&&snap.profile.name)?"Yes":"No")+'</strong> · CV done: <strong>'+(snap.cv?("Yes ("+esc(snap.cv.name)+")"):"No")+'</strong>'+(snap.cv?fileViewLink(snap.cv.storageId):"")+' · Introduction interview: <strong>'+esc(introStatusText(snap.intro))+'</strong><br>Matched jobs: '+(matched.length?esc(matched.join(", ")):"None yet")+'<br>Applications: '+(apps||"None yet")+'</p>';
     d.innerHTML=adminRowHeadHTML("seekers",k,summary,adminRowNumHTML(idx+1))+adminRowDetailsHTML("seekers",k,details);
     const rb=document.createElement("div");rb.className="btnrow";const rbtn=document.createElement("button");rbtn.type="button";rbtn.className="btn ghost small";rbtn.textContent="Reset password";rbtn.onclick=()=>resetSeekerPassword(a.email);rb.appendChild(rbtn);
@@ -3132,7 +3138,7 @@ function initAdmin(){
   if(invForm)invForm.addEventListener("submit",e=>{
     e.preventDefault();
     INVITES=loadInvites();
-    const inv={token:newInviteToken(),employerName:$("aiEmpName").value.trim(),contactEmail:$("aiEmpEmail").value.trim(),status:"active",stage:"invited",created:new Date().toLocaleString(),job:null,releases:{},decisions:{},decisionDates:{},threads:{},handover:{},flagged:false};
+    const inv={token:newInviteToken(),employerName:$("aiEmpName").value.trim(),contactEmail:$("aiEmpEmail").value.trim(),contactPhone:($("aiEmpPhone")?$("aiEmpPhone").value.trim():""),status:"active",stage:"invited",created:new Date().toLocaleString(),job:null,releases:{},decisions:{},decisionDates:{},threads:{},handover:{},flagged:false};
     INVITES.push(inv);saveInvites(INVITES);invForm.reset();renderAdminInvites();
     const n=$("adminInviteMsg");if(n){n.className="formmsg ok";n.textContent="Invite created for "+inv.employerName+" — copy the one link from the invite below and send it to the employer. It carries their whole journey: details, status, released candidates, interview, and decision."}
   });
@@ -3418,6 +3424,7 @@ function empIntakeHTML(inv){
   +'<label for="empCompany">Company / organisation name</label><input id="empCompany" required value="'+esc(inv.employerName||"")+'">'
   +'<label for="empContact">Contact person</label><input id="empContact" required placeholder="e.g. Sarah HR Manager">'
   +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(inv.contactEmail||"")+'">'
+  +'<label for="empPhone">Contact phone</label><input id="empPhone" type="tel" required value="'+esc(inv.contactPhone||"")+'">'
   +'<h3>Your job</h3>'
   +'<label for="empJobTitle">Job title</label><input id="empJobTitle" spellcheck="true" required placeholder="e.g. Retail Store Manager">'
   +'<label for="empJobLoc">Location</label><input id="empJobLoc" required placeholder="e.g. Nairobi, Kenya">'
@@ -3442,7 +3449,7 @@ function empIntakeHTML(inv){
    stored as inv.pendingEdit and the approved inv.job stays live (matching never sees unapproved edits)
    until the admin approves the edit in Employer Links; rejecting discards it and flags inv.editRejected. */
 const EMP_PATHWAY_LABELS={"":"None",social:"Social Work — Professional Care",volunteer:"Volunteering — Give Your Time",intern:"Internships — Learn & Launch"};
-function empValsOf(inv){return{company:inv.company||(inv.job?inv.job.company:"")||"",contactPerson:inv.contactPerson||"",contactEmail:inv.contactEmail||"",job:inv.job||null}}
+function empValsOf(inv){return{company:inv.company||(inv.job?inv.job.company:"")||"",contactPerson:inv.contactPerson||"",contactEmail:inv.contactEmail||"",contactPhone:inv.contactPhone||"",job:inv.job||null}}
 function empPayTextOf(pay){return pay?((pay.label||pay.kind)+" — "+(pay.detail||"")):"None"}
 const DOC_REQ_LABELS={education:"Education certificate(s)",licence:"Professional licence",certificate:"Other certificate(s)",transcript:"Academic transcript"};
 const DOC_REQ_KEYS=["education","licence","certificate"];
@@ -3565,7 +3572,7 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id==="empJobType"){
 
 function empFieldRows(v){
   const j=(v&&v.job)||{};
-  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Job type",jobTypeText(j)],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Job description",j.description||"—"],["Roles & responsibilities",j.duties||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
+  return [["Company / organisation",(v&&v.company)||"—"],["Contact person",(v&&v.contactPerson)||"—"],["Contact email",(v&&v.contactEmail)||"—"],["Contact phone",(v&&v.contactPhone)||"—"],["Job title",j.title||"—"],["Location",j.location||"—"],["Work mode",modeLabel(jobMode(j))],["Job type",jobTypeText(j)],["Field / industry",j.field||"—"],["Community Impact & Care pathway",EMP_PATHWAY_LABELS[j.pathway||""]||"None"],["Internship pay",empPayTextOf(j.pay)],["Skills needed",(j.skills||[]).join(", ")||"—"],["Roles this matches",(j.roles||[]).join(", ")||"—"],["Keywords",(j.keywords||[]).join(", ")||"—"],["Job description",j.description||"—"],["Roles & responsibilities",j.duties||"—"],["Documents requested",jobDocsText(j)],["Job interview for candidates",j.interview_required===false?"Not required":"Required"]];
 }
 function empRowsHTML(v){return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0">'+empFieldRows(v).map(r=>'<p class="sub" style="margin:3px 0"><strong>'+esc(r[0])+':</strong> '+esc(r[1])+'</p>').join("")+'</div>'}
 function empValsChanged(a,b){const ra=empFieldRows(a),rb=empFieldRows(b);return ra.some((r,i)=>r[1]!==rb[i][1])}
@@ -3588,6 +3595,7 @@ function empEditFormHTML(inv){
   +'<label for="empCompany">Company / organisation name</label><input id="empCompany" required value="'+esc(src.company||"")+'">'
   +'<label for="empContact">Contact person</label><input id="empContact" required value="'+esc(src.contactPerson||"")+'">'
   +'<label for="empEmail">Contact email</label><input id="empEmail" type="email" required value="'+esc(src.contactEmail||"")+'">'
+  +'<label for="empPhone">Contact phone</label><input id="empPhone" type="tel" required value="'+esc(src.contactPhone||"")+'">'
   +'<h3>Your job</h3>'
   +'<label for="empJobTitle">Job title</label><input id="empJobTitle" spellcheck="true" required value="'+esc(j.title||"")+'">'
   +'<label for="empJobLoc">Location</label><input id="empJobLoc" required value="'+esc(j.location||"")+'">'
@@ -3619,7 +3627,7 @@ function readEmpEditForm(inv){
   job.interview_required=$("empInterview").value!=="no";
   const tf=readEmpTypeFields();job.job_type=tf.job_type;job.contract_months=tf.contract_months;job.contract_renewable=tf.contract_renewable;
   if(pay)job.pay=pay;else delete job.pay;
-  return{company:job.company,contactPerson:$("empContact").value.trim(),contactEmail:$("empEmail").value.trim()||inv.contactEmail,job:job};
+  return{company:job.company,contactPerson:$("empContact").value.trim(),contactEmail:$("empEmail").value.trim()||inv.contactEmail,contactPhone:($("empPhone")?$("empPhone").value.trim():"")||inv.contactPhone,job:job};
 }
 function upsertEffectiveJob(job){
   const i=EFFECTIVE_JOBS.findIndex(x=>x.id===job.id);
@@ -3629,7 +3637,7 @@ function upsertEffectiveJob(job){
 }
 /* Applies a set of employer values to the invite AND to the matching job list (same job id). */
 function applyEmpVals(inv,vals){
-  inv.company=vals.company;inv.contactPerson=vals.contactPerson;inv.contactEmail=vals.contactEmail;
+  inv.company=vals.company;inv.contactPerson=vals.contactPerson;inv.contactEmail=vals.contactEmail;inv.contactPhone=vals.contactPhone;
   inv.job=vals.job;
   upsertEffectiveJob(vals.job);
 }
@@ -3688,7 +3696,7 @@ function bindEmployerActions(inv){
       const idn=$("empDocsNote").value.trim();if(idn)job.required_docs_note=idn;
       job.interview_required=$("empInterview").value!=="no";
       const itf=readEmpTypeFields();job.job_type=itf.job_type;job.contract_months=itf.contract_months;job.contract_renewable=itf.contract_renewable;
-      inv.company=job.company;inv.contactPerson=$("empContact").value.trim();inv.contactEmail=$("empEmail").value.trim()||inv.contactEmail;
+      inv.company=job.company;inv.contactPerson=$("empContact").value.trim();inv.contactEmail=$("empEmail").value.trim()||inv.contactEmail;inv.contactPhone=($("empPhone")?$("empPhone").value.trim():"")||inv.contactPhone;
       inv.job=job;inv.stage="submitted";inv.submittedDate=new Date().toLocaleString();
       if(!EFFECTIVE_JOBS.some(j=>j.id===job.id)){EFFECTIVE_JOBS.push(job);persistJobs()}
       syncAndSave(INVITES,inv);if(!PHONE_VIEW_ACTIVE)renderEmployerView();
@@ -3706,7 +3714,7 @@ function bindEmployerActions(inv){
         if(!empValsChanged(empValsOf(inv),vals)){
           empEditNotice="You did not change anything, so no edit was sent to the admin.";
         }else{
-          inv.pendingEdit={company:vals.company,contactPerson:vals.contactPerson,contactEmail:vals.contactEmail,job:vals.job,submittedAt:new Date().toLocaleString()};
+          inv.pendingEdit={company:vals.company,contactPerson:vals.contactPerson,contactEmail:vals.contactEmail,contactPhone:vals.contactPhone,job:vals.job,submittedAt:new Date().toLocaleString()};
           delete inv.editRejected;
           empEditNotice="Your edited details were sent to the admin for approval. Your current approved details stay in use until the edit is approved.";
         }
