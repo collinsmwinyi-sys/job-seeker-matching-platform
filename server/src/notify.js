@@ -77,6 +77,27 @@
  *     has started; de-duplicated by inv.approvedNotifiedAt. The email
  *     carries a freshly minted working link (Thomas, 2026-12-11).
  *
+ *   Admin signup notifications (Thomas, 2026-12-14: "Add signup
+ *   notifications to my email"). Three fire-and-forget emails to the
+ *   platform's admin address — db.settings.adminNotifyEmail when set,
+ *   otherwise admin@matchwork.co.ke:
+ *
+ *   notifyAdminSeekerSignup(db, seeker)
+ *     Called from seeker registration (routes-seeker.js) after the
+ *     account is created. Names the seeker and their email.
+ *
+ *   notifyAdminEmployerSignup(db, inv)
+ *     Called from POST /api/employer-access/request ONLY when a
+ *     brand-new self-serve invite is created — a resend of an
+ *     existing employer's link never notifies. Names the company and
+ *     contact email.
+ *
+ *   notifyAdminJobSubmitted(db, inv, job)
+ *     Called from the employer intake (routes-employer.js) when a job
+ *     is submitted and the invite moves to 'submitted' — the moment a
+ *     job starts waiting on staff approval. Names the company, the
+ *     job title and the contact email.
+ *
  * Every helper mutates the records it is given and returns true when it
  * changed something, so the caller knows to store.save() (most callers
  * save anyway).
@@ -299,4 +320,63 @@ function notifyEmployerApproved(db, inv) {
   return true;
 }
 
-module.exports = { issueEmailVerification, notifyNewMatches, notifyOutcome, notifyRelease, sendEmployerAccessLink, notifyEmployerMatches, notifyEmployerApproved, NOTIFY_OUTCOMES, VERIFY_TTL_MS, BASE_URL };
+/** The platform admin's notification address: a stored setting wins,
+ * otherwise the MatchWork admin mailbox. */
+function adminNotifyAddress(db) {
+  const stored = db && db.settings && typeof db.settings.adminNotifyEmail === 'string'
+    ? db.settings.adminNotifyEmail.trim() : '';
+  return stored || 'admin@matchwork.co.ke';
+}
+
+function notifyAdminSeekerSignup(db, seeker) {
+  if (!seeker || !seeker.email) return false;
+  fireMail(adminNotifyAddress(db), 'New seeker signed up on MatchWork', [
+    'A new job seeker has registered on MatchWork.',
+    '',
+    `Name: ${seeker.name || '—'}`,
+    `Email: ${seeker.email}`,
+    '',
+    'They appear in the admin panel under Seekers.',
+    `${BASE_URL}/`,
+    '',
+    '— MatchWork (automated notification)'
+  ].join('\n'), 'admin-seeker-signup');
+  return true;
+}
+
+function notifyAdminEmployerSignup(db, inv) {
+  if (!inv) return false;
+  fireMail(adminNotifyAddress(db), 'New employer signed up on MatchWork', [
+    'A new employer has signed up through the Employers section on MatchWork.',
+    '',
+    `Company: ${inv.employerName || '—'}`,
+    `Contact: ${inv.contactPerson || '—'}`,
+    `Email: ${inv.contactEmail || '—'}`,
+    '',
+    'They appear in the admin panel under Employer Links. Matching only starts after they submit their job and staff approve it.',
+    `${BASE_URL}/`,
+    '',
+    '— MatchWork (automated notification)'
+  ].join('\n'), 'admin-employer-signup');
+  return true;
+}
+
+function notifyAdminJobSubmitted(db, inv, job) {
+  if (!inv || !job) return false;
+  fireMail(adminNotifyAddress(db), 'A job was submitted for approval on MatchWork', [
+    'An employer has submitted a job on MatchWork. It is waiting for staff approval — matching does not start until it is approved.',
+    '',
+    `Company: ${inv.employerName || job.employer || '—'}`,
+    `Job: ${job.title || '—'}`,
+    `Contact: ${inv.contactPerson || '—'}`,
+    `Email: ${inv.contactEmail || '—'}`,
+    '',
+    'Review it in the admin panel under Employer Links.',
+    `${BASE_URL}/`,
+    '',
+    '— MatchWork (automated notification)'
+  ].join('\n'), 'admin-job-submitted');
+  return true;
+}
+
+module.exports = { issueEmailVerification, notifyNewMatches, notifyOutcome, notifyRelease, sendEmployerAccessLink, notifyEmployerMatches, notifyEmployerApproved, notifyAdminSeekerSignup, notifyAdminEmployerSignup, notifyAdminJobSubmitted, NOTIFY_OUTCOMES, VERIFY_TTL_MS, BASE_URL };

@@ -32,7 +32,7 @@ const store = require('./store');
 const { newToken, hashToken, newId } = require('./security');
 const { rateLimit } = require('./ratelimit');
 const { assignFounding, foundingSpotsLeft } = require('./money');
-const { sendEmployerAccessLink } = require('./notify');
+const { sendEmployerAccessLink, notifyAdminEmployerSignup } = require('./notify');
 
 const router = express.Router();
 
@@ -91,6 +91,10 @@ router.post('/request', requestLimit, (req, res) => {
   db.invites.push(inv);
   store.save();
   sendEmployerAccessLink(inv, token);
+  // Tell the platform admin a new employer signed up (Thomas,
+  // 2026-12-14). Only this new-invite branch notifies — the resend
+  // branch above never does.
+  notifyAdminEmployerSignup(db, inv);
   return res.json(UNIFORM);
 });
 

@@ -364,6 +364,13 @@ const zohoMailBase = () => String(process.env.ZOHO_MAIL_API_BASE || 'https://mai
 
 let zohoTokenCache = { value: null, expiresAt: 0 };
 let zohoAccountIdCache = null;
+// In-flight fetch sharing: concurrent senders (e.g. a registration
+// firing a verification email and an admin notification at the same
+// moment) must share ONE token exchange and ONE accounts lookup —
+// the caches above only fill after the first fetch resolves, so
+// without this two parallel sends each pay a full exchange.
+let zohoTokenInflight = null;
+let zohoAccountIdInflight = null;
 
 /** fetch() with a hard timeout, rethrown as a staged error. */
 async function zohoFetch(url, options, stage) {
@@ -382,23 +389,27 @@ async function zohoFetch(url, options, stage) {
 
 async function zohoAccessToken() {
   if (zohoTokenCache.value && Date.now() < zohoTokenCache.expiresAt - 60000) return zohoTokenCache.value;
-  const res = await zohoFetch(`${zohoAccountsBase()}/oauth/v2/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      client_id: String(zohoClientId()),
-      client_secret: String(zohoClientSecret()),
-      refresh_token: String(zohoRefreshToken())
-    }).toString()
-  }, 'token');
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) {
-    throw new ZohoStageError('token', data.error_description || data.error || `token endpoint replied HTTP ${res.status} without an access token`);
-  }
-  const ttlSec = Number(data.expires_in) || 3600;
-  zohoTokenCache = { value: String(data.access_token), expiresAt: Date.now() + ttlSec * 1000 };
-  return zohoTokenCache.value;
+  if (zohoTokenInflight) return zohoTokenInflight;
+  zohoTokenInflight = (async () => {
+    const res = await zohoFetch(`${zohoAccountsBase()}/oauth/v2/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: String(zohoClientId()),
+        client_secret: String(zohoClientSecret()),
+        refresh_token: String(zohoRefreshToken())
+      }).toString()
+    }, 'token');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) {
+      throw new ZohoStageError('token', data.error_description || data.error || `token endpoint replied HTTP ${res.status} without an access token`);
+    }
+    const ttlSec = Number(data.expires_in) || 3600;
+    zohoTokenCache = { value: String(data.access_token), expiresAt: Date.now() + ttlSec * 1000 };
+    return zohoTokenCache.value;
+  })();
+  try { return await zohoTokenInflight; } finally { zohoTokenInflight = null; }
 }
 
 /**
@@ -433,22 +444,26 @@ async function exchangeZohoCode(code) {
 async function zohoAccountId(token) {
   if (process.env.ZOHO_MAIL_ACCOUNT_ID) return String(process.env.ZOHO_MAIL_ACCOUNT_ID);
   if (zohoAccountIdCache) return zohoAccountIdCache;
-  const res = await zohoFetch(`${zohoMailBase()}/api/accounts`, {
-    headers: { Authorization: `Zoho-oauthtoken ${token}` }
-  }, 'account');
-  const data = await res.json().catch(() => ({}));
-  const accounts = data && Array.isArray(data.data) ? data.data : null;
-  if (!res.ok || !accounts || !accounts.length) {
-    throw new ZohoStageError('account', (data && data.status && data.status.description) || `accounts endpoint replied HTTP ${res.status} without accounts`);
-  }
-  const from = mailFrom().toLowerCase();
-  const ownsFrom = (acct) => (Array.isArray(acct.emailAccounts) ? acct.emailAccounts : [])
-    .some(ea => String((ea && ea.mailId) || '').toLowerCase() === from);
-  const chosen = accounts.find(ownsFrom) || accounts[0];
-  const id = chosen && (chosen.accountId || chosen.account_id);
-  if (!id) throw new ZohoStageError('account', 'the accounts response carried no account id');
-  zohoAccountIdCache = String(id);
-  return zohoAccountIdCache;
+  if (zohoAccountIdInflight) return zohoAccountIdInflight;
+  zohoAccountIdInflight = (async () => {
+    const res = await zohoFetch(`${zohoMailBase()}/api/accounts`, {
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    }, 'account');
+    const data = await res.json().catch(() => ({}));
+    const accounts = data && Array.isArray(data.data) ? data.data : null;
+    if (!res.ok || !accounts || !accounts.length) {
+      throw new ZohoStageError('account', (data && data.status && data.status.description) || `accounts endpoint replied HTTP ${res.status} without accounts`);
+    }
+    const from = mailFrom().toLowerCase();
+    const ownsFrom = (acct) => (Array.isArray(acct.emailAccounts) ? acct.emailAccounts : [])
+      .some(ea => String((ea && ea.mailId) || '').toLowerCase() === from);
+    const chosen = accounts.find(ownsFrom) || accounts[0];
+    const id = chosen && (chosen.accountId || chosen.account_id);
+    if (!id) throw new ZohoStageError('account', 'the accounts response carried no account id');
+    zohoAccountIdCache = String(id);
+    return zohoAccountIdCache;
+  })();
+  try { return await zohoAccountIdInflight; } finally { zohoAccountIdInflight = null; }
 }
 
 /** One send through the Zoho Mail API. Never throws. */
