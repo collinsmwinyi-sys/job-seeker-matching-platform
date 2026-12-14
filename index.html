@@ -4149,7 +4149,10 @@ if(!PHONE_VIEW_ACTIVE&&!window.__mwResetActive&&!employerTokenFromHash()){if(isL
    Welcome band, plus a count-up for the example match scores. The hidden "reveal" state
    is only ever applied by this script (via the .js-anim class on <html>), never by CSS
    alone — so if this script or IntersectionObserver is unavailable, or the visitor
-   prefers reduced motion, all content is simply visible and scores show final values. */
+   prefers reduced motion, all content is simply visible and scores show final values.
+   A safety timer below covers the remaining case: IntersectionObserver exists but
+   never delivers (headless renderers, embedded webviews, prerender pipelines) —
+   content must never stay trapped invisible. */
 (function(){
   var landing=document.getElementById("viewLanding");
   if(!landing)return;
@@ -4183,6 +4186,18 @@ if(!PHONE_VIEW_ACTIVE&&!window.__mwResetActive&&!employerTokenFromHash()){if(isL
     });
   },{threshold:.2});
   landing.querySelectorAll(".reveal").forEach(function(el){io.observe(el);});
+  /* Safety net: if the observer never delivers (headless renderers, embedded
+     webviews, prerender/screenshot pipelines), reveal everything after a few
+     seconds so content is never trapped invisible. The scores already carry
+     their final values in the static HTML, so no count-up is needed here —
+     data-counted is set so a late observer callback leaves them alone. */
+  setTimeout(function(){
+    landing.querySelectorAll(".reveal:not(.in)").forEach(function(el){
+      el.classList.add("in");
+      var s=el.querySelector(".score");
+      if(s)s.setAttribute("data-counted","1");
+    });
+  },3000);
 })();
 </script>
 </body>
