@@ -1255,7 +1255,7 @@ function submitVerification(email,work){
    until the person taps "Open camera" — that click is what calls getUserMedia and
    triggers the browser's own permission prompt. The stream stops on capture, on
    "Close camera", on fallback, and on retake (a retake needs a fresh tap). */
-function startCamEl(video){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.resolve(false);return navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(s=>{video._stream=s;video.srcObject=s;return true}).catch(()=>false)}
+function startCamEl(video,facing){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.resolve(false);const want=facing||video._facing||"user";return navigator.mediaDevices.getUserMedia({video:{facingMode:want},audio:false}).then(s=>{video._stream=s;video._facing=want;video.srcObject=s;return true}).catch(()=>false)}
 function stopCamEl(video){if(video&&video._stream){video._stream.getTracks().forEach(t=>t.stop());video._stream=null}}
 function captureEl(video,img){if(!video.videoWidth){alert("Camera is not ready yet. Tap Open camera first.");return null}const c=document.createElement("canvas");const scale=Math.min(1,640/video.videoWidth);c.width=Math.round(video.videoWidth*scale);c.height=Math.round(video.videoHeight*scale);const ctx=c.getContext("2d");if(!ctx)return null;ctx.drawImage(video,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",0.72);img.src=url;img.style.display="block";stopCamEl(video);return url}
 function buildCaptureUI(container,opts){
@@ -1281,14 +1281,19 @@ function buildCaptureUI(container,opts){
     const bS=document.createElement("button");bS.type="button";bS.className="btn";bS.textContent="Open camera";
     const bC=document.createElement("button");bC.type="button";bC.className="btn";bC.textContent="Capture";bC.disabled=true;
     const bX=document.createElement("button");bX.type="button";bX.className="btn ghost";bX.textContent="Close camera";bX.style.display="none";
+    const bW=document.createElement("button");bW.type="button";bW.className="btn ghost";bW.textContent="Switch camera";bW.style.display="none";
+    /* Front camera for the selfie; back camera for photographing the ID
+     * (Thomas, 2026-12-15) \u2014 switchable either way while the camera is open. */
+    let facing=(key==="face")?"user":"environment";
     const bR=document.createElement("button");bR.type="button";bR.className="btn ghost";bR.textContent="Retake";bR.disabled=true;
     const bF=document.createElement("button");bF.type="button";bF.className="btn ghost";bF.textContent="Camera won\u2019t work — fallback";
-    row.appendChild(bS);row.appendChild(bC);row.appendChild(bX);row.appendChild(bR);row.appendChild(bF);wrap.appendChild(row);
+    row.appendChild(bS);row.appendChild(bC);row.appendChild(bX);row.appendChild(bW);row.appendChild(bR);row.appendChild(bF);wrap.appendChild(row);
     const st=document.createElement("p");st.className="sub";st.style.marginTop="8px";st.textContent=title+": not captured yet.";wrap.appendChild(st);
-    function toStill(label){stopCamEl(video);frame.style.display="";ph.style.display="";video.style.display="none";guide.style.display="none";bS.style.display="";bS.disabled=false;bS.textContent=label||"Open camera";bC.disabled=true;bX.style.display="none"}
-    function toDone(){stopCamEl(video);frame.style.display="none";bS.style.display="none";bC.disabled=true;bX.style.display="none"}
-    bS.onclick=()=>{bS.disabled=true;st.textContent=title+": opening camera \u2014 your browser may ask permission first.";startCamEl(video).then(ok=>{if(ok){ph.style.display="none";video.style.display="block";guide.style.display="";bS.style.display="none";bC.disabled=false;bX.style.display="";st.textContent=title+": camera on \u2014 line it up, then tap Capture."}else{toStill("Try again");st.textContent=title+": camera unavailable or permission was denied. Tap Try again to retry, or use the fallback button for this step \u2014 it is recorded as a fallback submission."}})};
+    function toStill(label){stopCamEl(video);frame.style.display="";ph.style.display="";video.style.display="none";guide.style.display="none";bS.style.display="";bS.disabled=false;bS.textContent=label||"Open camera";bC.disabled=true;bX.style.display="none";bW.style.display="none"}
+    function toDone(){stopCamEl(video);frame.style.display="none";bS.style.display="none";bC.disabled=true;bX.style.display="none";bW.style.display="none"}
+    bS.onclick=()=>{bS.disabled=true;st.textContent=title+": opening camera \u2014 your browser may ask permission first.";startCamEl(video,facing).then(ok=>{if(ok){ph.style.display="none";video.style.display="block";guide.style.display="";bS.style.display="none";bC.disabled=false;bX.style.display="";bW.style.display="";st.textContent=title+": camera on ("+(facing==="user"?"front":"back")+") \u2014 line it up, then tap Capture."}else{toStill("Try again");st.textContent=title+": camera unavailable or permission was denied. Tap Try again to retry, or use the fallback button for this step \u2014 it is recorded as a fallback submission."}})};
     bX.onclick=()=>{toStill();st.textContent=title+": camera closed \u2014 not captured yet."};
+    bW.onclick=()=>{facing=(facing==="user")?"environment":"user";stopCamEl(video);bW.disabled=true;startCamEl(video,facing).then(ok=>{bW.disabled=false;if(ok){st.textContent=title+": camera on ("+(facing==="user"?"front":"back")+") \u2014 line it up, then tap Capture."}else{st.textContent=title+": that camera is not available on this device."}})};
     bC.onclick=()=>{const u=captureEl(video,img);if(u){work[key]=u;work[key+"Fb"]=false;toDone();bR.disabled=false;st.textContent=title+": captured \u2713";upd()}};
     bR.onclick=()=>{work[key]=null;work[key+"Fb"]=false;img.style.display="none";toStill();st.textContent=title+": not captured yet.";bR.disabled=true;upd()};
     bF.onclick=()=>{work[key]="fallback";work[key+"Fb"]=true;img.style.display="none";toDone();st.textContent=title+": fallback submitted (no camera) — recorded as a fallback submission.";bR.disabled=false;upd()};
