@@ -633,6 +633,35 @@ router.post('/seekers/:id/revoke-verification', adminPlus, (req, res) => {
   res.json({ ok: true, verification: seeker.verification });
 });
 
+/* Decide a pending verification (Thomas, 2026-12-15): submissions wait
+ * in pending_review until a human gives the okay — Approve verifies the
+ * seeker; Reject marks the submission not approved and the seeker may
+ * submit again. Admin and above (verification decisions are not a Staff
+ * power). */
+router.post('/seekers/:id/decide-verification', adminPlus, (req, res) => {
+  const { decision } = req.body || {};
+  if (decision !== 'approve' && decision !== 'reject') {
+    return res.status(400).json({ error: 'Decision must be "approve" or "reject".' });
+  }
+  const db = store.get();
+  const seeker = db.seekers.find(s => s.id === req.params.id);
+  if (!seeker) return res.status(404).json({ error: 'Seeker not found.' });
+  if (!seeker.verification || seeker.verification.status !== 'pending_review') {
+    return res.status(409).json({ error: 'This verification is not waiting for a decision.' });
+  }
+  const now = new Date().toISOString();
+  if (decision === 'approve') {
+    seeker.verification.status = 'verified';
+    seeker.verification.verifiedAt = now;
+  } else {
+    seeker.verification.status = 'rejected';
+  }
+  seeker.verification.decidedAt = now;
+  seeker.verification.decidedBy = (req.admin && ((req.admin.staff && req.admin.staff.name) || req.admin.role)) || null;
+  store.save();
+  res.json({ ok: true, verification: seeker.verification });
+});
+
 /* Pause / resume a seeker (Thomas, 2026-12-10): pausing suspends the
  * account without deleting anything — sign-in is refused, their live
  * sessions end, and matching skips them (see matching.js), so they

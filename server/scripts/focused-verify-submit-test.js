@@ -120,6 +120,26 @@ async function main() {
     for (let i = 0; i < 30 && ev('verifyStatus()') !== 'pending_review'; i++) await sleep(300);
     check('page status refreshes to pending_review', ev('verifyStatus()') === 'pending_review', String(ev('verifyStatus()')));
     check('page shows the submitted message', /Verification submitted/.test(ev('document.getElementById("verifyStatus").textContent') || ''));
+
+    /* Thomas, 2026-12-15 (second complaint): real photos must REACH the
+     * server (not hash references) and NOBODY is verified until a human
+     * gives the okay — reject sends the seeker back to submit again. */
+    const adminLogin = await call('POST', '/api/admin/login', { password: 'foc' + 'used-admin-1' });
+    check('admin login for the decision flow', adminLogin.status === 200 && !!adminLogin.cookie, 'status ' + adminLogin.status);
+    const e2 = 'verify.photos@example.com';
+    await call('POST', '/api/seeker/register', { name: 'Photo Seeker', email: e2, phone: '0712345678', password: 'photo' + '-seeker-1' });
+    const login2 = await call('POST', '/api/seeker/login', { email: e2, password: 'photo' + '-seeker-1' });
+    const id2 = login2.json.seeker.id;
+    const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwEf/9k=';
+    let r2 = await call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef: img, idFrontRef: img }, login2.cookie);
+    check('real-photo submission also waits in pending_review', r2.status === 200 && r2.json.verification.status === 'pending_review', JSON.stringify(r2.json));
+    check('the photo itself is stored, not a reference', typeof r2.json.verification.selfieRef === 'string' && r2.json.verification.selfieRef.indexOf('data:image/jpeg') === 0, String(r2.json.verification.selfieRef).slice(0, 40));
+    r2 = await call('POST', '/api/admin/seekers/' + id2 + '/decide-verification', { decision: 'reject' }, adminLogin.cookie);
+    check('admin reject marks the submission rejected', r2.status === 200 && r2.json.verification.status === 'rejected', JSON.stringify(r2.json));
+    r2 = await call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef: img, idFrontRef: img }, login2.cookie);
+    check('a rejected seeker can submit again (pending_review)', r2.status === 200 && r2.json.verification.status === 'pending_review', JSON.stringify(r2.json));
+    r2 = await call('POST', '/api/admin/seekers/' + id2 + '/decide-verification', { decision: 'approve' }, adminLogin.cookie);
+    check('admin approve then verifies the seeker', r2.status === 200 && r2.json.verification.status === 'verified' && !!r2.json.verification.decidedAt, JSON.stringify(r2.json));
   } finally {
     server.kill('SIGTERM');
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) {}

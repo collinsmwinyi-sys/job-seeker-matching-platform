@@ -235,8 +235,11 @@ async function verifyIdentity(captures) {
   }
   if (provider === 'smile') return smileVerify(captures || {});
   // 'none' (default) and any unrecognised value: no provider runs, so no
-  // face comparison is claimed — real captures pass as they always have.
-  return { outcome: 'pass', provider: 'none' };
+  // face comparison happens at all — the submission waits in
+  // pending_review for a human decision in the Verifications tab
+  // (Thomas, 2026-12-15: a seeker was showing as verified although
+  // nobody had given the okay). Only a real provider pass may verify.
+  return { outcome: 'pending', provider: 'none', reason: 'No face-check provider is configured — this submission needs a human check by the MatchWork team.' };
 }
 
 /* ============================== Email ==============================

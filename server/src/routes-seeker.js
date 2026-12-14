@@ -164,13 +164,13 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
  *
  * HONESTY RULES: the decision runs through integrations.verifyIdentity().
  * With no provider configured (FACE_VERIFY_PROVIDER unset/"none") NO face
- * comparison is performed and no copy may claim one happened — real
- * captures are accepted as verified exactly as before. A submission that
- * relied on the "camera won't work" fallback (any capture ref equal to
- * 'fallback') is NEVER auto-verified, whatever the provider says: it is
- * stored as 'pending_review' for an admin face check. When a provider IS
- * configured and returns "pending", the seeker lands in pending_review
- * with the provider's reason stored on the record.
+ * comparison is performed and NOBODY is verified automatically — every
+ * submission is stored as 'pending_review' and a member of the team gives
+ * the okay in the Verifications tab (Thomas, 2026-12-15). A submission
+ * that relied on the "camera won't work" fallback (any capture ref equal
+ * to 'fallback') is likewise NEVER auto-verified, whatever the provider
+ * says. When a provider IS configured, only its "pass" verifies; a
+ * "pending" verdict lands in pending_review with the reason stored.
  */
 router.post('/verification', auth.requireSeeker, async (req, res) => {
   const { docType, selfieRef, idFrontRef, idBackRef } = req.body || {};
@@ -187,8 +187,9 @@ router.post('/verification', auth.requireSeeker, async (req, res) => {
   if (!usedFallback) {
     const verdict = await verifyIdentity({ docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef), idBackRef: idBackRef ? String(idBackRef) : null });
     status = verdict.outcome === 'pass' ? 'verified' : 'pending_review';
+    providerFields = { providerReason: verdict.reason || null };
     if (verdict.provider && verdict.provider !== 'none') {
-      providerFields = { provider: verdict.provider, providerReason: verdict.reason || null };
+      providerFields.provider = verdict.provider;
     }
   }
   req.seeker.verification = {
