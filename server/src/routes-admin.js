@@ -265,7 +265,7 @@ router.get('/seekers', staffPlus, (req, res) => {
   const db = store.get();
   res.json({
     seekers: db.seekers.map(s => ({
-      id: s.id, name: s.name, email: s.email, createdAt: s.createdAt, sample: !!s.sample, paused: !!s.paused,
+      id: s.id, name: s.name, email: s.email, phone: s.phone || '', createdAt: s.createdAt, sample: !!s.sample, paused: !!s.paused,
       verification: s.verification, profile: s.profile,
       interview: {
         part1Done: s.interview.part1.done, part2Done: s.interview.part2.done,
@@ -343,7 +343,7 @@ function inviteSummary(db, inv) {
   const job = inv.jobId ? db.jobs.find(j => j.id === inv.jobId) : null;
   const out = {
     id: inv.id, employerName: inv.employerName, contactEmail: inv.contactEmail,
-    contactPerson: inv.contactPerson || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample, paused: !!inv.paused,
+    contactPerson: inv.contactPerson || '', contactPhone: inv.contactPhone || '', status: inv.status, createdAt: inv.createdAt, jobId: inv.jobId, sample: !!inv.sample, paused: !!inv.paused,
     // How this employer arrived ('staff' = a link an employee created
     // here; 'self' = the public Employers section) and their Founding
     // Employers state, so the Employer Links tab can badge both.
@@ -368,12 +368,13 @@ function inviteSummary(db, inv) {
 }
 
 router.post('/invites', staffPlus, (req, res) => {
-  const { employerName, contactEmail } = req.body || {};
+  const { employerName, contactEmail, contactPhone } = req.body || {};
   if (!employerName || !contactEmail) return res.status(400).json({ error: 'Employer name and contact email are required.' });
   const db = store.get();
   const token = newToken();
   const inv = {
     id: newId('inv'), tokenHash: hashToken(token), employerName: String(employerName), contactEmail: String(contactEmail),
+    contactPhone: contactPhone ? String(contactPhone).trim() : '',
     status: 'created', createdAt: new Date().toISOString(), jobId: null, pendingRevision: null,
     releases: [], decision: {}, handover: {},
     chat: { messages: [], strikesEmployer: 0, strikesSeeker: 0, paused: false },

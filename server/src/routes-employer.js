@@ -177,6 +177,7 @@ router.post('/:token/intake', byToken, (req, res) => {
   inv.status = 'submitted';
   if (b.contactPerson) inv.contactPerson = String(b.contactPerson);
   if (b.contactEmail) inv.contactEmail = String(b.contactEmail);
+  if (b.contactPhone) inv.contactPhone = String(b.contactPhone);
   store.save();
   // Tell the platform admin a job now waits on staff approval
   // (Thomas, 2026-12-14; fire-and-forget).

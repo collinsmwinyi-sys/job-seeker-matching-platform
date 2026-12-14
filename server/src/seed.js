@@ -124,7 +124,7 @@ function buildSeekers() {
   ];
   const seekers = [
     {
-      id: 'seeker_sample_amina', name: 'Amina Njoroge', email: 'amina.demo@example.com', passwordHash: pw(), createdAt: '2026-07-12T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_amina', name: 'Amina Njoroge', email: 'amina.demo@example.com', phone: '+2540700000001', passwordHash: pw(), createdAt: '2026-07-12T09:00:00.000Z', sample: true,
       verification: verifiedRecord('national-id'),
       profile: baseProfile({
         location: 'Nairobi, Kenya', field: 'Retail & Sales',
@@ -138,7 +138,7 @@ function buildSeekers() {
         ['retail', 'store', 'sales'])
     },
     {
-      id: 'seeker_sample_brian', name: 'Brian Otieno', email: 'brian.demo@example.com', passwordHash: pw(), createdAt: '2026-09-03T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_brian', name: 'Brian Otieno', email: 'brian.demo@example.com', phone: '+2540700000002', passwordHash: pw(), createdAt: '2026-09-03T09:00:00.000Z', sample: true,
       verification: verifiedRecord('passport'),
       profile: baseProfile({
         location: 'Kisumu, Kenya', field: 'Other',
@@ -153,19 +153,19 @@ function buildSeekers() {
         ['beekeeping'], 'typed')
     },
     {
-      id: 'seeker_sample_catherine', name: 'Catherine Wanjiku', email: 'catherine.demo@example.com', passwordHash: pw(), createdAt: '2026-11-18T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_catherine', name: 'Catherine Wanjiku', email: 'catherine.demo@example.com', phone: '+2540700000003', passwordHash: pw(), createdAt: '2026-11-18T09:00:00.000Z', sample: true,
       verification: verifiedRecord('national-id'),
       profile: baseProfile({}),
       interview: emptyInterview()
     },
     {
-      id: 'seeker_sample_david', name: 'David Kiprop', email: 'david.demo@example.com', passwordHash: pw(), createdAt: '2026-11-25T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_david', name: 'David Kiprop', email: 'david.demo@example.com', phone: '+2540700000004', passwordHash: pw(), createdAt: '2026-11-25T09:00:00.000Z', sample: true,
       verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
       profile: baseProfile({}),
       interview: emptyInterview()
     },
     {
-      id: 'seeker_sample_esther', name: 'Esther Muthoni', email: 'esther.demo@example.com', passwordHash: pw(), createdAt: '2026-06-20T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_esther', name: 'Esther Muthoni', email: 'esther.demo@example.com', phone: '+2540700000005', passwordHash: pw(), createdAt: '2026-06-20T09:00:00.000Z', sample: true,
       verification: verifiedRecord('national-id'),
       profile: baseProfile({
         location: 'Nairobi, Kenya', field: 'Healthcare',
@@ -180,7 +180,7 @@ function buildSeekers() {
         ['nurse', 'patient', 'care'])
     },
     {
-      id: 'seeker_sample_faith', name: 'Faith Achieng', email: 'faith.demo@example.com', passwordHash: pw(), createdAt: '2026-10-08T09:00:00.000Z', sample: true,
+      id: 'seeker_sample_faith', name: 'Faith Achieng', email: 'faith.demo@example.com', phone: '+2540700000006', passwordHash: pw(), createdAt: '2026-10-08T09:00:00.000Z', sample: true,
       verification: verifiedRecord('national-id'),
       profile: baseProfile({
         location: 'Nairobi, Kenya', field: 'Marketing',

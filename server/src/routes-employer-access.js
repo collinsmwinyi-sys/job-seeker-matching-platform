@@ -66,6 +66,7 @@ router.post('/request', requestLimit, (req, res) => {
     const token = newToken();
     existing.tokenHash = hashToken(token);
     if (b.contactPerson && !existing.contactPerson) existing.contactPerson = String(b.contactPerson).trim();
+    if (b.phone && !existing.contactPhone) existing.contactPhone = String(b.phone).trim();
     store.save();
     sendEmployerAccessLink(existing, token);
     return res.json(UNIFORM);
@@ -80,6 +81,7 @@ router.post('/request', requestLimit, (req, res) => {
   const inv = {
     id: newId('inv'), tokenHash: hashToken(token), employerName: company, contactEmail: email,
     contactPerson: b.contactPerson ? String(b.contactPerson).trim() : '',
+    contactPhone: b.phone ? String(b.phone).trim() : '',
     status: 'created', createdAt: new Date().toISOString(), jobId: null, pendingRevision: null,
     releases: [], decision: {}, handover: {},
     chat: { messages: [], strikesEmployer: 0, strikesSeeker: 0, paused: false },

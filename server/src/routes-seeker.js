@@ -17,7 +17,7 @@ const router = express.Router();
 function publicSeeker(s) {
   const steps = seekerComplete(s);
   return {
-    id: s.id, name: s.name, email: s.email, createdAt: s.createdAt,
+    id: s.id, name: s.name, email: s.email, phone: s.phone || '', createdAt: s.createdAt,
     emailVerified: !!s.emailVerified,
     needs_verification: steps.verified ? false : true,
     verification: { status: s.verification.status, docType: s.verification.docType || null },
@@ -33,9 +33,20 @@ function publicSeeker(s) {
   };
 }
 
-function emptySeeker(name, email, passwordHash) {
+/* Phone numbers (Thomas, 2026-12-14: "MatchWork should have phone
+ * number — registering and all"): collected at registration, editable
+ * from the profile. Stored as typed (trimmed); validity = 9–15 digits
+ * once spaces/dashes/brackets are removed, an optional leading + kept. */
+function cleanPhone(v) {
+  const raw = String(v || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 9 || digits.length > 15) return null;
+  return raw.startsWith('+') ? '+' + digits : digits;
+}
+
+function emptySeeker(name, email, passwordHash, phone) {
   return {
-    id: newId('seeker'), name, email, passwordHash, createdAt: new Date().toISOString(),
+    id: newId('seeker'), name, email, phone: phone || '', passwordHash, createdAt: new Date().toISOString(),
     // Email verification (additive — never gates login or matching):
     // emailVerified flips via POST /api/auth/verify-email; only the
     // token's hash is stored (see notify.js / routes-auth.js).
@@ -50,13 +61,15 @@ function emptySeeker(name, email, passwordHash) {
 
 // Register saves the account but does NOT log the seeker in.
 router.post('/register', (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and password are required.' });
+  const { name, email, password, phone } = req.body || {};
+  if (!name || !email || !password || !phone) return res.status(400).json({ error: 'Name, email, phone number and password are required.' });
   if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const clean = cleanPhone(phone);
+  if (!clean) return res.status(400).json({ error: 'Enter a valid phone number.' });
   const db = store.get();
   const normEmail = String(email).trim().toLowerCase();
   if (db.seekers.some(s => s.email === normEmail)) return res.status(409).json({ error: 'An account with this email already exists.' });
-  const seeker = emptySeeker(String(name).trim(), normEmail, hashPassword(password));
+  const seeker = emptySeeker(String(name).trim(), normEmail, hashPassword(password), clean);
   // Issue the email-verification token and email the #verify= link
   // (fire-and-forget — a mail failure never affects registration).
   issueEmailVerification(seeker);
@@ -117,6 +130,13 @@ router.put('/profile', auth.requireSeeker, (req, res) => {
   // Job-type preference: 'any' (default) shows both kinds; an exclusive
   // preference filters the other kind out of matching entirely.
   if (['any', 'permanent-only', 'contract-only'].includes(b.jobTypePref)) p.jobTypePref = b.jobTypePref;
+  // Phone lives on the account (set at registration); the profile form
+  // can correct it. An invalid value is refused, never silently stored.
+  if (b.phone !== undefined) {
+    const clean = cleanPhone(b.phone);
+    if (!clean) return res.status(400).json({ error: 'Enter a valid phone number.' });
+    req.seeker.phone = clean;
+  }
   if (Array.isArray(b.documents)) {
     const DOC_KEYS = ['education', 'licence', 'certificate', 'transcript'];
     p.documents = b.documents
