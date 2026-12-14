@@ -42,12 +42,22 @@ router.post('/setup', (req, res) => {
 });
 
 // Owner logs in with the password alone; staff with email + password.
+/* Constant-time comparison for the env-configured owner password
+   (audit, 2026-12-15): digests are compared so the check does not
+   leak the password through timing. */
+function pwEnvEqual(given, expected) {
+  const crypto = require('crypto');
+  const a = crypto.createHash('sha256').update(String(given || '')).digest();
+  const b = crypto.createHash('sha256').update(String(expected || '')).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 router.post('/login', (req, res) => {
   const { email, password } = req.body || {};
   const db = store.get();
   if (!email) {
     const ok = process.env.ADMIN_PASSWORD
-      ? String(password || '') === process.env.ADMIN_PASSWORD
+      ? pwEnvEqual(password, process.env.ADMIN_PASSWORD)
       : (db.owner && verifyPassword(password || '', db.owner.passwordHash));
     if (!ok) return res.status(401).json({ error: 'Admin password is incorrect.' });
     const token = auth.createSession('admin', 'owner');
