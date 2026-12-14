@@ -47,10 +47,13 @@ function cleanPhone(v) {
 function emptySeeker(name, email, passwordHash, phone) {
   return {
     id: newId('seeker'), name, email, phone: phone || '', passwordHash, createdAt: new Date().toISOString(),
-    // Email verification (additive — never gates login or matching):
-    // emailVerified flips via POST /api/auth/verify-email; only the
-    // token's hash is stored (see notify.js / routes-auth.js).
-    emailVerified: false, emailVerifiedAt: null, emailVerifyTokenHash: null, emailVerifyExpiresAt: null,
+    // Email verification: emailVerified flips via POST
+    // /api/auth/verify-email; only the token's hash is stored (see
+    // notify.js / routes-auth.js). emailGate (set at registration,
+    // Thomas 2026-12-15) means the account cannot log in until the
+    // emailed link is clicked; accounts created before the gate have
+    // no flag and keep logging in as before.
+    emailVerified: false, emailVerifiedAt: null, emailVerifyTokenHash: null, emailVerifyExpiresAt: null, emailGate: false,
     followUpSentAt: null, // one-week unverified follow-up email (notify.runFollowUpSweep)
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
     profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', jobTypePref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
@@ -71,6 +74,10 @@ router.post('/register', (req, res) => {
   const normEmail = String(email).trim().toLowerCase();
   if (db.seekers.some(s => s.email === normEmail)) return res.status(409).json({ error: 'An account with this email already exists.' });
   const seeker = emptySeeker(String(name).trim(), normEmail, hashPassword(password), clean);
+  // Registration finishes by email (Thomas, 2026-12-15): the account
+  // cannot log in until the verification link is clicked. The
+  // MW_EMAIL_GATE=off switch exists only for the local test harnesses.
+  if (process.env.MW_EMAIL_GATE !== 'off') seeker.emailGate = true;
   // Issue the email-verification token and email the #verify= link
   // (fire-and-forget — a mail failure never affects registration).
   issueEmailVerification(seeker);
@@ -81,10 +88,11 @@ router.post('/register', (req, res) => {
   notifySeekerWelcome(db, seeker);
   db.seekers.push(seeker);
   store.save();
-  res.status(201).json({ ok: true, message: 'Account saved — now log in.', seeker: publicSeeker(seeker) });
+  res.status(201).json({ ok: true, message: 'Account saved — click the link in your email to finish registering, then log in.', seeker: publicSeeker(seeker) });
 });
 
-// Login is allowed before verification; the account is flagged needs_verification.
+// Login: accounts registered since the email gate (emailGate) must
+// have clicked their emailed link first; older accounts are unaffected.
 router.post('/login', (req, res) => {
   const { email, password } = req.body || {};
   const db = store.get();
@@ -96,6 +104,9 @@ router.post('/login', (req, res) => {
   // so the paused state never leaks to anyone guessing emails.
   if (seeker.paused) {
     return res.status(403).json({ error: 'Your account is paused — contact MatchWork.' });
+  }
+  if (seeker.emailGate && !seeker.emailVerified) {
+    return res.status(403).json({ error: 'Please finish registering first — click the link in the email we sent to confirm your address, then log in.', code: 'email_unverified' });
   }
   const token = auth.createSession('seeker', seeker.id);
   auth.setSessionCookie(req, res, token);
