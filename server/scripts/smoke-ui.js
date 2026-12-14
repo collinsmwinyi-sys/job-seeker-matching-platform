@@ -53,7 +53,7 @@ async function waitForServer() {
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', API_RATE_MAX: '1000', CREDENTIAL_RATE_MAX: '200', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', MAIL_CAPTURE_FILE: MAIL_FILE },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', MW_EMAIL_GATE: 'off', API_RATE_MAX: '1000', CREDENTIAL_RATE_MAX: '200', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', MAIL_CAPTURE_FILE: MAIL_FILE },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   server.stderr.on('data', d => process.stderr.write('[server] ' + d));
