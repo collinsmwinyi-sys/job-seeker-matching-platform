@@ -9,7 +9,7 @@ const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
 const { scorePart1 } = require('./interview');
 const { verifyIdentity } = require('./integrations');
-const { issueEmailVerification, notifyNewMatches, notifyEmployerMatches } = require('./notify');
+const { issueEmailVerification, notifyNewMatches, notifyEmployerMatches, notifyAdminSeekerSignup } = require('./notify');
 const { matchedSeekers } = require('./routes-employer');
 
 const router = express.Router();
@@ -60,6 +60,9 @@ router.post('/register', (req, res) => {
   // Issue the email-verification token and email the #verify= link
   // (fire-and-forget — a mail failure never affects registration).
   issueEmailVerification(seeker);
+  // Tell the platform admin a new seeker signed up (Thomas, 2026-12-14;
+  // fire-and-forget like every notify helper).
+  notifyAdminSeekerSignup(db, seeker);
   db.seekers.push(seeker);
   store.save();
   res.status(201).json({ ok: true, message: 'Account saved — now log in.', seeker: publicSeeker(seeker) });

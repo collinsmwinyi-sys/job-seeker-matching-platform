@@ -14,7 +14,7 @@ const { matchesForSeeker, scoreJob } = require('./matching');
 const { scanMessage } = require('./filter');
 const { interviewFeeFor, effectiveInterviewFee, isFoundingActive } = require('./money');
 const integrations = require('./integrations');
-const { notifyOutcome } = require('./notify');
+const { notifyOutcome, notifyAdminJobSubmitted } = require('./notify');
 
 const router = express.Router();
 const DOC_KEYS = ['education', 'licence', 'certificate', 'transcript'];
@@ -178,6 +178,9 @@ router.post('/:token/intake', byToken, (req, res) => {
   if (b.contactPerson) inv.contactPerson = String(b.contactPerson);
   if (b.contactEmail) inv.contactEmail = String(b.contactEmail);
   store.save();
+  // Tell the platform admin a job now waits on staff approval
+  // (Thomas, 2026-12-14; fire-and-forget).
+  notifyAdminJobSubmitted(db, inv, job);
   res.status(201).json({ ok: true, message: 'Details received — awaiting admin confirmation.' });
 });
 
