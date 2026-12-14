@@ -40,7 +40,7 @@ app.use(express.json({ limit: '2mb' }));
 // stricter cap on credential endpoints (login / admin setup). The caps are
 // env-tunable for test harnesses (API_RATE_MAX / CREDENTIAL_RATE_MAX);
 // the defaults below are the production values.
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.API_RATE_MAX) || 100 }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.API_RATE_MAX) || 600 }));
 const credentialLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.CREDENTIAL_RATE_MAX) || 20, message: 'Too many login attempts — please wait a few minutes and try again.' });
 app.use('/api/seeker/login', credentialLimit);
 app.use('/api/admin/login', credentialLimit);
@@ -60,6 +60,12 @@ app.use('/api/employer-access', require('./src/routes-employer-access'));
 app.use('/api/payments', require('./src/routes-payments'));
 app.use('/api/verify', require('./src/routes-verify'));
 
+/* The page and its client script must never be served stale from a
+   phone cache: the client and server move together. */
+app.use(function (req, res, next) {
+  if (req.path === '/' || req.path === '/index.html' || req.path === '/api.js') res.setHeader('Cache-Control', 'no-cache');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));

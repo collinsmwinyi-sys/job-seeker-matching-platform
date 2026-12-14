@@ -423,6 +423,41 @@ async function refreshSeekerLight() {
   } catch (e) { /* stay on local state */ }
 }
 
+/* Sync honesty (2026-12-15): a failed save must never look like a saved
+   one. Show a plain banner; the work stays on this device and
+   pushLocalIfAhead uploads it on the next login/session restore. */
+function mwSyncNote(show) {
+  try {
+    var b = document.getElementById('mwSyncBanner');
+    if (show) {
+      if (!b) {
+        b = document.createElement('div'); b.id = 'mwSyncBanner'; b.setAttribute('role', 'alert');
+        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#8c2f12;color:#fff;padding:10px 14px;font-size:14px;text-align:center';
+        b.innerHTML = 'We couldn\u2019t save your latest changes to the server \u2014 they are kept on this device and will upload automatically when you reopen MatchWork. Please check your connection. <button type="button" style="margin-left:10px;background:#fff;color:#8c2f12;border:0;border-radius:6px;padding:2px 10px;cursor:pointer">OK</button>';
+        b.querySelector('button').onclick = function () { if (b.remove) b.remove(); };
+        document.body.appendChild(b);
+      }
+    } else if (b && b.remove) { b.remove(); }
+  } catch (e) {}
+}
+
+/* If this device holds finished work the server has not got yet (an
+   earlier save failed silently, e.g. a rate limit), push it BEFORE the
+   server copy is read back over the local state. Only for the same
+   account the device was last used with. */
+async function pushLocalIfAhead() {
+  if (!MWCore.getToken('seeker') || !state.account || !state.account.email) return;
+  try {
+    var me = await api.seeker.me();
+    if (!me.seeker || me.seeker.email !== state.account.email) return;
+    var steps = me.seeker.steps || {};
+    var sp = me.seeker.profile || {};
+    if (state.profile && state.profile.name && !(sp.location || sp.field || (sp.skills || []).length)) await syncProfileDocs();
+    if (state.intro && state.intro.done && !steps.part1Done) await syncPart1();
+    if (typeof videoDone === 'function' && videoDone() && !steps.part2Done) await syncPart2();
+  } catch (e) { /* the refresh that follows still applies */ }
+}
+
 async function syncPart1() {
   if (!MWCore.getToken('seeker') || !state.intro || !state.intro.done) return;
   var qs = state.intro.questions || [], ans = state.intro.answers || [];
@@ -437,8 +472,9 @@ async function syncPart1() {
   MWCore.splitListKeep((state.profile || {}).skills).forEach(function (k) { if (keywords.indexOf(k) < 0) keywords.push(k); });
   try {
     await api.seeker.part1({ thread: thread, score: state.intro.score, summary: state.intro.summary, keywords: keywords.slice(0, 12) });
+    mwSyncNote(false);
     await refreshMatches();
-  } catch (e) { /* the local record stays; a later login re-reads the server */ }
+  } catch (e) { mwSyncNote(true); }
 }
 
 async function syncPart2() {
@@ -449,14 +485,22 @@ async function syncPart2() {
         return { question: a.question, mode: a.mode, durationSec: a.duration || 0, text: a.text || '', transcript: a.transcript || '' };
       })
     });
+    mwSyncNote(false);
     await refreshSeekerData();
     renderApplications(); renderProgress(); runMatching(); updateMatchNotification();
-  } catch (e) { /* as above */ }
+  } catch (e) { mwSyncNote(true); }
 }
+
+/* The page's own handlers (submit/edit buttons in index.html) live in
+   a different script scope and cannot see these functions — expose the
+   bridges they call. (Their earlier `typeof syncPart1` checks silently
+   never fired: api.js is one IIFE.) */
+window.mwSyncPart1 = syncPart1;
+window.mwSyncPart2 = syncPart2;
 
 async function syncProfileDocs() {
   if (!MWCore.getToken('seeker') || !state.profile) return;
-  try { await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents)); } catch (e) { /* local copy stays; server updates on next profile save */ }
+  try { await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents)); mwSyncNote(false); } catch (e) { mwSyncNote(true); }
 }
 
 async function syncJobApplication(jobId) {
@@ -1323,7 +1367,7 @@ var SUBMITS = {
       await api.seeker.login({ email: email, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
     var displaced = displaceOtherRole('seeker');
-    try { await refreshSeekerData(); } catch (e) { msg.textContent = 'Signed in, but your data could not be loaded. Please try again.'; return; }
+    try { await pushLocalIfAhead(); await refreshSeekerData(); } catch (e) { msg.textContent = 'Signed in, but your data could not be loaded. Please try again.'; return; }
     msg.className = 'formmsg ok';
     msg.textContent = isVerified() ? 'Welcome back — you\'re logged in.' : 'Welcome — you\'re logged in. Next: Step 3 — verify your identity.';
     afterLogin();
@@ -1346,9 +1390,10 @@ var SUBMITS = {
     renderProgress();
     try {
       await api.seeker.profile(MWCore.profileDemoToApi(state.profile, state.cv, state.documents));
+      mwSyncNote(false);
       if (state.profile.name && state.cv && introFullyDone()) { await refreshMatches(); runMatching(); }
       else if (MWCore.getToken('seeker')) { await refreshMatches(); }
-    } catch (e) { /* local profile stays; server copy updates on next save */ }
+    } catch (e) { $('profileSaved').classList.add('hidden'); mwSyncNote(true); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   adminSetupForm: async function () {
@@ -1858,6 +1903,7 @@ async function activate() {
 
   if (MWCore.getToken('seeker')) {
     try {
+      await pushLocalIfAhead();
       await refreshSeekerData();
       applyAuthUI(); fillProfile(); renderVerify(); renderIntro(); renderVideo();
       renderApplications(); renderProgress(); updateMatchNotification();
@@ -1882,7 +1928,7 @@ async function activate() {
         save(); renderVerify(); renderProgress(); applyAuthUI();
       }
     } catch (e) { /* ignore polling errors */ }
-  }, 4000);
+  }, 20000);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { activate(); });

@@ -1825,7 +1825,7 @@ function saveIntroAnswerEdit(i){
   state.intro.flags[i]=(wc>=6||ciSubstantive(t));
   refreshIntroDerived();
   introEditing=-1;save();renderIntro();showIntroResult();renderProgress();
-  if(typeof syncPart1==="function")syncPart1();
+  if(window.mwSyncPart1)window.mwSyncPart1();
 }
 function showIntroResult(){if(!state.intro||!state.intro.done)return;if(state.intro.usable===false){$("introResult").innerHTML='<div class="note"><strong>Part 1 couldn\'t be used.</strong><br>'+esc(state.intro.summary)+'</div>';$("introSend").disabled=true;return}if(introFullyDone()){$("introResult").innerHTML='<div class="oknote"><strong>Introduction Interview complete — Part 1 score: '+state.intro.score+'/100 · '+esc(videoStatusText())+'</strong><br>'+esc(state.intro.summary)+'<br><br>Your Part 1 summary and your completed video interview are used, with your profile and CV, to match you to jobs. You can retake either part at any time — your latest answers are the ones used for matching.</div>'}else{$("introResult").innerHTML='<div class="oknote"><strong>Part 1 complete — score: '+state.intro.score+'/100</strong><br>'+esc(state.intro.summary)+'<br><br><strong>One more part to go:</strong> Part 2, the Video AI Interview, has its own screen, and it starts with a get-ready step — nothing begins until you tap start there. Matching starts once both parts are done.</div><div class="btnrow"><button class="btn" id="introGoVideo" type="button">Continue to Part 2 — the video interview</button></div>';const gv=$("introGoVideo");if(gv)gv.onclick=()=>showAppScreen("video")}$("introSend").disabled=true}
 function retakeIntro(){if(!canAccessWorkspace()){alert("Log in to continue — the Introduction Interview is only available after you register, log in, and verify your identity.");return}stopVideoStage();state.intro=null;state.lastMatches=[];save();showAppScreen("profile");startIntroConversation("Let's retake your Introduction Interview. Your new answers will replace the previous interview — including the video part, which unlocks again once Part 1 is redone — and matching will re-run from the latest one when you finish. The questions will follow what you say this time, so they may differ from last time.");renderVideo();renderProgress();updateMatchNotification()}
@@ -2133,14 +2133,23 @@ function keepVideoAnswer(mode,duration,text,transcript){
   const q=videoCurrentQuestion();
   v.answers.push({q:v.answers.length,question:q,mode:mode,duration:(typeof duration==="number"&&isFinite(duration))?Math.round(duration):null,at:new Date().toISOString(),text:text||"",transcript:String(transcript||"").trim()});
   v.pendingQ=null;v.pendingReaction="";v.pendingFor=-1;
-  if(v.answers.length>=VIDEO_TOTAL){v.done=true;v.completedAt=new Date().toISOString()}
   save();return true;
 }
 function afterVideoAnswer(){
-  if(videoDone()){stopVideoStage();renderVideo();showIntroResult();renderProgress();updateMatchNotification();runMatching()}
+  if(videoAnswers().length>=VIDEO_TOTAL){stopVideoStage();vReviewing=true;renderVideo();renderProgress();updateMatchNotification()}
   else{buildVideoStage(true);renderProgress()}
 }
-function retakeVideo(){if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}vEditing=-1;stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=false;vBegun=false;showAppScreen("video");renderProgress();updateMatchNotification()}
+/* Part 2 is only complete when the seeker reviews every answer and
+   submits (Thomas, 2026-12-15): the Submit button on the review screen
+   stays disabled until all questions are answered. */
+var vReviewing=false;
+function submitVideoInterview(){
+  const v=ensureVideoState();if(!v||v.answers.length<VIDEO_TOTAL)return;
+  v.done=true;v.completedAt=new Date().toISOString();vReviewing=false;save();
+  if(window.mwSyncPart2){try{window.mwSyncPart2()}catch(e){}}
+  renderVideo();showIntroResult();renderProgress();updateMatchNotification();runMatching();
+}
+function retakeVideo(){vReviewing=false;if(!canAccessWorkspace()){alert("Log in to continue — the video interview is only available after you register, log in, and verify your identity.");return}vEditing=-1;stopVideoStage();clearVideoBlobs();if(state.intro)state.intro.video=null;state.lastMatches=[];save();vStarted=false;vBegun=false;showAppScreen("video");renderProgress();updateMatchNotification()}
 /* ---------- Part 2 get-ready (prep) stage ----------
    Entering the Part 2 screen shows ONLY this stage: what to expect, an
    optional camera setup with a live microphone level check, and the start
@@ -2230,6 +2239,7 @@ function renderVideo(){
     return;
   }
   if(videoDone()){renderVideoSummary(body);return}
+  if(vReviewing||videoAnswers().length>=VIDEO_TOTAL){renderVideoReview(body);return}
   if(!vBegun&&!videoAnswers().length){
     if($("vPrep"))return; /* prep stage already on screen — don't rebuild it (an open setup camera must survive re-renders) */
     renderVideoPrep(body);
@@ -2289,8 +2299,10 @@ function buildVideoStage(speak){
   +'<div id="vReview" class="hidden"><h4 style="margin:12px 0 6px">Your answer — watch it back</h4><video id="vPlay" controls playsinline></video><audio id="vPlayAudio" controls style="width:100%" class="hidden"></audio><div class="btnrow"><button class="btn" id="vKeepBtn" type="button">Keep this answer</button><button class="btn ghost" id="vRedoBtn" type="button">Re-record</button></div></div>'
   +'<div id="vFallback" class="hidden"><div class="flagbox" id="vFallbackMsg"></div><div class="btnrow"><button class="btn ghost" id="vAudioBtn" type="button">Try audio only</button><button class="btn ghost" id="vTypeBtn" type="button">Type my answer instead</button></div><div id="vTypeWrap" class="hidden"><label for="vTypeInput">Your typed answer (fallback — recorded as a typed answer)</label><textarea id="vTypeInput" spellcheck="true" placeholder="Type your answer to this question…"></textarea><div class="btnrow"><button class="btn" id="vTypeSubmit" type="button">Save typed answer</button></div></div></div>'
   +(kept?'<p style="margin-top:12px">'+kept+'</p>':"")
+  +(idx>0?'<div class="btnrow"><button class="btn ghost small" id="vReviewBtn" type="button">Review my answers ('+idx+' of '+VIDEO_TOTAL+' answered)</button></div>':"")
   +'</div></div>';
   vWireSpeakBtns();
+  const vrb=$("vReviewBtn");if(vrb)vrb.onclick=()=>{stopVideoStage();vReviewing=true;renderVideo()};
   $("vRecBtn").onclick=()=>vStartRecording();
   $("vStopBtn").onclick=()=>{if(vRecorder&&vRecorder.state!=="inactive"){try{vRecorder.stop()}catch(e){}}};
   /* The camera/microphone NEVER start on their own: media begins only when the
@@ -2445,10 +2457,53 @@ var vEditing=-1;
    question follows from the answers before it. Earlier answers stay. */
 function redoVideoFrom(i){
   const v=ensureVideoState();if(!v)return;
-  vEditing=-1;stopVideoStage();clearVideoBlobs();
+  vEditing=-1;vReviewing=false;stopVideoStage();clearVideoBlobs();
   v.answers=v.answers.slice(0,i);v.done=false;v.completedAt=null;v.pendingQ=null;v.pendingReaction="";v.pendingFor=-1;
   state.lastMatches=[];vBegun=true;vStageFor=-1;save();
   showAppScreen("video");renderVideo();renderProgress();updateMatchNotification();
+}
+/* Part 2 review (Thomas, 2026-12-15): before submitting, the seeker
+   sees every question with their answer under it, can play a recording
+   back, and can restart any single answer. The Submit button stays
+   disabled until every question has an answer; submitting is what
+   completes Part 2. */
+function renderVideoReview(body){
+  const a=videoAnswers();const n=a.length;const complete=n>=VIDEO_TOTAL;
+  let h='<h3 style="margin:0 0 6px">Review your answers</h3><p class="sub">Check each answer below — the question is on top, your answer under it. You can restart any answer you are not happy with. <strong>'+n+' of '+VIDEO_TOTAL+' questions answered.</strong></p>';
+  for(let i=0;i<VIDEO_TOTAL;i++){
+    const ans=a[i];
+    h+='<div class="vans"><p style="margin:0"><strong>Q'+(i+1)+'.</strong> '+(ans?esc(ans.question||""):esc("Not answered yet"))+'</p>';
+    if(ans){
+      h+='<p class="sub" style="margin:4px 0 0">Answered by <strong>'+esc(ans.mode)+'</strong>'+(ans.duration!=null?' · '+fmtDur(ans.duration):'')+'</p>';
+      if(ans.mode==="typed"&&ans.text)h+='<p class="sub" style="margin:6px 0 0">“'+esc(ans.text)+'”</p>';
+      if(ans.transcript)h+='<p class="sub" style="margin:6px 0 0">“'+esc(ans.transcript)+'”</p>';
+      if(vBlobs[i])h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vplay="r'+i+'">▶ Play my answer</button></div><div id="vPlaySlotR'+i+'" style="margin-top:8px"></div>';
+      h+='<div class="btnrow"><button class="btn ghost small" type="button" data-vrestart="'+i+'">Restart this answer</button></div>';
+    } else {
+      h+='<p class="sub" style="margin:4px 0 0">No answer yet.</p><div class="btnrow"><button class="btn ghost small" type="button" data-vcontinue="1">Answer this question</button></div>';
+    }
+    h+='</div>';
+  }
+  h+='<div class="btnrow" style="margin-top:12px"><button class="btn" id="vSubmitBtn" type="button"'+(complete?'':' disabled')+'>Submit my video interview</button>'
+    +(complete?'':'<span class="sub">Answer all '+VIDEO_TOTAL+' questions to submit.</span>')
+    +'</div><div class="btnrow"><button class="btn ghost" id="vReviewRetakeBtn" type="button">Restart the whole interview</button>'
+    +(complete?'':'<button class="btn ghost" id="vReviewContinueBtn" type="button">Continue answering</button>')
+    +'</div>';
+  body.innerHTML=h;
+  body.querySelectorAll("[data-vplay]").forEach(b=>b.onclick=()=>{
+    const i=+b.getAttribute("data-vplay").slice(1);const slot=$("vPlaySlotR"+i);if(!slot||!vBlobs[i])return;
+    slot.innerHTML="";const el=document.createElement(vBlobs[i].kind==="audio"?"audio":"video");
+    el.src=vBlobs[i].url;el.controls=true;el.style.maxWidth="100%";slot.appendChild(el);try{el.play()}catch(e){}
+  });
+  body.querySelectorAll("[data-vrestart]").forEach(b=>b.onclick=()=>{
+    const i=+b.getAttribute("data-vrestart");
+    if(!confirm("Restart from question "+(i+1)+"? This answer and every answer after it will be removed, and you'll answer again from this question on — the questions follow your answers, so they may differ."))return;
+    redoVideoFrom(i);
+  });
+  body.querySelectorAll("[data-vcontinue]").forEach(b=>b.onclick=()=>{vReviewing=false;renderVideo()});
+  const sb=$("vSubmitBtn");if(sb&&complete)sb.onclick=()=>submitVideoInterview();
+  const cb=$("vReviewContinueBtn");if(cb)cb.onclick=()=>{vReviewing=false;renderVideo()};
+  const rb=$("vReviewRetakeBtn");if(rb)rb.onclick=()=>{if(confirm("Restart the whole video interview? All your answers will be removed and you'll start again from question 1."))retakeVideo()};
 }
 function renderVideoSummary(body){
   const a=videoAnswers();
@@ -2477,7 +2532,7 @@ function renderVideoSummary(body){
     if(!t){alert("Your answer can't be empty — type your answer, or tap Cancel to keep the original.");return}
     const v=ensureVideoState();if(!v||!v.answers[i])return;
     v.answers[i].text=t;v.answers[i].transcript=t;vEditing=-1;save();renderVideo();
-    if(typeof syncPart2==="function")syncPart2();
+    if(window.mwSyncPart2)window.mwSyncPart2();
   });
   body.querySelectorAll("[data-vredo]").forEach(b=>b.onclick=()=>{
     const i=+b.getAttribute("data-vredo");
