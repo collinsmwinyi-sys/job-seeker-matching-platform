@@ -9,7 +9,7 @@ const { DOC_TYPES, DOC_BACK_REQUIRED } = require('./money');
 const { scanMessage } = require('./filter');
 const { scorePart1 } = require('./interview');
 const { verifyIdentity } = require('./integrations');
-const { issueEmailVerification, notifyNewMatches, notifyEmployerMatches, notifyAdminSeekerSignup } = require('./notify');
+const { issueEmailVerification, notifyNewMatches, notifyEmployerMatches, notifyAdminSeekerSignup, notifySeekerWelcome } = require('./notify');
 const { matchedSeekers } = require('./routes-employer');
 
 const router = express.Router();
@@ -51,6 +51,7 @@ function emptySeeker(name, email, passwordHash, phone) {
     // emailVerified flips via POST /api/auth/verify-email; only the
     // token's hash is stored (see notify.js / routes-auth.js).
     emailVerified: false, emailVerifiedAt: null, emailVerifyTokenHash: null, emailVerifyExpiresAt: null,
+    followUpSentAt: null, // one-week unverified follow-up email (notify.runFollowUpSweep)
     verification: { status: 'unverified', docType: null, selfieRef: null, idFrontRef: null, idBackRef: null, submittedAt: null },
     profile: { location: '', field: '', category: '', pathways: [], skills: [], experience: '', desiredRoles: [], workModes: ['remote', 'hybrid', 'onsite'], internPayPref: 'any', jobTypePref: 'any', cvFileName: '', cvText: '', cvStorageId: '', documents: [] },
     interview: { keywords: [], part1: { done: false, thread: [], score: null, summary: '', completedAt: null }, part2: { done: false, answers: [], completedAt: null } }
@@ -76,6 +77,8 @@ router.post('/register', (req, res) => {
   // Tell the platform admin a new seeker signed up (Thomas, 2026-12-14;
   // fire-and-forget like every notify helper).
   notifyAdminSeekerSignup(db, seeker);
+  // Welcome the seeker with the next steps (Thomas, 2026-12-14).
+  notifySeekerWelcome(db, seeker);
   db.seekers.push(seeker);
   store.save();
   res.status(201).json({ ok: true, message: 'Account saved — now log in.', seeker: publicSeeker(seeker) });
