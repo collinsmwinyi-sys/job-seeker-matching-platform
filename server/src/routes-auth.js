@@ -35,14 +35,22 @@
  *     not expired: emailVerified is set (with emailVerifiedAt), the token
  *     fields are cleared (single-use), and an expired token is burned so
  *     it cannot be tried again. Invalid and expired links get one
- *     identical 400 message. Verification is purely additive — it never
- *     gates login, matching or applying.
+ *     identical 400 message. Since 2026-12-15 (Thomas's decision) the
+ *     click FINISHES registration: accounts created from then on carry
+ *     emailGate and cannot log in until verified (see routes-seeker
+ *     login). Accounts created earlier are grandfathered.
+ *
+ *   POST /api/auth/resend-verification { email }
+ *     Re-issues the link for a gated, still-unverified account (a fresh
+ *     token replaces the old one). The response is uniform so it never
+ *     reveals whether an account exists.
  */
 const express = require('express');
 const store = require('./store');
 const { hashPassword, newToken, hashToken } = require('./security');
 const { rateLimit } = require('./ratelimit');
 const { sendMail } = require('./integrations');
+const { issueEmailVerification } = require('./notify');
 
 const router = express.Router();
 
@@ -142,6 +150,17 @@ router.post('/verify-email', verifyLimit, (req, res) => {
   seeker.emailVerifyExpiresAt = null;
   store.save();
   res.json({ ok: true, message: 'Your email address is verified — thank you.' });
+});
+
+router.post('/resend-verification', verifyLimit, (req, res) => {
+  const email = String((req.body || {}).email || '').trim().toLowerCase();
+  const db = store.get();
+  const seeker = email ? db.seekers.find(s => s.email === email) : null;
+  if (seeker && seeker.emailGate && !seeker.emailVerified) {
+    issueEmailVerification(seeker); // fresh token — the old link dies
+    store.save();
+  }
+  res.json({ ok: true, message: 'If that account is waiting for confirmation, we have sent the email again.' });
 });
 
 module.exports = router;
