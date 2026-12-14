@@ -53,7 +53,7 @@ async function waitForServer() {
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', MAIL_CAPTURE_FILE: MAIL_FILE },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD: 'adminpass123', API_RATE_MAX: '1000', CREDENTIAL_RATE_MAX: '200', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', MAIL_CAPTURE_FILE: MAIL_FILE },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   server.stderr.on('data', d => process.stderr.write('[server] ' + d));
@@ -92,6 +92,8 @@ async function main() {
     check('SEO: /robots.txt served, allows all, names the sitemap', robotsRes.status === 200 && robotsTxt.includes('User-agent: *') && robotsTxt.includes('Allow: /') && robotsTxt.includes('Sitemap: https://matchwork.co.ke/sitemap.xml'));
     check('admin panel page includes the Zoho email connect section', page.includes('id="adminZohoSection"') && page.includes('id="zohoCodeInput"') && page.includes('id="zohoConnectBtn"') && page.includes('id="zohoConnectMsg"') && page.includes('Connect Zoho'));
     check('/api.js wires the Zoho exchange endpoint + bridge', apiJs.includes('/api/admin/zoho/exchange') && apiJs.includes('mwZohoExchange'));
+    check('page includes per-answer interview editing (Part 1 edit-in-place, Part 2 edit/re-record, no-matches wording)',
+      page.includes('Edit this answer') && page.includes('saveIntroAnswerEdit') && page.includes('data-vredo') && page.includes('redoVideoFrom') && page.includes('No matches yet'));
     check('page includes the contract-jobs UI (employer + admin job-type fields, seeker preference, match badge)',
       page.includes('id="empJobType"') && page.includes('id="ajJobType"') && page.includes('name="jobTypePref"') && page.includes('jobTypeBadge'));
     check('page enables inline spellcheck on composing fields (interview/profile composers, experience, employer role fields)',
@@ -156,7 +158,20 @@ async function main() {
     });
     await api.seeker.verification({ docType: 'national-id', selfieRef: 'cap_test', idFrontRef: 'cap_test', idBackRef: 'cap_test' });
     me = (await api.seeker.me()).seeker;
-    check('verification submission marks the seeker verified', me.steps.verified === true);
+    check('verification submission waits in pending_review (nobody is auto-verified)', me.verification && me.verification.status === 'pending_review', JSON.stringify(me.verification));
+    const loginRes = await fetch(BASE + '/api/admin/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'admin' + 'pass123' })
+    });
+    const adminCookie = ((loginRes.headers.getSetCookie ? loginRes.headers.getSetCookie() : []).find(c => c.startsWith('mw_session=')) || '').split(';')[0];
+    const decideRes = await fetch(BASE + '/api/admin/seekers/' + me.id + '/decide-verification', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ decision: 'approve' })
+    });
+    check('admin approve endpoint verifies the seeker', decideRes.status === 200, 'status ' + decideRes.status);
+    await api.admin.login({ password: 'admin' + 'pass123' }); // the raw login above replaces the shared admin session — restore MWCore's
+    me = (await api.seeker.me()).seeker;
+    check('after the admin okay the seeker is verified', me.steps.verified === true);
 
     await api.seeker.part1({
       thread: [

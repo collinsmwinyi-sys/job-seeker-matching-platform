@@ -129,7 +129,13 @@ async function main() {
     r = await call('POST', '/api/seeker/verification', { docType: 'national-id', selfieRef: 'cap_selfie_1', idFrontRef: 'cap_front_1' }, seekerToken);
     check('national ID without back capture is rejected (400)', r.status === 400, `status ${r.status}`);
     r = await call('POST', '/api/seeker/verification', { docType: 'national-id', selfieRef: 'cap_selfie_1', idFrontRef: 'cap_front_1', idBackRef: 'cap_back_1' }, seekerToken);
-    check('verification submission marks seeker verified', r.status === 200 && r.json.verification.status === 'verified', JSON.stringify(r.json));
+    check('verification submission (no provider) waits in pending_review — nobody is auto-verified', r.status === 200 && r.json.verification.status === 'pending_review', JSON.stringify(r.json));
+
+    /* --- Admin gives the okay (Thomas, 2026-12-15) --- */
+    r = await call('POST', `/api/admin/seekers/${seekerId}/decide-verification`, { decision: 'approve' }, adminToken);
+    check('admin approve verifies the seeker (decidedBy recorded)', r.status === 200 && r.json.verification.status === 'verified' && !!r.json.verification.decidedAt, JSON.stringify(r.json));
+    r = await call('POST', `/api/admin/seekers/${seekerId}/decide-verification`, { decision: 'approve' }, adminToken);
+    check('deciding an already-decided verification conflicts (409)', r.status === 409, `status ${r.status}`);
 
     /* --- Interview parts 1 + 2 --- */
     r = await call('POST', '/api/seeker/interview/part1', {
@@ -540,6 +546,8 @@ async function main() {
         workModes: ['onsite'], internPayPref: 'any', cvFileName: 'notify-cv.pdf'
       }, vToken1, NT_BASE);
       await call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef: 'cap_nt_1', idFrontRef: 'cap_nt_2' }, vToken1, NT_BASE);
+      r = await call('POST', `/api/admin/seekers/${vId}/decide-verification`, { decision: 'approve' }, ntAdmin, NT_BASE);
+      check('notify-flow: admin approval verifies the seeker', r.status === 200 && r.json.verification.status === 'verified', JSON.stringify(r.json));
       await call('POST', '/api/seeker/interview/part1', {
         thread: [{ from: 'interviewer', text: 'Tell me about your experience.' }, { from: 'seeker', text: 'Six years running retail stores in Nairobi.' }]
       }, vToken1, NT_BASE);
