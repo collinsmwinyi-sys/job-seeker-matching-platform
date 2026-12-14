@@ -102,6 +102,7 @@ var MWCore = (function () {
       seekerResetPassword: function (id, password) { return req('POST', '/api/admin/seekers/' + id + '/reset-password', { password: password }, 'admin'); },
       seekerPause: function (id, paused) { return req('POST', '/api/admin/seekers/' + id + '/pause', { paused: !!paused }, 'admin'); },
       revokeVerification: function (id) { return req('POST', '/api/admin/seekers/' + id + '/revoke-verification', {}, 'admin'); },
+      decideVerification: function (id, decision) { return req('POST', '/api/admin/seekers/' + id + '/decide-verification', { decision: decision }, 'admin'); },
       applications: function () { return req('GET', '/api/admin/applications', null, 'admin'); },
       stageOutcome: function (id, outcome) { return req('POST', '/api/admin/applications/' + id + '/stage-outcome', { outcome: outcome }, 'admin'); },
       approveOutcome: function (id) { return req('POST', '/api/admin/applications/' + id + '/approve-outcome', {}, 'admin'); },
@@ -298,7 +299,11 @@ function emailBySeekerId(id) {
   return s ? s.email : id;
 }
 function hashStr(s) { var h = 5381; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
-function captureRef(v) { if (!v) return null; if (v === 'fallback') return 'fallback'; return 'cap_' + hashStr(v); }
+function captureRef(v) { if (!v) return null; if (v === 'fallback') return 'fallback'; return v; }
+/* Real captures travel as the photo itself (a data URL), not a hash
+ * reference — the team must SEE the selfie and ID photos to give the
+ * okay in the Verifications tab (Thomas, 2026-12-15: "she uploaded
+ * everything yet I can't see them"). */
 function setMsg(id, ok, text) { var m = $(id); if (!m) return; m.className = 'formmsg' + (ok ? ' ok' : ' err'); m.textContent = text; }
 
 /* ---------- Session displacement (server form of one-login-per-browser) ----------
@@ -629,9 +634,11 @@ function snapshotFromAdminSeeker(s) {
     } : null,
     verify: {
       status: s.verification.status, idType: MWCore.DOC_LABEL[s.verification.docType] || 'National ID',
-      face: null, idFront: null, idBack: null, faceFallback: false, idFrontFallback: false, idBackFallback: false,
-      submittedAt: s.verification.submittedAt || '', verifiedAt: verified ? (s.verification.submittedAt || '') : '',
+      face: s.verification.selfieRef || null, idFront: s.verification.idFrontRef || null, idBack: s.verification.idBackRef || null,
+      faceFallback: s.verification.selfieRef === 'fallback', idFrontFallback: s.verification.idFrontRef === 'fallback', idBackFallback: s.verification.idBackRef === 'fallback',
+      submittedAt: s.verification.submittedAt || '', verifiedAt: s.verification.verifiedAt || '',
       revokedAt: s.verification.revokedAt || '',
+      decidedAt: s.verification.decidedAt || '', decidedBy: s.verification.decidedBy || '',
       provider: s.verification.provider || null, providerReason: s.verification.providerReason || null
     },
     applications: apps.map(function (a) {
@@ -873,7 +880,16 @@ function installAdminOverrides() {
     }).catch(function () {});
   };
   window.setVerificationFor = function (email, patch) {
-    if (patch && patch.status === 'revoked') window.setAccountVerified(email, false);
+    if (!patch) return;
+    if (patch.status === 'revoked') { window.setAccountVerified(email, false); return; }
+    if (patch.status === 'verified' || patch.status === 'rejected') {
+      var id = seekerIdByEmail(email);
+      if (!id) return;
+      api.admin.decideVerification(id, patch.status === 'verified' ? 'approve' : 'reject').then(async function () {
+        await hydrateSeekersAdmin();
+        renderAdminVerifications(); renderAdminSeekers();
+      }).catch(function () {});
+    }
   };
   window.loadSampleData = function () {
     if (!MWCore.getToken('admin')) return;
@@ -1255,7 +1271,7 @@ function installVerifyOverrides() {
     PHONE_VIEW_ACTIVE = true;
     body.innerHTML = '<p class="sub">Checking your link…</p>';
     api.verify.get(token).then(function (r) {
-      body.innerHTML = '<p class="sub">You are verifying the MatchWork account <strong>' + esc(r.email) + '</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Verification is automatic — as soon as your selfie matches your ID photo, you are verified. No approval, no waiting.</strong> On the live platform your selfie is automatically compared with the ID photo at this moment; this standalone demo completes verification immediately when you submit, to demonstrate that flow.</p><div id="pvCapture"></div>';
+      body.innerHTML = '<p class="sub">You are verifying the MatchWork account <strong>' + esc(r.email) + '</strong>. Take a live selfie, then photograph your National ID, Driver&#39;s Licence or Passport — the <strong>front</strong> and the <strong>back</strong> for a National ID or Driver&#39;s Licence; for a Passport the back cover is optional. <strong>Once you submit, our team checks your selfie against your ID photo — you are verified as soon as they approve it.</strong></p><div id="pvCapture"></div>';
       buildCaptureUI($('pvCapture'), {
         onSubmit: function (work) {
           api.verify.submit(token, {
