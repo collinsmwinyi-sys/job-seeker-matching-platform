@@ -14,6 +14,15 @@
  *     is consumed by POST /api/auth/verify-email. Verification is
  *     ADDITIVE: nothing about login, matching or applying depends on it.
  *
+ *   notifySeekerWelcome(db, seeker)
+ *     Called once from seeker registration: the welcome email with the
+ *     three steps to getting matched (verify, profile, interview).
+ *
+ *   runFollowUpSweep()
+ *     Called from server.js after boot and every 6 hours: seekers who
+ *     registered 7+ days ago and are still not identity-verified get
+ *     ONE follow-up email (dedupe: seeker.followUpSentAt).
+ *
  *   notifyNewMatches(db, seeker, matches)
  *     Called from the seeker's own matching run (GET /api/seeker/matches)
  *     with the freshly computed match list. De-duplication lives on the
@@ -105,6 +114,7 @@
 const { newToken, hashToken } = require('./security');
 const { sendMail } = require('./integrations');
 const { isFoundingActive, FOUNDING_CAP } = require('./money');
+const store = require('./store');
 
 const BASE_URL = String(process.env.PUBLIC_BASE_URL || 'https://matchwork.co.ke').replace(/\/+$/, '');
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -155,6 +165,80 @@ function issueEmailVerification(seeker) {
     '— The MatchWork team'
   ].join('\n'), 'verification');
   return true;
+}
+
+/** Welcome email (Thomas, 2026-12-14): sent once at registration,
+ * alongside the (separate, optional) email-verification link. Spells
+ * out the three steps to getting matched so a new seeker knows exactly
+ * what to do next. Fire-and-forget like every helper here. */
+function notifySeekerWelcome(db, seeker) {
+  if (!seeker || !seeker.email) return false;
+  fireMail(seeker.email, 'Welcome to MatchWork — your next steps to getting matched', [
+    `Hi ${seeker.name || 'there'},`,
+    '',
+    'Welcome to MatchWork — the private way to get matched to jobs in Kenya. There is no public job board and no applying into the void: once your profile is ready, matching runs automatically and you only see the jobs matched to you.',
+    '',
+    'Here is how to get matched — three steps:',
+    '',
+    '1. Verify your identity — a selfie and a photo of your ID (National ID, driver\'s licence or passport). It is free, and it is what lets employers trust your profile.',
+    '2. Complete your profile and add your CV — your skills, experience and the roles you want.',
+    '3. Do the short introduction interview — a few questions in your own words, so employers hear from you, not just your CV.',
+    '',
+    'Then you are done: we match you privately, and you only hear about roles that fit. Job seekers never pay anything on MatchWork.',
+    '',
+    `Log in and continue: ${BASE_URL}/`,
+    '',
+    'If you didn\'t register with MatchWork, ignore this email.',
+    '',
+    '— The MatchWork team'
+  ].join('\n'), 'seeker-welcome');
+  return true;
+}
+
+const FOLLOWUP_AFTER_MS = 7 * 24 * 60 * 60 * 1000; // one week
+
+/** One-week follow-up sweep (Thomas, 2026-12-14): a seeker who
+ * registered 7+ days ago and STILL has not verified their identity
+ * gets ONE nudge email listing the steps they have left. De-duplicated
+ * by seeker.followUpSentAt (marked when the email is queued, like the
+ * other notify dedupe fields), so restarts and repeated sweeps can
+ * never send it twice. Called from server.js shortly after boot and
+ * every 6 hours. Sample and paused accounts are skipped. */
+function runFollowUpSweep() {
+  const db = store.get();
+  const now = Date.now();
+  let changed = false;
+  for (const s of db.seekers || []) {
+    if (!s || !s.email || s.sample || s.paused) continue;
+    if (s.followUpSentAt) continue;
+    const created = Date.parse(s.createdAt || '');
+    if (!Number.isFinite(created) || now - created < FOLLOWUP_AFTER_MS) continue;
+    if (s.verification && s.verification.status === 'verified') continue;
+    const p = s.profile || {};
+    const steps = ['Verify your identity — a selfie and a photo of your ID. It is free, takes a few minutes, and employers only see verified seekers.'];
+    if (!(p.location && p.field && (p.skills || []).length)) steps.push('Complete your profile and add your CV, so we can match you well.');
+    const iv = s.interview || {};
+    if (!((iv.part1 && iv.part1.done) && (iv.part2 && iv.part2.done))) steps.push('Do the short introduction interview — a few questions in your own words.');
+    fireMail(s.email, 'One step left — finish your MatchWork verification', [
+      `Hi ${s.name || 'there'},`,
+      '',
+      'You registered on MatchWork a week ago, but your account is not verified yet — and employers only see verified seekers, so matching cannot start for you until it is done.',
+      '',
+      'What is left:',
+      '',
+      ...steps.map((t, i) => `${i + 1}. ${t}`),
+      '',
+      'Once you finish, matching runs automatically and privately — you only see jobs matched to you, and job seekers never pay anything on MatchWork.',
+      '',
+      `Log in and finish: ${BASE_URL}/`,
+      '',
+      '— The MatchWork team'
+    ].join('\n'), 'seeker-followup');
+    s.followUpSentAt = new Date(now).toISOString();
+    changed = true;
+  }
+  if (changed) store.save();
+  return changed;
 }
 
 function notifyNewMatches(db, seeker, matches) {
@@ -380,4 +464,4 @@ function notifyAdminJobSubmitted(db, inv, job) {
   return true;
 }
 
-module.exports = { issueEmailVerification, notifyNewMatches, notifyOutcome, notifyRelease, sendEmployerAccessLink, notifyEmployerMatches, notifyEmployerApproved, notifyAdminSeekerSignup, notifyAdminEmployerSignup, notifyAdminJobSubmitted, NOTIFY_OUTCOMES, VERIFY_TTL_MS, BASE_URL };
+module.exports = { issueEmailVerification, notifySeekerWelcome, runFollowUpSweep, notifyNewMatches, notifyOutcome, notifyRelease, sendEmployerAccessLink, notifyEmployerMatches, notifyEmployerApproved, notifyAdminSeekerSignup, notifyAdminEmployerSignup, notifyAdminJobSubmitted, NOTIFY_OUTCOMES, VERIFY_TTL_MS, BASE_URL };

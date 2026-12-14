@@ -68,3 +68,16 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`MatchWork server listening on port ${PORT} (data: ${store.DATA_FILE})`);
 });
+
+// One-week follow-up sweep (Thomas, 2026-12-14): seekers who registered
+// 7+ days ago and still have not verified their identity get one nudge
+// email. Runs a few seconds after boot and every 6 hours after that;
+// the sweep de-duplicates on the seeker record (followUpSentAt), so
+// restarts can never double-send. Best-effort: a sweep failure is
+// logged, never fatal.
+try {
+  const { runFollowUpSweep } = require('./src/notify');
+  const sweep = () => { try { runFollowUpSweep(); } catch (e) { console.error('[followup] sweep failed:', e && e.message); } };
+  setTimeout(sweep, 3000).unref();
+  setInterval(sweep, 6 * 60 * 60 * 1000).unref();
+} catch (e) { console.error('[followup] sweep not started:', e && e.message); }
