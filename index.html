@@ -1788,7 +1788,12 @@ function renderIntro(){
         }
       }
     });
-    if(state.intro.done){addMsg(chat,state.intro.usable===false?"This Part 1 attempt couldn't be used — no usable answers were recorded. Retake it and answer in your own words, and we'll have a proper conversation.":introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");showIntroResult()}
+    if(state.intro.done){addMsg(chat,state.intro.usable===false?"This Part 1 attempt couldn't be used — no usable answers were recorded. Retake it and answer in your own words, and we'll have a proper conversation.":introFullyDone()?"Thank you — your Introduction Interview is complete (Part 1 and the video Part 2).":"Thank you — Part 1 is complete. Part 2, the video interview, has its own screen — matching starts once both parts are done.","ai");
+      const rb=document.createElement("div");rb.className="btnrow";rb.style.margin="2px 0 8px";
+      const rt=document.createElement("button");rt.type="button";rt.className="btn ghost small";rt.id="introRetakeBtn";rt.textContent="Retake Part 1";
+      rt.onclick=()=>{if(!confirm("Retake Part 1? Your new answers will replace this interview (the video part will need to be redone too), and matching will re-run from the latest one."))return;retakeIntro()};
+      rb.appendChild(rt);chat.appendChild(rb);
+      showIntroResult()}
     else addMsg(chat,"Your introduction interview is in progress. Press Start to continue from where you stopped, or Restart to do it again.","ai");
     return;
   }
