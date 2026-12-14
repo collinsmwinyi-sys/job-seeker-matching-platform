@@ -122,6 +122,17 @@ async function main() {
        engine's own behaviour; here we test Part 2's completion rule). */
     ev(`state.intro = { questions: ["Tell me about yourself"], answers: ["I am a retail team leader with four years of experience."], thread: [], score: 70, summary: "Summary.", topics: [], done: true, video: null }; save();`);
     check('Part 1 reads done', ev('introPart1Done()') === true);
+    /* Part 1's completed view carries its own Retake button, beside the
+       answers — the same place Part 2 keeps its restart controls. */
+    ev('renderIntro()');
+    check('completed Part 1 view shows a Retake Part 1 button', ev('!!document.getElementById("introRetakeBtn")') === true);
+    ev('window.confirm = () => true');
+    try { ev('document.getElementById("introRetakeBtn").click()'); } catch (e) { /* engine start may throw in jsdom */ }
+    for (let i = 0; i < 20 && ev('introPart1Done()') !== false; i++) await sleep(250);
+    check('retake clears the completed Part 1', ev('introPart1Done()') === false);
+    /* Restore the completed Part 1 for the Part 2 flow below. */
+    ev(`state.intro = { questions: ["Tell me about yourself"], answers: ["I am a retail team leader with four years of experience."], thread: [], score: 70, summary: "Summary.", topics: [], done: true, video: null }; save();`);
+    check('Part 1 restored done for the Part 2 flow', ev('introPart1Done()') === true);
     /* In the real flow Part 1 reaches the server when the conversation
        finishes; here the page's sync bridge stands in for that. */
     ev('window.mwSyncPart1()');
