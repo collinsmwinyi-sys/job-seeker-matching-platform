@@ -89,7 +89,7 @@ async function main() {
     check('security headers are set (nosniff)', health.headers.get('x-content-type-options') === 'nosniff');
 
     /* --- Seeker register (must NOT log in) --- */
-    const seekerCreds = { name: 'Smoke Seeker', email: 'smoke.seeker@example.com', password: 'smoke-pass-123' };
+    const seekerCreds = { name: 'Smoke Seeker', email: 'smoke.seeker@example.com', phone: '0712345678', password: 'smoke-pass-123' };
     let r = await call('POST', '/api/seeker/register', seekerCreds);
     check('register returns 201 and no session token', r.status === 201 && !r.json.token, JSON.stringify(r.json));
     check('registered seeker is flagged needs_verification', r.json.seeker && r.json.seeker.needs_verification === true);
@@ -246,9 +246,9 @@ async function main() {
     check('seeker now sees the approved outcome', !!seekerView2 && seekerView2.outcome === 'Selected / Passed', JSON.stringify(seekerView2));
 
     /* --- File uploads: store → owner fetch 200, other seeker 403, no-auth 401 --- */
-    r = await call('POST', '/api/seeker/register', { name: 'Other Seeker', email: 'other.seeker@example.com', password: 'otherpass123' });
+    r = await call('POST', '/api/seeker/register', { name: 'Other Seeker', email: 'other.seeker@example.com', phone: '0712345678', password: 'otherpass123' });
     check('second seeker registers', r.status === 201, JSON.stringify(r.json));
-    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'otherpass123' });
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', phone: '0712345678', password: 'otherpass123' });
     const otherToken = r.cookie;
     check('second seeker logs in', r.status === 200 && !!otherToken, JSON.stringify(r.json));
     const pdfB64 = Buffer.from('%PDF-1.4 smoke test certificate').toString('base64');
@@ -280,9 +280,9 @@ async function main() {
     check('admin resets the seeker password', r.status === 200 && r.json.ok === true, JSON.stringify(r.json));
     r = await call('GET', '/api/seeker/me', null, otherToken);
     check("reset invalidates the seeker's old session", r.status === 401, JSON.stringify(r.json));
-    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'otherpass123' });
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', phone: '0712345678', password: 'otherpass123' });
     check('old password no longer logs in', r.status === 401, JSON.stringify(r.json));
-    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', password: 'brand-new-pass-1' });
+    r = await call('POST', '/api/seeker/login', { email: 'other.seeker@example.com', phone: '0712345678', password: 'brand-new-pass-1' });
     check('new password logs in', r.status === 200 && !!r.cookie, JSON.stringify(r.json));
 
     /* --- Employer invite: create → intake → approve --- */
@@ -369,7 +369,7 @@ async function main() {
     check('chat message with contact details is blocked with a strike', r.status === 422 && r.json.strikes === 1, JSON.stringify(r.json));
 
     /* --- Fallback verification is NOT auto-verified (pending review) --- */
-    const fbCreds = { name: 'Fallback Seeker', email: 'fallback.seeker@example.com', password: 'fallback-pass-1' };
+    const fbCreds = { name: 'Fallback Seeker', email: 'fallback.seeker@example.com', phone: '0712345678', password: 'fallback-pass-1' };
     await call('POST', '/api/seeker/register', fbCreds);
     r = await call('POST', '/api/seeker/login', { email: fbCreds.email, password: fbCreds.password });
     const fbToken = r.cookie;
@@ -402,8 +402,8 @@ async function main() {
     try {
       check('mock-provider server boots', await waitForHealth(50, MOCK_BASE));
       async function mockSeeker(email, selfieRef) {
-        await call('POST', '/api/seeker/register', { name: 'Mock Seeker', email, password: 'mock-pass-123' }, null, MOCK_BASE);
-        const login = await call('POST', '/api/seeker/login', { email, password: 'mock-pass-123' }, null, MOCK_BASE);
+        await call('POST', '/api/seeker/register', { name: 'Mock Seeker', email, phone: '0712345678', password: 'mock-pass-123' }, null, MOCK_BASE);
+        const login = await call('POST', '/api/seeker/login', { email, phone: '0712345678', password: 'mock-pass-123' }, null, MOCK_BASE);
         return call('POST', '/api/seeker/verification', { docType: 'passport', selfieRef, idFrontRef: 'cap_front_mock' }, login.cookie, MOCK_BASE);
       }
       r = await mockSeeker('mock.pass@example.com', 'mock-pass-selfie');
@@ -435,7 +435,7 @@ async function main() {
     try {
       check('mail-capture server boots', await waitForHealth(50, MAIL_BASE));
       const GENERIC = 'If an account exists for that email, a reset link is on its way. The link works for 1 hour.';
-      const resetCreds = { name: 'Reset Seeker', email: 'reset.seeker@example.com', password: 'reset-old-pass-1' };
+      const resetCreds = { name: 'Reset Seeker', email: 'reset.seeker@example.com', phone: '0712345678', password: 'reset-old-pass-1' };
       r = await call('POST', '/api/seeker/register', resetCreds, null, MAIL_BASE);
       check('reset-flow seeker registers on the mail server', r.status === 201, JSON.stringify(r.json));
       r = await call('POST', '/api/auth/forgot-password', { email: 'nobody.here@example.com' }, null, MAIL_BASE);
@@ -506,7 +506,7 @@ async function main() {
       const ntTo = (email, subjectPart) => ntMail().filter(m => m.to === email && m.subject.includes(subjectPart));
 
       /* Email verification on register */
-      const vCreds = { name: 'Notify Seeker', email: 'notify.seeker@example.com', password: 'notify-pass-1' };
+      const vCreds = { name: 'Notify Seeker', email: 'notify.seeker@example.com', phone: '0712345678', password: 'notify-pass-1' };
       r = await call('POST', '/api/seeker/register', vCreds, null, NT_BASE);
       check('notify-flow seeker registers with emailVerified false', r.status === 201 && r.json.seeker.emailVerified === false, JSON.stringify(r.json && r.json.seeker));
       const vMails = ntTo(vCreds.email, 'Verify your MatchWork email');
@@ -620,7 +620,7 @@ async function main() {
       /* Expired verification token: register a second seeker, reboot the
        * instance with that seeker's expiry edited into the past on disk
        * (the store is a JSON file), and the emailed token must be 400. */
-      const wCreds = { name: 'Expiry Seeker', email: 'expiry.seeker@example.com', password: 'expiry-pass-1' };
+      const wCreds = { name: 'Expiry Seeker', email: 'expiry.seeker@example.com', phone: '0712345678', password: 'expiry-pass-1' };
       r = await call('POST', '/api/seeker/register', wCreds, null, NT_BASE);
       check('expiry-flow seeker registers', r.status === 201, JSON.stringify(r.json));
       const wMails = ntTo(wCreds.email, 'Verify your MatchWork email');
@@ -712,7 +712,7 @@ async function main() {
         smtpChild.stderr.on('data', d => { smtpLog += d; });
         try {
           check('smtp-mode server boots', await waitForHealth(50, SMTP_BASE));
-          const smtpCreds = { name: 'SMTP Seeker', email: 'smtp.seeker@example.com', password: 'smtp-old-pass-1' };
+          const smtpCreds = { name: 'SMTP Seeker', email: 'smtp.seeker@example.com', phone: '0712345678', password: 'smtp-old-pass-1' };
           r = await call('POST', '/api/seeker/register', smtpCreds, null, SMTP_BASE);
           check('smtp-flow seeker registers on the smtp server', r.status === 201, JSON.stringify(r.json));
           r = await call('POST', '/api/auth/forgot-password', { email: smtpCreds.email }, null, SMTP_BASE);
@@ -830,7 +830,7 @@ async function main() {
       zohoChild.stderr.on('data', d => { zohoLog += d; });
       try {
         check('zoho-api server boots', await waitForHealth(50, ZOHO_BASE));
-        const zohoCreds = { name: 'Zoho Seeker', email: 'zoho.seeker@example.com', password: 'zoho-old-pass-1' };
+        const zohoCreds = { name: 'Zoho Seeker', email: 'zoho.seeker@example.com', phone: '0712345678', password: 'zoho-old-pass-1' };
         r = await call('POST', '/api/seeker/register', zohoCreds, null, ZOHO_BASE);
         check('zoho-flow seeker registers on the zoho-api server', r.status === 201, JSON.stringify(r.json));
         // Registration sends a verification email (fire-and-forget) —
@@ -877,7 +877,7 @@ async function main() {
       zohoFailChild.stderr.on('data', d => { zohoFailLog += d; });
       try {
         check('zoho-fail server boots', await waitForHealth(50, ZOHO_FAIL_BASE));
-        const failCreds = { name: 'Zoho Fail Seeker', email: 'zoho.fail@example.com', password: 'zoho-fail-pass-1' };
+        const failCreds = { name: 'Zoho Fail Seeker', email: 'zoho.fail@example.com', phone: '0712345678', password: 'zoho-fail-pass-1' };
         r = await call('POST', '/api/seeker/register', failCreds, null, ZOHO_FAIL_BASE);
         check('zoho-fail seeker registers (mail failure never breaks registration)', r.status === 201, JSON.stringify(r.json));
         r = await call('POST', '/api/auth/forgot-password', { email: failCreds.email }, null, ZOHO_FAIL_BASE);
@@ -930,7 +930,7 @@ async function main() {
         r = await call('POST', '/api/admin/login', { password: ADMIN_PASSWORD }, null, EX_BASE);
         const exAdmin = r.cookie;
         check('exchange-instance admin login works', r.status === 200 && !!exAdmin, JSON.stringify(r.json));
-        const exCreds = { name: 'Exchange Seeker', email: 'exchange.seeker@example.com', password: 'exchange-pass-1' };
+        const exCreds = { name: 'Exchange Seeker', email: 'exchange.seeker@example.com', phone: '0712345678', password: 'exchange-pass-1' };
         r = await call('POST', '/api/seeker/register', exCreds, null, EX_BASE);
         check('exchange-flow seeker registers', r.status === 201, JSON.stringify(r.json));
         r = await call('POST', '/api/seeker/login', { email: exCreds.email, password: exCreds.password }, null, EX_BASE);

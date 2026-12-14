@@ -134,7 +134,7 @@ async function main() {
     r = await call('POST', '/api/admin/seed', {}, owner);
     check('owner seeds the sample world', r.status === 200, JSON.stringify(r.json));
 
-    r = await call('POST', '/api/admin/staff', { name: 'Admin Ann', email: 'ann.admin@example.com', password: 'ann-temp-pass', role: 'admin' }, owner);
+    r = await call('POST', '/api/admin/staff', { name: 'Admin Ann', email: 'ann.admin@example.com', phone: '0712345678', password: 'ann-temp-pass', role: 'admin' }, owner);
     check('owner creates an Admin employee', r.status === 201, JSON.stringify(r.json));
     r = await adminLogin('ann.admin@example.com', 'ann-temp-pass');
     check('admin employee logs in flagged for the password change', r.status === 200 && r.json.mustChangePassword === true, JSON.stringify(r.json));
@@ -220,7 +220,7 @@ async function main() {
     check('the resumed employer\u2019s job matches the seeker again', r.status === 200 && (r.json.matches || []).some(m => m.id === 'esample2'));
 
     /* ---------- Employees: pause = deactivate, resume = reactivate ---------- */
-    r = await call('POST', '/api/admin/staff', { name: 'Staff Sue', email: 'sue.staff@example.com', password: 'sue-temp-pass', role: 'staff' }, owner);
+    r = await call('POST', '/api/admin/staff', { name: 'Staff Sue', email: 'sue.staff@example.com', phone: '0712345678', password: 'sue-temp-pass', role: 'staff' }, owner);
     check('owner creates a Staff employee', r.status === 201, JSON.stringify(r.json));
     const sueId = r.json.staff.id;
     r = await adminLogin('sue.staff@example.com', 'sue-temp-pass');

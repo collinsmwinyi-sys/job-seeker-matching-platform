@@ -143,7 +143,7 @@ async function main() {
 
     /* ---- 2. Seeker journey through the UI's endpoints ---- */
     const email = 'journey.tester@example.com';
-    await api.seeker.register({ name: 'Journey Tester', email, password: 'journey123' });
+    await api.seeker.register({ name: 'Journey Tester', email, phone: '0712345678', password: 'journey123' });
     await api.seeker.login({ email, password: 'journey123' });
     check('seeker register + login via MWCore', !!MWCore.getToken('seeker'));
     let me = (await api.seeker.me()).seeker;
