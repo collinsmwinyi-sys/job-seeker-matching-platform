@@ -342,6 +342,27 @@ body.logged-in .pub-link{display:none}
 <div id="viewRegister" class="view hidden">
 <div class="centerwrap">
 <div class="stepbar"><span class="si on">1 · Register</span><span class="si">2 · Log in</span><span class="si">3 · Verify</span><span class="si">4 · Profile &amp; Interview</span><span class="si">5 · Home</span></div>
+<section class="card" id="auth">
+<h2>Step 1 of 5 — Register your account</h2>
+<p class="sub">Create your account first. Registering <strong>saves your details</strong> and takes you straight to the Log in screen — you then log in with the same details you just registered, and after logging in you go through verification. The full order: <strong>Register → Log in → Verify → Profile, CV &amp; interview → Home</strong>.</p>
+<div id="registerExists" class="hidden"><div class="oknote">An account already exists in this browser (<strong id="registerExistsEmail"></strong>).<div class="btnrow"><button class="btn" id="registerExistsLogin" type="button">Go to Log in</button></div></div></div>
+<div id="authForms">
+<form id="registerForm">
+<h3>Create your account</h3>
+<label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
+<label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="regPhone">Phone number</label><input id="regPhone" type="tel" required autocomplete="tel" placeholder="e.g. 0712 345 678">
+<label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="8" autocomplete="new-password" placeholder="Type your password again">
+<div class="btnrow"><button class="btn" type="submit">Register — save my details</button></div>
+<p class="formmsg" id="regMsg"></p>
+</form>
+<p class="sub" style="margin-top:10px">By registering you agree to the <a href="#" id="regTermsLink">Terms</a> and <a href="#" id="regPrivacyLink">Privacy Policy</a>.</p>
+</div>
+<div class="note" style="margin-top:14px"><strong>Note:</strong> your account is stored securely on the MatchWork server with properly protected passwords — register once, then log in from any device with the same details.</div>
+<p class="sub" style="margin-top:12px">Already registered? <a href="#" id="regToLogin">Log in →</a></p>
+</section>
+
 <section class="card public-home" id="exampleMatches">
 <h2>See how matching works — example matches</h2>
 <p class="sub">Matches are already happening on MatchWork. The cards below are <strong>examples</strong> that show what a match looks like — the seeker is anonymised (first name and general skill area only) and the roles are illustrative, not a job board you can browse. <strong>Your own matches are private — you see them only after you register, log in, verify and complete your profile, CV and interview.</strong> Everything else on MatchWork — your real matches, your workspace, your profile, your outcomes and any employer interview threads — also stays visible only after you log in.</p>
@@ -368,26 +389,7 @@ body.logged-in .pub-link{display:none}
 <p class="sub" style="margin-bottom:0">These are examples only — no real seeker's data and no real employer's job is ever shown publicly. <a href="#" id="exReg">Register to start your own matching →</a></p>
 </section>
 
-<section class="card" id="auth">
-<h2>Step 1 of 5 — Register your account</h2>
-<p class="sub">Create your account first. Registering <strong>saves your details</strong> and takes you straight to the Log in screen — you then log in with the same details you just registered, and after logging in you go through verification. The full order: <strong>Register → Log in → Verify → Profile, CV &amp; interview → Home</strong>.</p>
-<div id="registerExists" class="hidden"><div class="oknote">An account already exists in this browser (<strong id="registerExistsEmail"></strong>).<div class="btnrow"><button class="btn" id="registerExistsLogin" type="button">Go to Log in</button></div></div></div>
-<div id="authForms">
-<form id="registerForm">
-<h3>Create your account</h3>
-<label for="regName">Full name</label><input id="regName" required autocomplete="name" placeholder="e.g. Jane Doe">
-<label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-<label for="regPhone">Phone number</label><input id="regPhone" type="tel" required autocomplete="tel" placeholder="e.g. 0712 345 678">
-<label for="regPassword">Password</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-<label for="regPassword2">Confirm password</label><input id="regPassword2" type="password" required minlength="8" autocomplete="new-password" placeholder="Type your password again">
-<div class="btnrow"><button class="btn" type="submit">Register — save my details</button></div>
-<p class="formmsg" id="regMsg"></p>
-</form>
-<p class="sub" style="margin-top:10px">By registering you agree to the <a href="#" id="regTermsLink">Terms</a> and <a href="#" id="regPrivacyLink">Privacy Policy</a>.</p>
-</div>
-<div class="note" style="margin-top:14px"><strong>Note:</strong> your account is stored securely on the MatchWork server with properly protected passwords — register once, then log in from any device with the same details.</div>
-<p class="sub" style="margin-top:12px">Already registered? <a href="#" id="regToLogin">Log in →</a></p>
-</section>
+
 </div>
 </div>
 
