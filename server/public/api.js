@@ -453,7 +453,20 @@ async function pushLocalIfAhead() {
     if (!me.seeker || me.seeker.email !== state.account.email) return;
     var steps = me.seeker.steps || {};
     var sp = me.seeker.profile || {};
-    if (state.profile && state.profile.name && !(sp.location || sp.field || (sp.skills || []).length)) await syncProfileDocs();
+        if (state.profile && state.profile.name && !(sp.location || sp.field || (sp.skills || []).length)) await syncProfileDocs();
+    /* Documents added on this device that the server lacks ride the
+       same push — their own add/remove sync may have been missed. */
+    if (Array.isArray(state.documents) && state.documents.length > ((sp.documents || []).length)) await syncProfileDocs();
+    /* Applications made on this device that the server lacks (a
+       no-interview apply whose own sync was missed) are pushed too —
+       otherwise the next hydrate would wipe them. */
+    try {
+      var al = await api.seeker.applications();
+      var sJobs = {};
+      (al.applications || []).forEach(function (a) { sJobs[a.jobId] = true; });
+      var locals = state.applications || [];
+      for (var ai = 0; ai < locals.length; ai++) { if (!sJobs[locals[ai].jobId]) await syncJobApplication(locals[ai].jobId); }
+    } catch (e) { /* applications list unreadable — refresh still applies */ }
     if (state.intro && state.intro.done && !steps.part1Done) await syncPart1();
     if (typeof videoDone === 'function' && videoDone() && !steps.part2Done) await syncPart2();
   } catch (e) { /* the refresh that follows still applies */ }
@@ -498,6 +511,8 @@ async function syncPart2() {
    never fired: api.js is one IIFE.) */
 window.mwSyncPart1 = syncPart1;
 window.mwSyncPart2 = syncPart2;
+window.mwSyncProfileDocs = syncProfileDocs;
+window.mwSyncJobApplication = syncJobApplication;
 
 async function syncProfileDocs() {
   if (!MWCore.getToken('seeker') || !state.profile) return;
