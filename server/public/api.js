@@ -513,13 +513,20 @@ function installSeekerOverrides() {
   __orig.submitVerification = window.submitVerification;
   window.submitVerification = function (email, work) {
     var ok = __orig.submitVerification.apply(null, arguments);
-    if (ok && MWCore.getToken('seeker') && state.account && norm(email) === norm(state.account.email)) {
+    /* Do NOT gate the server submission on the demo function's return
+     * value: in server mode window.setVerificationFor is the admin stub
+     * (it only forwards revocations), so it returns undefined for a
+     * seeker's own submission and the POST never fired — the Submit
+     * button looked completely dead (Thomas, 2026-12-15). The server
+     * record is the truth; refreshSeekerLight re-reads it. */
+    var mine = !!(MWCore.getToken('seeker') && state.account && norm(email) === norm(state.account.email));
+    if (mine) {
       api.seeker.verification({
         docType: MWCore.DOC_API[work.idType] || 'national-id',
         selfieRef: captureRef(work.face), idFrontRef: captureRef(work.front), idBackRef: captureRef(work.back)
       }).then(refreshSeekerLight).catch(function () {});
     }
-    return ok;
+    return ok || mine;
   };
   __orig.doLogout = window.doLogout;
   window.doLogout = function () {
