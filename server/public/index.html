@@ -1313,9 +1313,15 @@ function renderVerify(){
   let h="";
   if(st==="verified"||isVerified())h='<span class="badge b-ok">Verified \u2713</span> <span class="sub">Your selfie and ID captures were submitted — verification is pending a face check; no automatic face match was performed. Continue to Step 4 with the button below.</span>';
   else if(st==="revoked")h='<span class="badge b-bad">Verification revoked</span> <span class="sub">Your earlier verification was revoked by the admin team. Please verify again below — it is automatic, and you are verified as soon as you submit.</span>';
+  else if(st==="pending_review")h='<span class="badge b-info">Verification submitted</span> <span class="sub">Your selfie and ID have been submitted and are with our team for a face check. You can continue to Step 4 now \u2014 matching starts as soon as you are verified.</span>';
   else h='<span class="badge b-warn">Not verified yet</span> <span class="sub">Scan the QR code with your phone to verify, or use this device\u2019s camera. Verification is automatic — you are verified as soon as you submit. Your camera is only requested when you reach an actual capture step and tap Open camera \u2014 never on this screen by itself.</span>';
   status.innerHTML=h;
-  const showCapture=(st==="none"||st==="revoked");
+  /* Server accounts are born with status 'unverified' (the demo used
+   * 'none') \u2014 both mean "not started", so both must show the
+   * capture UI. Without 'unverified' here, real seekers saw the
+   * instructions but no QR code and no camera button (Thomas,
+   * 2026-12-14). */
+  const showCapture=(st==="none"||st==="unverified"||st==="revoked");
   const qrPanel=$("qrPanel");if(qrPanel)qrPanel.classList.toggle("hidden",!showCapture);
   const devBtn=$("useDeviceBtn");if(devBtn)devBtn.classList.toggle("hidden",!showCapture);
   if(!showCapture){const ic=$("inlineCapture");if(ic)ic.classList.add("hidden")}
