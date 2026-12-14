@@ -65,8 +65,9 @@ router.post('/:token', async (req, res) => {
   if (!usedFallback) {
     const verdict = await verifyIdentity({ docType, selfieRef: String(selfieRef), idFrontRef: String(idFrontRef), idBackRef: idBackRef ? String(idBackRef) : null });
     status = verdict.outcome === 'pass' ? 'verified' : 'pending_review';
+    providerFields = { providerReason: verdict.reason || null };
     if (verdict.provider && verdict.provider !== 'none') {
-      providerFields = { provider: verdict.provider, providerReason: verdict.reason || null };
+      providerFields.provider = verdict.provider;
     }
   }
   seeker.verification = {
