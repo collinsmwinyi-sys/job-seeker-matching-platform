@@ -152,14 +152,14 @@ function issueEmailVerification(seeker) {
   seeker.emailVerifyTokenHash = hashToken(token);
   seeker.emailVerifyExpiresAt = Date.now() + VERIFY_TTL_MS;
   const link = `${BASE_URL}/#verify=${token}`;
-  fireMail(seeker.email, 'Verify your MatchWork email address', [
+  fireMail(seeker.email, 'Finish registering — confirm your MatchWork email address', [
     `Hi ${seeker.name || 'there'},`,
     '',
-    'Welcome to MatchWork. Please confirm that this email address belongs to you:',
+    'Welcome to MatchWork. Click the link below to confirm this email address and finish registering:',
     '',
-    `Verify your email: ${link}`,
+    `Confirm your email: ${link}`,
     '',
-    'This link works for 24 hours. Verifying your email is optional — your account, matching and applications work exactly the same either way; it just confirms this address is yours.',
+    'This link works for 24 hours. Your account becomes active as soon as you click it — then you can log in and continue. If the link expires, try logging in and we will offer to send you a new one.',
     'If you didn\'t register with MatchWork, ignore this email.',
     '',
     '— The MatchWork team'

@@ -158,7 +158,8 @@ var MWCore = (function () {
     auth: {
       forgotPassword: function (email) { return req('POST', '/api/auth/forgot-password', { email: email }); },
       resetPassword: function (token, password) { return req('POST', '/api/auth/reset-password', { token: token, password: password }); },
-      verifyEmail: function (token) { return req('POST', '/api/auth/verify-email', { token: token }); }
+      verifyEmail: function (token) { return req('POST', '/api/auth/verify-email', { token: token }); },
+      resendVerification: function (email) { return req('POST', '/api/auth/resend-verification', { email: email }); }
     }
   };
 
@@ -1352,20 +1353,38 @@ var SUBMITS = {
       await api.seeker.register({ name: name, email: email, phone: phone, password: pw });
     } catch (e) { msg.textContent = e.message; return; }
     msg.className = 'formmsg ok';
-    msg.textContent = 'Account saved — now log in with the details you just registered. We have also emailed you a link to verify your email address (optional — your account works without it).';
+    msg.textContent = 'Almost done — we have emailed you a link to finish registering. Click it, then log in with the details you just registered.';
     applyAuthUI(); renderVerify(); renderProgress();
     $('loginEmail').value = email; $('loginPassword').value = '';
     showScreen('login');
     var lm = $('loginMsg'); lm.className = 'formmsg ok';
-    lm.textContent = 'Account saved — now log in with the details you just registered. We have also emailed you a link to verify your email address (optional — your account works without it).';
+    lm.textContent = 'Almost done — we have emailed you a link to finish registering. Click it, then log in with the details you just registered.';
     var lp = $('loginPassword'); if (lp) lp.focus();
   },
   loginForm: async function () {
     var email = $('loginEmail').value.trim(), pw = $('loginPassword').value;
     var msg = $('loginMsg'); msg.className = 'formmsg err';
+    var rb = $('loginResendBtn'); if (rb) rb.classList.add('hidden');
     try {
       await api.seeker.login({ email: email, password: pw });
-    } catch (e) { msg.textContent = e.message; return; }
+    } catch (e) {
+      msg.textContent = e.message;
+      /* Registration not finished (email gate): offer a fresh link. */
+      if (rb && e && e.body && e.body.code === 'email_unverified') {
+        rb.classList.remove('hidden');
+        rb.onclick = async function () {
+          rb.disabled = true;
+          try {
+            await api.auth.resendVerification(email);
+            msg.className = 'formmsg ok';
+            msg.textContent = 'We have sent the confirmation email again — check your inbox (and the spam folder), click the link in it, then log in.';
+            rb.classList.add('hidden');
+          } catch (e2) { msg.className = 'formmsg err'; msg.textContent = (e2 && e2.message) || 'Could not send the email again — please try again in a few minutes.'; }
+          rb.disabled = false;
+        };
+      }
+      return;
+    }
     var displaced = displaceOtherRole('seeker');
     try { await pushLocalIfAhead(); await refreshSeekerData(); } catch (e) { msg.textContent = 'Signed in, but your data could not be loaded. Please try again.'; return; }
     msg.className = 'formmsg ok';

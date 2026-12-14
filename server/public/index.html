@@ -413,6 +413,7 @@ body.logged-in .pub-link{display:none}
 <label for="loginPassword">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Your password">
 <div class="btnrow"><button class="btn" type="submit">Log in</button></div>
 <p class="formmsg" id="loginMsg"></p>
+<div class="btnrow"><button class="btn ghost hidden" id="loginResendBtn" type="button">Resend the confirmation email</button></div>
 <p class="sub">Use the email and password you registered with. Logging back in returns you to all your saved progress.</p>
 <p class="sub"><a href="#" id="forgotPwLink">Forgot your password?</a></p>
 </form>
@@ -488,7 +489,7 @@ body.logged-in .pub-link{display:none}
 <h2 style="margin-top:0">Email verification</h2>
 <p class="sub" id="verifyEmailMsg">Checking your link…</p>
 <div class="btnrow"><button class="btn" id="verifyEmailLogin" type="button">Continue to Log in</button></div>
-<p class="sub">Verifying your email is optional — your account, matching and applications work exactly the same either way. It just confirms this email address belongs to you.</p>
+<p class="sub">Clicking the link in your email activates your account. Once your email is confirmed, you can log in and continue.</p>
 </section>
 </div>
 </div>
@@ -1107,7 +1108,7 @@ function applyAuthUI(){const li=isLoggedIn();document.body.classList.toggle("log
 function prefillAuth(){const a=state.account||{};const p=state.profile||{};$("regName").value=a.name||"";$("regEmail").value=a.email||"";if(!a.email&&p.email){$("regName").value=p.name||"";$("regEmail").value=p.email||""}$("loginEmail").value=a.email||p.email||""}
 function prefillProfileContact(){if(state.account){if(!$("fName").value)$("fName").value=state.account.name||"";if(!$("fEmail").value)$("fEmail").value=state.account.email||"";const fp=$("fPhone");if(fp&&!fp.value)fp.value=state.account.phone||""}}
 function afterLogin(){save();applyAuthUI();fillProfile();prefillProfileContact();renderVerify();renderIntro();renderVideo();renderApplications();renderProgress();if(introFullyDone()&&state.lastMatches){runMatching()}updateMatchNotification();routeAfterAuth()}
-$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),phone=($("regPhone")?$("regPhone").value.trim():""),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,phone:phone,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — now log in with the details you just registered.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — now log in with the details you just registered.";const lp=$("loginPassword");if(lp)lp.focus()});
+$("registerForm").addEventListener("submit",e=>{e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim(),phone=($("regPhone")?$("regPhone").value.trim():""),pw=$("regPassword").value,pw2=$("regPassword2").value;const msg=$("regMsg");msg.className="formmsg err";if(state.account&&norm(state.account.email)!==norm(email)){msg.textContent="An account ("+state.account.email+") already exists in this browser. Log in with it, or reset your data (Profile & CV \u2192 Your data) after logging in to start over.";return}if(pw.length<8){msg.textContent="Please choose a password of at least 8 characters.";return}if(pw!==pw2){msg.textContent="Your passwords don't match — please type the same password twice.";return}const freshAccount=!state.account;state.account={name:name,email:email,phone:phone,password:pw,verified:false,created:new Date().toISOString().slice(0,10)};if(freshAccount)state.verify=null;state.session=null;save();msg.className="formmsg ok";msg.textContent="Account saved — check your email and click the link to finish registering, then log in.";applyAuthUI();renderVerify();renderProgress();$("loginEmail").value=email;$("loginPassword").value="";showScreen("login");const lm=$("loginMsg");lm.className="formmsg ok";lm.textContent="Account saved — check your email and click the link to finish registering, then log in.";const lp=$("loginPassword");if(lp)lp.focus()});
 $("loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("loginEmail").value.trim(),pw=$("loginPassword").value;const msg=$("loginMsg");msg.className="formmsg err";/* Authenticate against the browser's own account OR any parked seeker \u2014 including the sample/demo accounts whenever sample data is loaded. Credentials are checked BEFORE the active seeker is switched, so a wrong password never disturbs the account that is currently active. */let target=null,isCurrent=false;if(state.account&&norm(state.account.email)===norm(email)){target=state.account;isCurrent=true}else{const snap=findSeekerSnapshot(email);if(snap&&snap.account)target=snap.account}if(!target){msg.textContent="No account found in this browser yet — please register first (Sign up).";return}if(pw!==target.password){msg.textContent="That email and password don't match the account in this browser. Please check and try again.";return}if(target.paused){msg.textContent="Your account is paused — contact MatchWork.";return}const displacedRole=claimSession("seeker",email);if(!isCurrent)activateSeekerByEmail(email);state.session={email:state.account.email,name:state.account.name,ts:Date.now()};msg.className="formmsg ok";msg.textContent=isVerified()?"Welcome back — you're logged in.":"Welcome — you're logged in. Next: Step 3 — verify your identity.";afterLogin();if(displacedRole)showSessionNotice(displacedNotice(displacedRole,"seeker"))});
 function doLogout(){stopVideoStage();state.session=null;save();clearActiveLogin();closeUserMenu();applyAuthUI();renderProgress();showScreen("landing");window.scrollTo({top:0,behavior:"smooth"})}
 $("logoutBtn").onclick=doLogout;$("logoutBtn2").onclick=doLogout;
@@ -3258,8 +3259,9 @@ function initPasswordReset(){
  * that is not a phone link is offered to POST /api/auth/verify-email,
  * and api.js then calls window.showEmailVerified(ok) with the result.
  * In standalone mode no verification email exists (accounts are local),
- * so showEmailVerified is simply never called. Verification never gates
- * anything: login, matching and applying work exactly the same. */
+ * so showEmailVerified is simply never called. For accounts registered
+ * since the email gate (2026-12-15), this click finishes registration:
+ * the account cannot log in until its email is confirmed. */
 function initEmailVerification(){
   const b=$("verifyEmailLogin");if(b)b.addEventListener("click",()=>showScreen("login"));
   window.showEmailVerified=function(ok){
@@ -3274,8 +3276,8 @@ function initEmailVerification(){
     try{history.replaceState(null,"",location.pathname+location.search)}catch(err){}
     const msg=$("verifyEmailMsg");
     if(msg)msg.textContent=ok
-      ?"✓ Your email address is verified — thank you. Log in to continue to your workspace."
-      :"This verification link is invalid or has expired. Your account still works exactly as before — just log in as usual.";
+      ?"✓ Your email is confirmed and your account is active — log in to continue to your workspace."
+      :"This link is invalid or has expired. Go to Log in and try signing in — we will offer to send you a fresh link.";
     showScreen("verifyEmail");
   };
 }
@@ -4562,12 +4564,12 @@ function renderNeedsYou(){
   const unseen=unseenMatchIds();
   if(unseen.length)cards.push({t:"You have "+unseen.length+" new match"+(unseen.length===1?"":"es"),d:"A role matched your profile — take a look and apply if it fits.",b:"View my matches",fn:"matches",p:null});
   if(employerReplyPending())cards.push({t:"An employer interview is waiting",d:"An employer sent you a message in an interview chat — reply inside the platform.",b:"Open Applications",fn:"applications",p:null});
-  if(!cards.length)cards.push({t:"You're all caught up",d:"Nothing needs you right now. Keep your CV and interview fresh to widen your matches.",b:"View my matches",fn:"matches",p:100});
+  if(!cards.length)cards.push({t:"You're all caught up",d:"Nothing needs you right now. Keep your CV and interview fresh to widen your matches.",b:null,fn:"matches",p:100});
   el.innerHTML="";
   cards.forEach(c=>{
     const d=document.createElement("div");d.className="needcard";
-    d.innerHTML='<b>'+esc(c.t)+'</b><p class="sub" style="margin:4px 0 0">'+esc(c.d)+'</p>'+(c.p!=null?'<div class="progress" style="margin:10px 0 2px"><i style="width:'+c.p+'%"></i></div>':"")+'<div class="btnrow"><button type="button" class="btn">'+esc(c.b)+'</button></div>';
-    d.querySelector("button").onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else if(c.fn==="video"){showAppScreen("video")}else showAppScreen(c.fn)};
+    d.innerHTML='<b>'+esc(c.t)+'</b><p class="sub" style="margin:4px 0 0">'+esc(c.d)+'</p>'+(c.p!=null?'<div class="progress" style="margin:10px 0 2px"><i style="width:'+c.p+'%"></i></div>':"")+(c.b?'<div class="btnrow"><button type="button" class="btn">'+esc(c.b)+'</button></div>':"");
+    const cb=d.querySelector("button");if(cb)cb.onclick=()=>{if(c.fn==="verify"){showScreen("verify");renderVerify()}else if(c.fn==="video"){showAppScreen("video")}else showAppScreen(c.fn)};
     el.appendChild(d);
   });
 }
@@ -4580,6 +4582,7 @@ function matchCardEl(m){
 }
 function renderHomeMatches(){
   const el=$("homeMatches");if(!el)return;
+  const toBtn=$("homeToMatches");if(toBtn)toBtn.classList.add("hidden");
   if(!isVerified()){el.innerHTML='<p class="sub">Locked — verify your identity first (Step 3).</p>';return}
   if(!step4Complete()){
     const missing=!(state.profile&&state.profile.name)?"your profile questions":(!state.cv?"your CV upload":(!introPart1Done()?"Part 1 of your Introduction Interview (the conversation)":"Part 2 of your Introduction Interview — the video interview"));
@@ -4589,6 +4592,7 @@ function renderHomeMatches(){
   }
   const ms=computeMatches();
   if(!ms.length){el.innerHTML='<div class="match" id="homeAwaiting"><h3 style="margin:0 0 6px">No matches yet</h3><p class="sub" style="margin:0">We\'re still looking for opportunities that fit you. You\'ll be notified as soon as you\'re matched.</p></div>';return}
+  if(toBtn)toBtn.classList.remove("hidden");
   el.innerHTML="";
   ms.slice(0,3).forEach(m=>el.appendChild(matchCardEl(m)));
   if(ms.length>3){const p=document.createElement("p");p.className="sub";p.textContent="…and "+(ms.length-3)+" more in My Matches.";el.appendChild(p)}
