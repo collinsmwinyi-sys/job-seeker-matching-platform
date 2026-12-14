@@ -76,7 +76,7 @@ async function main() {
     // and match emails mint the employer's current link (Thomas,
     // 2026-12-11), and the employer flows below read their live token
     // from the captured email, exactly as a real employer would.
-    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: MAIN_MAIL, SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE, ADMIN_PASSWORD, MW_EMAIL_GATE: 'off', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', MAIL_CAPTURE_FILE: MAIN_MAIL, SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let serverLog = '';
@@ -402,7 +402,7 @@ async function main() {
     const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}`;
     const mockDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mock-'));
     const mockChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(MOCK_PORT), DATA_FILE: path.join(mockDir, 'db.json'), ADMIN_PASSWORD, FACE_VERIFY_PROVIDER: 'mock', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+      env: { ...process.env, PORT: String(MOCK_PORT), DATA_FILE: path.join(mockDir, 'db.json'), ADMIN_PASSWORD, MW_EMAIL_GATE: 'off', FACE_VERIFY_PROVIDER: 'mock', MAIL_CAPTURE_FILE: '', SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     try {
@@ -435,7 +435,7 @@ async function main() {
     const mailDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-smoke-mail-'));
     const captureFile = path.join(mailDir, 'mail.log');
     const mailChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(MAIL_PORT), DATA_FILE: path.join(mailDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: captureFile, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+      env: { ...process.env, PORT: String(MAIL_PORT), DATA_FILE: path.join(mailDir, 'db.json'), ADMIN_PASSWORD, MW_EMAIL_GATE: 'off', MAIL_CAPTURE_FILE: captureFile, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     try {
@@ -497,7 +497,7 @@ async function main() {
     const ntData = path.join(ntDir, 'db.json');
     const ntCapture = path.join(ntDir, 'mail.log');
     const bootNotify = () => spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-      env: { ...process.env, PORT: String(NT_PORT), DATA_FILE: ntData, ADMIN_PASSWORD, MAIL_CAPTURE_FILE: ntCapture, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+      env: { ...process.env, PORT: String(NT_PORT), DATA_FILE: ntData, ADMIN_PASSWORD, MW_EMAIL_GATE: 'off', MAIL_CAPTURE_FILE: ntCapture, MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     let ntChild = bootNotify();
@@ -515,7 +515,7 @@ async function main() {
       const vCreds = { name: 'Notify Seeker', email: 'notify.seeker@example.com', phone: '0712345678', password: 'notify-pass-1' };
       r = await call('POST', '/api/seeker/register', vCreds, null, NT_BASE);
       check('notify-flow seeker registers with emailVerified false', r.status === 201 && r.json.seeker.emailVerified === false, JSON.stringify(r.json && r.json.seeker));
-      const vMails = ntTo(vCreds.email, 'Verify your MatchWork email');
+      const vMails = ntTo(vCreds.email, 'confirm your MatchWork email');
       check('registration sends exactly one verification email', vMails.length === 1, `found ${vMails.length}`);
       const vTokMatch = vMails.length && vMails[0].text.match(/#verify=([0-9a-f]{64})/);
       check('the verification email carries a https://matchwork.co.ke/#verify= link', !!vTokMatch && vMails[0].text.includes('https://matchwork.co.ke/#verify='), vMails.length ? vMails[0].text.slice(0, 200) : 'no mail');
@@ -712,7 +712,7 @@ async function main() {
         const SMTP_APP_PORT = PORT + 3;
         const SMTP_BASE = `http://127.0.0.1:${SMTP_APP_PORT}`;
         const smtpChild = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-          env: { ...process.env, PORT: String(SMTP_APP_PORT), DATA_FILE: path.join(smtpDir, 'db.json'), ADMIN_PASSWORD, MAIL_CAPTURE_FILE: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(stubPort), SMTP_USER: 'admin@matchwork.co.ke', SMTP_PASS: 'stub-app-password', MAIL_FROM: 'no-reply@matchwork.co.ke', NODE_TLS_REJECT_UNAUTHORIZED: '0', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
+          env: { ...process.env, PORT: String(SMTP_APP_PORT), DATA_FILE: path.join(smtpDir, 'db.json'), ADMIN_PASSWORD, MW_EMAIL_GATE: 'off', MAIL_CAPTURE_FILE: '', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(stubPort), SMTP_USER: 'admin@matchwork.co.ke', SMTP_PASS: 'stub-app-password', MAIL_FROM: 'no-reply@matchwork.co.ke', NODE_TLS_REJECT_UNAUTHORIZED: '0', MPESA_CONSUMER_KEY: '', MPESA_CONSUMER_SECRET: '', MPESA_PASSKEY: '', FACE_VERIFY_PROVIDER: '', ZOHO_CLIENT_ID: '', ZOHO_CLIENT_SECRET: '', ZOHO_REFRESH_TOKEN: '', ZOHO_MAIL_ACCOUNT_ID: '', ZOHO_ACCOUNTS_URL: '', ZOHO_MAIL_API_BASE: '' },
           stdio: ['ignore', 'pipe', 'pipe']
         });
         let smtpLog = '';
@@ -821,6 +821,7 @@ async function main() {
       await new Promise(res => zohoStub.listen(0, '127.0.0.1', res));
       const zohoStubBase = `http://127.0.0.1:${zohoStub.address().port}`;
       const zohoEnv = (port, dataFile) => ({
+        MW_EMAIL_GATE: 'off',
         ...process.env, PORT: String(port), DATA_FILE: dataFile, ADMIN_PASSWORD,
         MAIL_CAPTURE_FILE: '', MAIL_FROM: 'no-reply@matchwork.co.ke',
         SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '',
