@@ -84,7 +84,7 @@ async function main() {
   child.stderr.on('data', d => { serverLog += d; });
 
   try {
-    check('server boots and answers /api/health', await waitForHealth(), serverLog.trim().split('\n').pop());
+    check('server boots and answers /api/health', await waitForHealth(), serverLog.trim().split('\n').pop()); console.log('DEBUG SERVER LOG:\n' + serverLog);
     const health = await call('GET', '/api/health');
     check('security headers are set (nosniff)', health.headers.get('x-content-type-options') === 'nosniff');
 
