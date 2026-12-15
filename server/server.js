@@ -66,6 +66,10 @@ app.use(function (req, res, next) {
   if (req.path === '/' || req.path === '/index.html' || req.path === '/api.js') res.setHeader('Cache-Control', 'no-cache');
   next();
 });
+/* Browsers and crawlers ask for /favicon.ico by default even though
+   the page links /favicon.png — serve the same icon there so it never
+   lands in the 404 reports. */
+app.get('/favicon.ico', function (req, res) { res.sendFile(path.join(__dirname, 'public', 'favicon.png')); });
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
