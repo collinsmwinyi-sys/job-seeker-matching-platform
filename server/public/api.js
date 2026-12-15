@@ -1089,6 +1089,33 @@ async function empLoad(token) {
   return inv;
 }
 
+/* Employer "View file" links carry only a data-file-pass attribute
+ * (see fileViewLink in index.html). One delegated handler exchanges
+ * the employer's master token — sent in a header, never in a URL —
+ * for a 2-minute single-file pass, then opens the file with that
+ * pass. The blank tab is opened synchronously inside the click so
+ * popup blockers don't eat it. */
+if (!window.__mwFilePassWired) {
+  window.__mwFilePassWired = true;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-file-pass]') : null;
+    if (!a) return;
+    e.preventDefault();
+    var tok = (typeof employerTokenFromHash === 'function') ? employerTokenFromHash() : null;
+    if (!tok) return;
+    var id = a.getAttribute('data-file-pass');
+    var w = window.open('', '_blank');
+    fetch('/api/files/' + encodeURIComponent(id) + '/grant', {
+      method: 'POST', headers: { 'x-employer-token': tok }, credentials: 'same-origin'
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok && x.j && x.j.viewUrl) { if (w) w.location = x.j.viewUrl; else window.open(x.j.viewUrl, '_blank'); }
+        else { if (w) w.close(); alert((x.j && x.j.error) || 'Could not open the file.'); }
+      })
+      .catch(function () { if (w) w.close(); alert('Could not open the file.'); });
+  });
+}
+
 function installEmployerOverrides() {
   var origRender = window.renderEmployerView;
   __origRenderEmployerView = origRender;
