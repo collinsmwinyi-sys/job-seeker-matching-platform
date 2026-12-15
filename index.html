@@ -3373,7 +3373,7 @@ function candidateDocsProvided(inv,snap){
  * mode (api.js sets window.__mwServerMode) and only when the record
  * carries a storage id; standalone mode never shows it. Employer views
  * pass the invite so its token rides along (employers have no session). */
-function fileViewLink(storageId,inv){if(!storageId||typeof window==="undefined"||!window.__mwServerMode)return "";let href="/api/files/"+encodeURIComponent(storageId);if(inv&&inv._ctx==="employer"&&inv.token)href+="?token="+encodeURIComponent(inv.token);return ' <a href="'+href+'" target="_blank" rel="noopener">View file</a>'}
+function fileViewLink(storageId,inv){if(!storageId||typeof window==="undefined"||!window.__mwServerMode)return "";let href="/api/files/"+encodeURIComponent(storageId);if(inv&&inv._ctx==="employer"&&inv.token)return ' <a href="#" data-file-pass="'+encodeURIComponent(storageId)+'">View file</a>';return ' <a href="'+href+'" target="_blank" rel="noopener">View file</a>'}
 function documentsProvidedText(inv,snap){
   const req=(inv.job&&inv.job.required_docs)||[];
   if(!req.length)return "\u2014";
