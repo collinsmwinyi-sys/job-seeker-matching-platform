@@ -351,14 +351,26 @@ async function main() {
     const cvUploadId = r.json.id;
     r = await call('PUT', '/api/seeker/profile', { cvFileName: 'smoke-cv.pdf', cvStorageId: cvUploadId }, seekerToken);
     check('CV storage id links onto the profile', r.status === 200 && r.json.seeker.profile.cvStorageId === cvUploadId, JSON.stringify(r.json && r.json.seeker && r.json.seeker.profile));
-    async function rawGetQ(url) {
-      const res = await fetch(BASE + url);
+    async function rawGetQ(url, headers) {
+      const res = await fetch(BASE + url, headers ? { headers } : undefined);
       return { status: res.status, text: await res.text() };
     }
+    /* The employer's master token no longer travels in URLs (audit fix,
+       Thomas 2026-12-15): ?token= is refused; the header works; and the
+       page's real path — a 2-minute single-file pass — works. */
     let ef = await rawGetQ(`/api/files/${cvUploadId}?token=${inviteToken}`);
-    check('released employer fetches the CV with the invite token (200)', ef.status === 200 && ef.text.includes('smoke test certificate'), `status=${ef.status}`);
-    ef = await rawGetQ(`/api/files/${cvUploadId}?token=bogus-token`);
+    check('master token in a URL query is NO longer accepted (401/403)', ef.status === 401 || ef.status === 403, `status=${ef.status}`);
+    ef = await rawGetQ(`/api/files/${cvUploadId}`, { 'x-employer-token': inviteToken });
+    check('released employer fetches the CV with the invite token in a header (200)', ef.status === 200 && ef.text.includes('smoke test certificate'), `status=${ef.status}`);
+    ef = await rawGetQ(`/api/files/${cvUploadId}`, { 'x-employer-token': 'bogus-token' });
     check('a bogus invite token cannot fetch the file (403)', ef.status === 403, `status=${ef.status}`);
+    const grantRes = await fetch(BASE + `/api/files/${cvUploadId}/grant`, { method: 'POST', headers: { 'x-employer-token': inviteToken } });
+    const grantJson = await grantRes.json().catch(() => null);
+    check('employer can mint a short-lived file pass', grantRes.status === 200 && !!grantJson && !!grantJson.viewUrl, `status=${grantRes.status}`);
+    ef = grantJson && grantJson.viewUrl ? await rawGetQ(grantJson.viewUrl) : { status: 0, text: '' };
+    check('the file pass opens the CV (200)', ef.status === 200 && ef.text.includes('smoke test certificate'), `status=${ef.status}`);
+    ef = await rawGetQ(`/api/files/${cvUploadId}?ft=forged-pass`);
+    check('a forged file pass cannot fetch the file (403)', ef.status === 403, `status=${ef.status}`);
     r = await call('GET', `/api/employer/${inviteToken}`);
     const cand3 = (r.json.candidates || []).find(c => c.seekerId === seekerId);
     check('released candidate payload exposes the CV storage id', !!cand3 && !!cand3.profile && cand3.profile.cvStorageId === cvUploadId, JSON.stringify(cand3 && cand3.profile));
