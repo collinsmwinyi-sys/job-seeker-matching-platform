@@ -60,7 +60,7 @@ function safeDisplayName(name) {
   // The original name is only ever used as a display label / download
   // filename — strip path separators and quotes so it can never escape
   // the upload dir or break the Content-Disposition header.
-  return String(name || 'file').replace(/[\\/\"/g, '_').slice(0, 120) || 'file';
+  return String(name || 'file').replace(/[\\\/\"/g, '_').slice(0, 120) || 'file';
 }
 
 /* ---------- Upload (seeker only) ---------- */
