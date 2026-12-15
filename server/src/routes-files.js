@@ -74,6 +74,10 @@ router.post('/seeker/uploads', express.json({ limit: '8mb' }), auth.requireSeeke
   const bytes = Buffer.from(raw, 'base64');
   if (!bytes.length) return res.status(400).json({ error: 'The file is empty.' });
   if (bytes.length > MAX_BYTES) return res.status(413).json({ error: 'File is too large — the limit is 5 MB.' });
+  // Per-seeker volume cap (audit, 2026-12-15): the per-file cap alone
+  // would let one account fill the disk with endless 5 MB uploads.
+  const existing = (store.get().uploads || []).filter(u => u.seekerId === req.seeker.id);
+  if (existing.length >= 100) return res.status(400).json({ error: 'You have reached the maximum number of uploaded files (100). Remove older files or contact MatchWork.' });
 
   const id = newId('file');
   const storedName = `${id}.${ext}`;
@@ -96,7 +100,7 @@ function employerMayView(db, req, rec) {
   const tok = req.query.token || req.headers['x-employer-token'];
   if (!tok) return false;
   const inv = db.invites.find(i => i.tokenHash === hashToken(String(tok)));
-  if (!inv || inv.status === 'revoked' || inv.status === 'frozen') return false;
+  if (!inv || inv.status === 'revoked' || inv.status === 'frozen' || inv.paused) return false;
   const rel = (inv.releases || []).find(r => r.seekerId === rec.seekerId && r.released);
   if (!rel) return false;
   const seeker = db.seekers.find(x => x.id === rec.seekerId);
@@ -117,9 +121,12 @@ router.get('/files/:id', (req, res) => {
      * use the panel's password-set endpoint until they set their own
      * password (requireAdmin enforces the same gate on /api/admin). */
     const st = s.userId === 'owner' ? null : db.staff.find(x => x.id === s.userId);
-    allowed = !(st && st.mustChangePassword);
+    allowed = !(st && (st.mustChangePassword || st.active === false));
   }
-  else if (s && s.kind === 'seeker' && s.userId === rec.seekerId) allowed = true; // the owning seeker
+  else if (s && s.kind === 'seeker' && s.userId === rec.seekerId) {
+    const owner = db.seekers.find(x => x.id === s.userId);
+    allowed = !(owner && owner.paused);
+  } // the owning seeker (not paused)
   else if (employerMayView(db, req, rec)) allowed = true;            // released employer, CV / provided docs only
   if (!allowed) {
     const hasCreds = !!s || !!(req.query.token || req.headers['x-employer-token']);
