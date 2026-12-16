@@ -4142,11 +4142,17 @@ function renderAdminTeam(){
     const sRole=s.role||"staff";
     const count=EFFECTIVE_JOBS.filter(j=>{const eb=norm(j.enteredBy||"");return eb===norm(s.name)||eb===norm(s.name+" ("+adminRoleLabel(sRole)+")")}).length;
     const d=document.createElement("div");d.className="match";
-    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+adminRowNumHTML(i+1)+' '+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Paused")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Pause":"Resume")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button></div>';
+    /* Role changes are owner-only (the server enforces the same rule):
+     * the Overall Admin gets a role picker on each row; nobody else sees it. */
+    const roleCtl=adminRole==="owner"?'<label class="sub" style="margin:0">Change role: <select data-staff-role="'+i+'">'+"staff,admin,manager".split(",").map(r=>'<option value="'+r+'"'+(r===sRole?" selected":"")+">"+adminRoleLabel(r)+"</option>").join("")+"</select></label>":"";
+    d.innerHTML='<div class="matchtop"><div><h4 style="margin:0">'+adminRowNumHTML(i+1)+' '+esc(s.name)+(s.sample?' <span class="badge b-warn">Sample data</span>':"")+'</h4><p class="sub" style="margin:4px 0">'+esc(s.email)+' · Role: <strong>'+esc(adminRoleLabel(sRole))+'</strong> · Jobs entered: <strong>'+count+'</strong> · Status: <strong>'+(s.active?"Active":"Paused")+'</strong>'+(s.mustChangePassword?' · <strong>Will set own password at first sign-in</strong>':"")+'</p></div></div><div class="btnrow"><button type="button" class="btn ghost small" data-staff-toggle="'+i+'">'+(s.active?"Pause":"Resume")+'</button><button type="button" class="btn ghost small" data-staff-reset="'+i+'">Reset password</button>'+roleCtl+'</div>';
     el.appendChild(d);
   });
   el.querySelectorAll("[data-staff-toggle]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-toggle")];if(!s)return;s.active=!s.active;saveStaff(l);renderAdminTeam()});
   el.querySelectorAll("[data-staff-reset]").forEach(b=>b.onclick=()=>{const l=loadStaff();const s=l[+b.getAttribute("data-staff-reset")];if(!s)return;const np=prompt("New temporary password for "+s.name+" (at least 8 characters):");if(!np)return;if(np.length<8){alert("That password is too short.");return}s.hash=fallbackHash(np);s.mustChangePassword=true;saveStaff(l);alert("Password reset for "+s.name+". Give them the new temporary password — they will set their own password when they next sign in.")});
+  /* Local/demo path only: on the server edition api.js intercepts the
+   * change and PATCHes the role (entries there carry _serverId). */
+  el.querySelectorAll("[data-staff-role]").forEach(sel=>sel.onchange=()=>{const l=loadStaff();const s=l[+sel.getAttribute("data-staff-role")];if(!s||s._serverId)return;s.role=sel.value;saveStaff(l);renderAdminTeam()});
 }
 
 /* ---------- Admin: Verification records ----------

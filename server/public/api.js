@@ -453,7 +453,7 @@ async function pushLocalIfAhead() {
     if (!me.seeker || me.seeker.email !== state.account.email) return;
     var steps = me.seeker.steps || {};
     var sp = me.seeker.profile || {};
-        if (state.profile && state.profile.name && !(sp.location || sp.field || (sp.skills || []).length)) await syncProfileDocs();
+    if (state.profile && state.profile.name && !(sp.location || sp.field || (sp.skills || []).length)) await syncProfileDocs();
     /* Documents added on this device that the server lacks ride the
        same push — their own add/remove sync may have been missed. */
     if (Array.isArray(state.documents) && state.documents.length > ((sp.documents || []).length)) await syncProfileDocs();
@@ -1644,6 +1644,21 @@ function installIntercepts() {
    * right local thing (bubble phase: they run after the demo handler). */
   document.addEventListener('change', function (e) {
     if (!SERVER) return;
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-staff-role')) {
+      var sel = e.target;
+      var s3 = cache.staff[+sel.getAttribute('data-staff-role')]; if (!s3) return;
+      var newRole = sel.value;
+      var lbl = function (r) { return (typeof adminRoleLabel === 'function') ? adminRoleLabel(r) : r; };
+      if (newRole === (s3.role || 'staff')) return;
+      if (!confirm('Change ' + s3.name + "'s role from " + lbl(s3.role || 'staff') + ' to ' + lbl(newRole) + '?')) { renderAdminTeam(); return; }
+      (async function () {
+        try {
+          await api.admin.staffPatch(s3.id, { role: newRole });
+          await hydrateStaff(); renderAdminTeam();
+        } catch (err) { alert(err.message); renderAdminTeam(); }
+      })();
+      return;
+    }
     if (e.target && e.target.id === 'cvFile' && MWCore.getToken('seeker')) {
       setTimeout(function () {
         if (state.cv) {
